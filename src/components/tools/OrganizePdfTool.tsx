@@ -38,6 +38,8 @@ export const OrganizePdfTool: React.FC = () => {
 
   const [file, setFile] = useState<File | null>(null);
   const [pages, setPages] = useState<PageItem[]>([]);
+  const [undoStack, setUndoStack] = useState<PageItem[][]>([]);
+  const [redoStack, setRedoStack] = useState<PageItem[][]>([]);
   const [thumbnails, setThumbnails] = useState<string[]>([]);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [loadingThumbnails, setLoadingThumbnails] = useState(false);
@@ -50,10 +52,51 @@ export const OrganizePdfTool: React.FC = () => {
 
   const processingVersionRef = useRef(0);
 
+  const applyPagesUpdate = (updater: (prev: PageItem[]) => PageItem[]) => {
+    setPages((prev) => {
+      const next = updater(prev);
+      setUndoStack((u) => [...u.slice(-29), prev]);
+      setRedoStack([]);
+      return next;
+    });
+  };
+
+  const handleUndo = () => {
+    if (undoStack.length === 0) return;
+    const prevPages = undoStack[undoStack.length - 1];
+    setUndoStack((u) => u.slice(0, -1));
+    setRedoStack((r) => [...r, pages]);
+    setPages(prevPages);
+    setSelectedIndices([]);
+  };
+
+  const handleRedo = () => {
+    if (redoStack.length === 0) return;
+    const nextPages = redoStack[redoStack.length - 1];
+    setRedoStack((r) => r.slice(0, -1));
+    setUndoStack((u) => [...u, pages]);
+    setPages(nextPages);
+    setSelectedIndices([]);
+  };
+
   // Escape key handler to deselect or exit
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+      if (
+        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'z')
+      ) {
+        e.preventDefault();
+        handleRedo();
+        return;
+      }
 
       if (e.key === 'Escape' && file) {
         if (selectedIndices.length > 0) {
@@ -63,6 +106,8 @@ export const OrganizePdfTool: React.FC = () => {
           e.preventDefault();
           setFile(null);
           setPages([]);
+          setUndoStack([]);
+          setRedoStack([]);
           setThumbnails([]);
           setResultBlob(null);
         }
@@ -70,7 +115,7 @@ export const OrganizePdfTool: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [file, selectedIndices]);
+  }, [file, selectedIndices, undoStack, redoStack, pages]);
 
   const handleFilesSelected = async (files: File[]) => {
     if (files.length === 0) return;
@@ -78,6 +123,8 @@ export const OrganizePdfTool: React.FC = () => {
     setFile(f);
     setResultBlob(null);
     setSelectedIndices([]);
+    setUndoStack([]);
+    setRedoStack([]);
     setLoadingThumbnails(true);
 
     try {
@@ -120,14 +167,20 @@ export const OrganizePdfTool: React.FC = () => {
   };
 
   const rotatePage = (index: number, deg = 90) => {
-    setPages((prev) =>
-      prev.map((p, i) => (i === index ? { ...p, rotation: (p.rotation + deg) % 360 } : p))
+    applyPagesUpdate((prev) =>
+      prev.map((p, i) => (i === index ? { ...p, rotation: (p.rotation + deg + 360) % 360 } : p))
+    );
+  };
+
+  const rotateAllPages = (deg = 90) => {
+    applyPagesUpdate((prev) =>
+      prev.map((p) => ({ ...p, rotation: (p.rotation + deg + 360) % 360 }))
     );
   };
 
   const movePage = (fromIndex: number, toIndex: number) => {
     if (toIndex < 0 || toIndex >= pages.length) return;
-    setPages((prev) => {
+    applyPagesUpdate((prev) => {
       const copy = [...prev];
       const [item] = copy.splice(fromIndex, 1);
       copy.splice(toIndex, 0, item);
@@ -144,18 +197,18 @@ export const OrganizePdfTool: React.FC = () => {
   };
 
   const reverseOrder = () => {
-    setPages((prev) => [...prev].reverse());
+    applyPagesUpdate((prev) => [...prev].reverse());
     setSelectedIndices([]);
   };
 
   const deletePage = (index: number) => {
     if (pages.length <= 1) return;
-    setPages((prev) => prev.filter((_, i) => i !== index));
+    applyPagesUpdate((prev) => prev.filter((_, i) => i !== index));
     setSelectedIndices((prev) => prev.filter((i) => i !== index));
   };
 
   const duplicatePage = (index: number) => {
-    setPages((prev) => {
+    applyPagesUpdate((prev) => {
       const copy = [...prev];
       copy.splice(index + 1, 0, {
         ...copy[index],
@@ -166,7 +219,7 @@ export const OrganizePdfTool: React.FC = () => {
   };
 
   const insertBlankPageAfter = (index: number) => {
-    setPages((prev) => {
+    applyPagesUpdate((prev) => {
       const copy = [...prev];
       copy.splice(index + 1, 0, {
         id: `blank-${Date.now()}-${Math.random()}`,
@@ -180,14 +233,14 @@ export const OrganizePdfTool: React.FC = () => {
 
   const deleteSelected = () => {
     if (selectedIndices.length === 0 || pages.length - selectedIndices.length < 1) return;
-    setPages((prev) => prev.filter((_, i) => !selectedIndices.includes(i)));
+    applyPagesUpdate((prev) => prev.filter((_, i) => !selectedIndices.includes(i)));
     setSelectedIndices([]);
   };
 
   const rotateSelected = (deg = 90) => {
-    setPages((prev) =>
+    applyPagesUpdate((prev) =>
       prev.map((p, i) =>
-        selectedIndices.includes(i) ? { ...p, rotation: (p.rotation + deg) % 360 } : p
+        selectedIndices.includes(i) ? { ...p, rotation: (p.rotation + deg + 360) % 360 } : p
       )
     );
   };
@@ -429,7 +482,54 @@ export const OrganizePdfTool: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={handleUndo}
+                disabled={undoStack.length === 0}
+                title="Undo (Ctrl+Z)"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Undo</span>
+              </button>
+
+              <button
+                onClick={handleRedo}
+                disabled={redoStack.length === 0}
+                title="Redo (Ctrl+Y)"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                <span>Redo</span>
+              </button>
+
+              <button
+                onClick={() => rotateAllPages(-90)}
+                title="Rotate All Pages Left (-90°)"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-indigo-500" />
+                <span>Rotate All Left</span>
+              </button>
+
+              <button
+                onClick={() => rotateAllPages(90)}
+                title="Rotate All Pages Right (+90°)"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCw className="w-3.5 h-3.5 text-indigo-500" />
+                <span>Rotate All Right</span>
+              </button>
+
+              <button
+                onClick={() => insertBlankPageAfter(pages.length - 1)}
+                title="Append Blank Page"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 text-emerald-500" />
+                <span>Add Blank Page</span>
+              </button>
+
               <button
                 onClick={reverseOrder}
                 className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer"

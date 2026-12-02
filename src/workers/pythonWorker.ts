@@ -468,6 +468,7 @@ const IMPORT_TO_PYODIDE_PKG: Record<string, string> = {
   sympy: 'sympy',
   PIL: 'pillow',
   pillow: 'pillow',
+  cv2: 'opencv-python',
   bs4: 'beautifulsoup4',
   beautifulsoup4: 'beautifulsoup4',
   requests: 'requests',
@@ -483,22 +484,42 @@ const IMPORT_TO_PYODIDE_PKG: Record<string, string> = {
   micropip: 'micropip',
 };
 
-const MICROPIP_PACKAGES = new Set(['seaborn']);
+const MICROPIP_PACKAGES = new Set(['seaborn', 'tabulate']);
+
+// Packages that require native OS threads, desktop GUI windows, or CUDA/GPU C++ binaries unavailable in WebAssembly
+const UNSUPPORTED_NATIVE_PACKAGES: Record<string, string> = {
+  tensorflow:
+    "Package 'tensorflow' requires native C++/GPU binaries not available in browser WebAssembly. Use 'scikit-learn', 'scipy', or 'numpy' for machine learning in the browser.",
+  torch:
+    "Package 'torch' (PyTorch) requires native C++/CUDA binaries not available in browser WebAssembly. Use 'scikit-learn', 'scipy', or 'numpy' for machine learning in the browser.",
+  tkinter:
+    "Module 'tkinter' requires a desktop OS windowing system and cannot open GUI windows inside a browser WebAssembly sandbox. Use 'matplotlib' for visual plots and charts.",
+  turtle:
+    "Module 'turtle' requires a desktop Tkinter canvas not available in browser WebAssembly. Use 'matplotlib.pyplot' for 2D drawing and plotting.",
+  curses:
+    "Module 'curses' requires a POSIX terminal device not available in browser WebAssembly.",
+  pyaudio:
+    "Package 'pyaudio' requires native OS audio device drivers not available in browser WebAssembly.",
+};
+
 const syncedFileSignatures = new Map<string, string>();
 
 async function resolveCodeImports(
   py: any,
   code: string,
   userFiles: Array<{ name: string }> = []
-): Promise<{ pyodidePkgs: string[]; micropipPkgs: string[] }> {
-  // Fast-path: if the code has no `import` keyword at all (e.g., print("Hello, World!"), loops, math),
-  // return immediately with zero extra Python AST round-trip overhead.
+): Promise<{
+  pyodidePkgs: string[];
+  micropipPkgs: string[];
+  unsupportedDiagnostics: string[];
+}> {
   if (!/\bimport\b/.test(code)) {
-    return { pyodidePkgs: [], micropipPkgs: [] };
+    return { pyodidePkgs: [], micropipPkgs: [], unsupportedDiagnostics: [] };
   }
 
   const pyodidePkgs = new Set<string>();
   const micropipPkgs = new Set<string>();
+  const unsupportedDiagnostics: string[] = [];
   const localModules = new Set(
     userFiles
       .filter((f) => f && f.name && f.name.endsWith('.py'))
@@ -542,7 +563,14 @@ async function resolveCodeImports(
   }
 
   for (const mod of rootModules) {
-    if (!mod || STDLIB_MODULES.has(mod) || localModules.has(mod)) {
+    if (!mod || localModules.has(mod)) {
+      continue;
+    }
+    if (UNSUPPORTED_NATIVE_PACKAGES[mod]) {
+      unsupportedDiagnostics.push(UNSUPPORTED_NATIVE_PACKAGES[mod]);
+      continue;
+    }
+    if (STDLIB_MODULES.has(mod)) {
       continue;
     }
     if (IMPORT_TO_PYODIDE_PKG[mod]) {
@@ -563,6 +591,7 @@ async function resolveCodeImports(
   return {
     pyodidePkgs: Array.from(pyodidePkgs),
     micropipPkgs: Array.from(micropipPkgs),
+    unsupportedDiagnostics,
   };
 }
 
@@ -655,6 +684,13 @@ for _k in list(globals().keys()):
       const packages: string[] = singlePkg ? [singlePkg] : payload?.packages || [];
 
       for (const rawPkg of packages) {
+        if (UNSUPPORTED_NATIVE_PACKAGES[rawPkg]) {
+          postMessage({
+            type: 'STDERR',
+            text: `[Package Compatibility Notice]: '${rawPkg}' — ${UNSUPPORTED_NATIVE_PACKAGES[rawPkg]}\n`,
+          });
+          throw new Error(UNSUPPORTED_NATIVE_PACKAGES[rawPkg]);
+        }
         const mappedPkg = IMPORT_TO_PYODIDE_PKG[rawPkg] || rawPkg;
         if (STDLIB_MODULES.has(mappedPkg)) {
           continue;
@@ -824,7 +860,21 @@ for _k in list(globals().keys()):
       }
 
       // 1. Lazily detect and load ONLY packages actually imported by the code
-      const { pyodidePkgs, micropipPkgs } = await resolveCodeImports(py, code, fileEntries);
+      const { pyodidePkgs, micropipPkgs, unsupportedDiagnostics } = await resolveCodeImports(
+        py,
+        code,
+        fileEntries
+      );
+      if (unsupportedDiagnostics.length > 0) {
+        for (const diag of unsupportedDiagnostics) {
+          activeRunStderr += `[Package Compatibility Notice]: ${diag}\n`;
+          postMessage({
+            type: 'STDERR',
+            text: `[Package Compatibility Notice]: ${diag}\n`,
+            cellId,
+          });
+        }
+      }
       const missingPyodidePkgs = pyodidePkgs.filter((p) => !installedPackages.has(p));
       const missingMicropipPkgs = micropipPkgs.filter((p) => !installedPackages.has(p));
 

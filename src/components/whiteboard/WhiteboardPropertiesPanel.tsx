@@ -47,6 +47,7 @@ import {
 
 interface WhiteboardPropertiesPanelProps {
   activeTool: WhiteboardTool;
+  onSelectTool?: (tool: WhiteboardTool) => void;
   selectedElements: WhiteboardElement[];
   onUpdateSelected: (updates: Partial<WhiteboardElement>) => void;
   // Defaults for new drawing
@@ -69,6 +70,8 @@ interface WhiteboardPropertiesPanelProps {
   onChangeSmoothingMode?: (mode: SmoothingMode) => void;
   isBeautifyEnabled?: boolean;
   onToggleBeautify?: () => void;
+  isSmartShapeEnabled?: boolean;
+  onToggleSmartShape?: () => void;
   // Actions
   onDuplicate: () => void;
   onDelete: () => void;
@@ -123,6 +126,7 @@ const STROKE_WIDTHS = [1, 2, 4, 8, 12, 20];
 
 export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps> = ({
   activeTool,
+  onSelectTool,
   selectedElements,
   onUpdateSelected,
   currentStrokeColor,
@@ -143,6 +147,8 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
   onChangeSmoothingMode,
   isBeautifyEnabled = false,
   onToggleBeautify,
+  isSmartShapeEnabled = false,
+  onToggleSmartShape,
   onDuplicate,
   onDelete,
   onLockToggle,
@@ -709,14 +715,20 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
           </label>
           <div className="grid grid-cols-3 gap-1">
             {[
-              { id: 'fountain', label: 'Fountain', icon: <Feather className="w-3.5 h-3.5" /> },
-              { id: 'ballpoint', label: 'Ballpoint', icon: <PenTool className="w-3.5 h-3.5" /> },
-              { id: 'marker', label: 'Marker', icon: <PenTool className="w-3.5 h-3.5" /> },
-              { id: 'pencil', label: 'Pencil', icon: <Pencil className="w-3.5 h-3.5" /> },
-              { id: 'fine', label: 'Fine', icon: <Minus className="w-3.5 h-3.5" /> },
-              { id: 'highlighter', label: 'Highlight', icon: <Highlighter className="w-3.5 h-3.5" /> },
+              { id: 'fountain', label: 'Fountain', tool: 'pen', icon: <Feather className="w-3.5 h-3.5" /> },
+              { id: 'ballpoint', label: 'Ballpoint', tool: 'pen', icon: <PenTool className="w-3.5 h-3.5" /> },
+              { id: 'marker', label: 'Marker', tool: 'pen', icon: <PenTool className="w-3.5 h-3.5" /> },
+              { id: 'pencil', label: 'Pencil', tool: 'pencil', icon: <Pencil className="w-3.5 h-3.5" /> },
+              { id: 'fine', label: 'Fine', tool: 'pen', icon: <Minus className="w-3.5 h-3.5" /> },
+              { id: 'highlighter', label: 'Highlight', tool: 'highlighter', icon: <Highlighter className="w-3.5 h-3.5" /> },
             ].map((pStyle) => {
-              const activeStyle = singleElement ? singleElement.penStyle || 'fountain' : currentPenStyle;
+              const activeStyle = singleElement
+                ? singleElement.penStyle || 'fountain'
+                : activeTool === 'highlighter'
+                ? 'highlighter'
+                : activeTool === 'pencil'
+                ? 'pencil'
+                : currentPenStyle;
               const isSelected = activeStyle === pStyle.id;
               return (
                 <button
@@ -724,6 +736,8 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
                   onClick={() => {
                     if (hasSelection) {
                       onUpdateSelected({ penStyle: pStyle.id as PenStyle });
+                    } else if (onSelectTool) {
+                      onSelectTool(pStyle.tool as WhiteboardTool);
                     }
                     if (onChangePenStyle) onChangePenStyle(pStyle.id as PenStyle);
                   }}
@@ -765,6 +779,26 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
             </button>
           )}
 
+          {/* Smart Shape Recognition Toggle */}
+          {onToggleSmartShape && !hasSelection && (
+            <button
+              onClick={onToggleSmartShape}
+              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer border ${
+                isSmartShapeEnabled
+                  ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-300 dark:border-indigo-700'
+                  : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                <span>Smart Shape Hold</span>
+              </span>
+              <span className="text-[10px] font-bold">
+                {isSmartShapeEnabled ? 'ON' : 'OFF'}
+              </span>
+            </button>
+          )}
+
           {/* Smoothing Level Selector */}
           {onChangeSmoothingMode && (
             <div className="space-y-1">
@@ -796,6 +830,35 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
                     </button>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {/* Pen Cursor Style Selector */}
+          {onChangePenCursorChoice && !hasSelection && (
+            <div className="space-y-1">
+              <label className="text-[10px] font-semibold text-slate-500 block">Pen Cursor Style</label>
+              <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[10px]">
+                {[
+                  { id: 'auto', label: 'Auto' },
+                  { id: 'fountain', label: 'Fountain' },
+                  { id: 'ballpoint', label: 'Ballpoint' },
+                  { id: 'stylus', label: 'Stylus' },
+                  { id: 'pencil', label: 'Pencil' },
+                  { id: 'precision', label: 'Precision' },
+                ].map((cur) => (
+                  <button
+                    key={cur.id}
+                    onClick={() => onChangePenCursorChoice(cur.id as PenCursorChoice)}
+                    className={`py-1 px-1 rounded-lg font-medium transition cursor-pointer text-center ${
+                      penCursorChoice === cur.id
+                        ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 font-bold shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {cur.label}
+                  </button>
+                ))}
               </div>
             </div>
           )}

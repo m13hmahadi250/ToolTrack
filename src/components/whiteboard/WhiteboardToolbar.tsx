@@ -410,372 +410,50 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
 
         <div className="w-px h-5 bg-slate-200 dark:bg-slate-800 mx-0.5" />
 
-        {/* 2. Freehand / Draw Tools Dropdown */}
-        <div className="relative" ref={drawMenuRef}>
-          <div className="flex items-center">
-            <button
-              type="button"
-              onClick={() => {
-                if (isFreehandTool) {
-                  setDrawMenuOpen((p) => !p);
-                } else {
-                  onSelectTool('pen');
-                  setDrawMenuOpen(true);
-                }
-                setShapesMenuOpen(false);
-              }}
-              className={`p-2 rounded-l-xl transition cursor-pointer ${
-                isFreehandTool
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-              }`}
-              title="Drawing Tools (P)"
-            >
-              {activeTool === 'pencil' && <Pencil className="w-4 h-4" />}
-              {activeTool === 'pen' && <PenTool className="w-4 h-4" />}
-              {activeTool === 'highlighter' && <Highlighter className="w-4 h-4" />}
-              {!isFreehandTool && <PenTool className="w-4 h-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setDrawMenuOpen((p) => !p);
-                setShapesMenuOpen(false);
-              }}
-              className={`p-1.5 px-1 rounded-r-xl transition cursor-pointer flex items-center justify-center ${
-                isFreehandTool
-                  ? 'bg-indigo-600 text-white hover:bg-indigo-700 border-l border-indigo-500/40'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-              } ${drawMenuOpen ? 'ring-2 ring-indigo-500/50' : ''}`}
-              title="Select Drawing Mode & Pen Styles"
-            >
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${drawMenuOpen ? 'rotate-180' : ''}`} />
-            </button>
-          </div>
+        {/* 2. Freehand / Draw Tool (Single authoritative settings panel is on the left) */}
+        <button
+          type="button"
+          onClick={() => {
+            if (!isFreehandTool) {
+              onSelectTool('pen');
+            }
+            setDrawMenuOpen(false);
+            setEraserMenuOpen(false);
+            setShapesMenuOpen(false);
+          }}
+          className={`p-2 rounded-xl transition cursor-pointer ${
+            isFreehandTool
+              ? 'bg-indigo-600 text-white shadow-md'
+              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+          }`}
+          title="Pen & Ink Drawing Tools (P)"
+        >
+          {activeTool === 'pencil' && <Pencil className="w-4 h-4" />}
+          {activeTool === 'pen' && <PenTool className="w-4 h-4" />}
+          {activeTool === 'highlighter' && <Highlighter className="w-4 h-4" />}
+          {!isFreehandTool && <PenTool className="w-4 h-4" />}
+          <span className="sr-only">Pen</span>
+        </button>
 
-          {/* Draw Submenu */}
-          {drawMenuOpen && (
-            <div className="absolute bottom-full mb-3 left-0 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-3.5 min-w-[280px] max-w-[340px] z-50 text-slate-800 dark:text-slate-100 animate-popover">
-              {/* Pen Styles Grid */}
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1.5">
-                  Pen & Ink Style
-                </span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { id: 'fountain', label: 'Fountain', tool: 'pen', icon: <Feather className="w-3.5 h-3.5" /> },
-                    { id: 'ballpoint', label: 'Ballpoint', tool: 'pen', icon: <PenTool className="w-3.5 h-3.5" /> },
-                    { id: 'marker', label: 'Marker', tool: 'pen', icon: <PenTool className="w-3.5 h-3.5" /> },
-                    { id: 'pencil', label: 'Pencil', tool: 'pencil', icon: <Pencil className="w-3.5 h-3.5" /> },
-                    { id: 'fine', label: 'Fine Pen', tool: 'pen', icon: <Minus className="w-3.5 h-3.5" /> },
-                    { id: 'highlighter', label: 'Highlight', tool: 'highlighter', icon: <Highlighter className="w-3.5 h-3.5" /> },
-                  ].map((item) => {
-                    const isSelected =
-                      (activeTool === item.tool && (currentPenStyle === item.id || (!currentPenStyle && item.id === 'fountain'))) ||
-                      (activeTool === 'highlighter' && item.id === 'highlighter') ||
-                      (activeTool === 'pencil' && item.id === 'pencil');
-                    return (
-                      <button
-                        type="button"
-                        key={item.id}
-                        onClick={() => {
-                          onSelectTool(item.tool as WhiteboardTool);
-                          if (onChangePenStyle) onChangePenStyle(item.id as PenStyle);
-                        }}
-                        className={`flex flex-col items-center justify-center p-2 rounded-xl text-[11px] font-medium transition cursor-pointer border ${
-                          isSelected
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                            : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
-                        }`}
-                      >
-                        {item.icon}
-                        <span className="mt-1 font-semibold">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Stroke Width Selector */}
-              {onChangeStrokeWidth && (
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                      Pen Size
-                    </span>
-                    <span className="text-[11px] font-mono font-semibold text-indigo-600 dark:text-indigo-400">
-                      {currentStrokeWidth}px
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-7 gap-1">
-                    {[1, 2, 3, 5, 8, 14, 20].map((w) => (
-                      <button
-                        type="button"
-                        key={w}
-                        onClick={() => onChangeStrokeWidth(w)}
-                        className={`py-1 rounded-lg text-center font-mono text-[11px] font-bold transition cursor-pointer border ${
-                          currentStrokeWidth === w
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                            : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                        }`}
-                        title={`${w}px stroke width`}
-                      >
-                        {w}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Pen-Style Cursor Choice */}
-              {onChangePenCursorChoice && (
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1.5">
-                    Pen Cursor Style
-                  </span>
-                  <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[10px]">
-                    {[
-                      { id: 'auto', label: 'Auto' },
-                      { id: 'fountain', label: 'Fountain' },
-                      { id: 'ballpoint', label: 'Ballpoint' },
-                      { id: 'stylus', label: 'Stylus' },
-                      { id: 'pencil', label: 'Pencil' },
-                      { id: 'precision', label: 'Precision' },
-                    ].map((cur) => (
-                      <button
-                        type="button"
-                        key={cur.id}
-                        onClick={() => onChangePenCursorChoice(cur.id as PenCursorChoice)}
-                        className={`py-1 px-1 rounded-lg font-medium transition cursor-pointer text-center ${
-                          penCursorChoice === cur.id
-                            ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 font-bold shadow-2xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                        }`}
-                      >
-                        {cur.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Beautify Ink & Smart Shapes Features */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                {onToggleBeautify && (
-                  <button
-                    type="button"
-                    onClick={onToggleBeautify}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border ${
-                      isBeautifyEnabled
-                        ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-300 dark:border-indigo-700'
-                        : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-                      <span>Beautify Ink (Auto-Smooth)</span>
-                    </span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                      isBeautifyEnabled ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500'
-                    }`}>
-                      {isBeautifyEnabled ? 'ON' : 'OFF'}
-                    </span>
-                  </button>
-                )}
-
-                {onToggleSmartShape && (
-                  <button
-                    type="button"
-                    onClick={onToggleSmartShape}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border ${
-                      isSmartShapeEnabled
-                        ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-300 dark:border-indigo-700'
-                        : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <Shapes className="w-3.5 h-3.5 text-indigo-500" />
-                      <span>Smart Shape Recognition</span>
-                    </span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                      isSmartShapeEnabled ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500'
-                    }`}>
-                      {isSmartShapeEnabled ? 'ON' : 'OFF'}
-                    </span>
-                  </button>
-                )}
-              </div>
-
-              {/* Smoothing Engine Mode Toggle */}
-              {onChangeSmoothingMode && (
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1.5">
-                    Ink Smoothing Level
-                  </span>
-                  <div className="grid grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[10px]">
-                    {(['off', 'low', 'medium', 'high'] as SmoothingMode[]).map((mode) => {
-                      const isActive =
-                        smoothingMode === mode ||
-                        (mode === 'low' && smoothingMode === 'natural') ||
-                        (mode === 'medium' && smoothingMode === 'smooth') ||
-                        (mode === 'high' && smoothingMode === 'beautify');
-                      return (
-                        <button
-                          type="button"
-                          key={mode}
-                          onClick={() => onChangeSmoothingMode(mode)}
-                          className={`py-1 px-1 rounded-lg font-medium transition cursor-pointer text-center capitalize ${
-                            isActive
-                              ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 font-bold shadow-2xs'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                          }`}
-                        >
-                          {mode}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* 2.5 Dedicated Eraser Tool Dropdown */}
-        <div className="relative" ref={eraserMenuRef}>
-          <div className="flex items-center">
-            <button
-              type="button"
-              onClick={() => {
-                if (activeTool === 'eraser') {
-                  setEraserMenuOpen((p) => !p);
-                } else {
-                  onSelectTool('eraser');
-                }
-                setDrawMenuOpen(false);
-                setShapesMenuOpen(false);
-              }}
-              className={`p-2 rounded-l-xl transition cursor-pointer ${
-                activeTool === 'eraser'
-                  ? 'bg-rose-600 text-white shadow-md'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-              }`}
-              title="Eraser (E) – Erase ink & annotations (Images protected)"
-            >
-              <Eraser className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setEraserMenuOpen((p) => !p);
-                setDrawMenuOpen(false);
-                setShapesMenuOpen(false);
-              }}
-              className={`p-1.5 px-1 rounded-r-xl transition cursor-pointer flex items-center justify-center ${
-                activeTool === 'eraser'
-                  ? 'bg-rose-600 text-white hover:bg-rose-700 border-l border-rose-500/40'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-              } ${eraserMenuOpen ? 'ring-2 ring-rose-500/50' : ''}`}
-              title="Eraser Size & Mode Settings"
-            >
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${eraserMenuOpen ? 'rotate-180' : ''}`} />
-            </button>
-          </div>
-
-          {/* Eraser Submenu Popover */}
-          {eraserMenuOpen && (
-            <div className="absolute bottom-full mb-3 left-0 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-3 min-w-[260px] z-50 text-slate-800 dark:text-slate-100 animate-popover">
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    Eraser Size
-                  </span>
-                  <span className="font-mono text-xs font-bold text-rose-600 dark:text-rose-400">
-                    {eraserSize}px
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { label: 'Small', size: 12 },
-                    { label: 'Medium', size: 24 },
-                    { label: 'Large', size: 48 },
-                  ].map((p) => (
-                    <button
-                      type="button"
-                      key={p.size}
-                      onClick={() => onChangeEraserSize && onChangeEraserSize(p.size)}
-                      className={`py-1.5 px-2 rounded-xl border text-center text-xs font-semibold transition cursor-pointer ${
-                        eraserSize === p.size
-                          ? 'bg-rose-500/15 border-rose-500 text-rose-600 dark:text-rose-400 ring-1 ring-rose-500/30'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="pt-2">
-                  <input
-                    type="range"
-                    min="6"
-                    max="80"
-                    step="2"
-                    value={eraserSize}
-                    onChange={(e) => onChangeEraserSize && onChangeEraserSize(parseInt(e.target.value, 10))}
-                    className="w-full accent-rose-600 cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              {/* Eraser Mode */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-1.5">
-                  Erasing Behavior
-                </span>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onChangeEraserMode && onChangeEraserMode('precision')}
-                    className={`p-2 rounded-xl border text-left text-xs transition cursor-pointer ${
-                      eraserMode === 'precision'
-                        ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 text-rose-700 dark:text-rose-300 font-bold ring-1 ring-rose-500/20'
-                        : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <div className="font-bold text-[11px]">Precision Split</div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5 leading-tight">
-                      Cuts only touched ink
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onChangeEraserMode && onChangeEraserMode('stroke')}
-                    className={`p-2 rounded-xl border text-left text-xs transition cursor-pointer ${
-                      eraserMode === 'stroke'
-                        ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 text-rose-700 dark:text-rose-300 font-bold ring-1 ring-rose-500/20'
-                        : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <div className="font-bold text-[11px]">Whole Stroke</div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5 leading-tight">
-                      Deletes full stroke
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Protection hint */}
-              <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <span>🛡️</span>
-                <span>Images, text & shapes are protected</span>
-              </div>
-            </div>
-          )}
-        </div>
+        {/* 2.5 Dedicated Eraser Tool */}
+        <button
+          type="button"
+          onClick={() => {
+            onSelectTool('eraser');
+            setDrawMenuOpen(false);
+            setEraserMenuOpen(false);
+            setShapesMenuOpen(false);
+          }}
+          className={`p-2 rounded-xl transition cursor-pointer ${
+            activeTool === 'eraser'
+              ? 'bg-rose-600 text-white shadow-md'
+              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+          }`}
+          title="Eraser (E) – Erase ink & annotations (Images & PDFs protected)"
+        >
+          <Eraser className="w-4 h-4" />
+          <span className="sr-only">Eraser</span>
+        </button>
 
         <div className="w-px h-5 bg-slate-200 dark:bg-slate-800 mx-0.5" />
 

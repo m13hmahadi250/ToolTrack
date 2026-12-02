@@ -205,16 +205,21 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
             )}
           </div>
 
-          <div className="space-y-1.5 max-w-sm">
+          <div className="space-y-1.5 max-w-md">
             <h3 className="text-base sm:text-lg font-bold text-[#101828] dark:text-[#F2F4F7] tracking-tight">
               {isDragging ? 'Drop your file right here' : title}
             </h3>
             <p className="text-xs sm:text-sm text-[#344054] dark:text-[#B8C4D6]">
               <span className="font-semibold text-[#2563EB] dark:text-[#3B82F6] underline underline-offset-2">
-                Browse Files
+                Click to browse files
               </span>{' '}
-              {description}
+              or drag &amp; drop from your device
             </p>
+            {description && description !== 'or browse from your device' && (
+              <p className="text-xs text-[#667085] dark:text-[#94A3B8] leading-relaxed">
+                {description}
+              </p>
+            )}
             <div className="pt-0.5">
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#667085] dark:text-[#8292A9]">
                 <span>or paste with</span>
@@ -236,7 +241,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
               </span>
             ))}
             <span className="text-[11px] font-medium text-[#667085] dark:text-[#8292A9] px-1">
-              (Up to 150 MB{multiple ? `, max ${maxFiles} files` : ''})
+              (Up to 100 MB{multiple ? `, max ${maxFiles} files` : ''})
             </span>
           </div>
         </div>
@@ -245,7 +250,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
       {/* Security notice banner */}
       <div className="mt-3 flex items-center justify-center gap-2 text-xs font-medium text-[#344054] dark:text-[#B8C4D6]">
         <Shield className="w-3.5 h-3.5 text-[#15803D] dark:text-emerald-400 shrink-0" />
-        <span>Your files are processed locally in your browser. Complete privacy guaranteed.</span>
+        <span>Processed locally in your browser or via zero-retention ephemeral streams. Complete privacy guaranteed.</span>
       </div>
 
       {/* Error Banner */}

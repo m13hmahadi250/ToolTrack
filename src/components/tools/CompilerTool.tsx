@@ -98,6 +98,14 @@ interface ExecutionHistoryItem {
 }
 
 type JobLifecycleState = 'idle' | 'preparing' | 'running' | 'completed' | 'failed' | 'cancelled';
+type ErrorCategory =
+  | 'Compilation Error'
+  | 'Runtime Error'
+  | 'Time Limit Exceeded'
+  | 'Memory Limit Exceeded'
+  | 'Input Required'
+  | 'Execution Cancelled'
+  | null;
 type OutputTab = 'console' | 'plots' | 'dataframes' | 'stdin';
 type MaximizedPanel = 'none' | 'editor' | 'output';
 
@@ -195,6 +203,7 @@ export function CompilerTool() {
   // 3. Execution & Output State
   const [activeTab, setActiveTab] = useState<OutputTab>('console');
   const [jobState, setJobState] = useState<JobLifecycleState>('idle');
+  const [errorCategory, setErrorCategory] = useState<ErrorCategory>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [stdout, setStdout] = useState<string>('');
   const [stderr, setStderr] = useState<string>('');
@@ -237,10 +246,12 @@ export function CompilerTool() {
   const monacoRef = useRef<typeof Monaco | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const activeJobIdRef = useRef<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const pendingPromisesRef = useRef<
     Map<string, { resolve: (val: any) => void; reject: (err: any) => void }>
   >(new Map());
   const fileUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const stdinFileInputRef = useRef<HTMLInputElement | null>(null);
   const autoSetupTriggeredRef = useRef<boolean>(false);
 
   // Classroom & Exercise Sharing State
@@ -589,9 +600,15 @@ export function CompilerTool() {
     [projects]
   );
 
-  // Stop currently running job and recover Worker cleanly
+  // Stop currently running job and recover Worker / network request cleanly
   const handleStopExecution = useCallback(() => {
     activeJobIdRef.current = null;
+    if (abortControllerRef.current) {
+      try {
+        abortControllerRef.current.abort();
+      } catch {}
+      abortControllerRef.current = null;
+    }
     if (workerRef.current) {
       workerRef.current.terminate();
       workerRef.current = null;
@@ -600,6 +617,7 @@ export function CompilerTool() {
     setPyodideReady(false);
     setPyodideLoading(false);
     setJobState('cancelled');
+    setErrorCategory('Execution Cancelled');
     setStatusMessage('');
     setStderr((prev) =>
       prev ? `${prev}\n[Execution stopped by user]` : '[Execution stopped by user]'
@@ -665,8 +683,16 @@ export function CompilerTool() {
 
     const jobId = `job-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     activeJobIdRef.current = jobId;
+    if (abortControllerRef.current) {
+      try {
+        abortControllerRef.current.abort();
+      } catch {}
+    }
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
 
     setJobState('preparing');
+    setErrorCategory(null);
     setStdout('');
     setStderr('');
     setPlots([]);
@@ -684,10 +710,22 @@ export function CompilerTool() {
     const lang = activeProject.language;
     const startWall = performance.now();
 
+    const classifyFailureCategory = (stderrText: string, explicitCategory?: string | null): ErrorCategory => {
+      if (explicitCategory) return explicitCategory as ErrorCategory;
+      if (/Time Limit Exceeded/i.test(stderrText)) return 'Time Limit Exceeded';
+      if (/Memory Limit Exceeded|MemoryError|bad_alloc/i.test(stderrText)) return 'Memory Limit Exceeded';
+      if (/EOFError:\s*EOF when reading a line/i.test(stderrText)) return 'Input Required';
+      if (/(?:main\.(?:cpp|c)|<source>):\d+:(?:\d+:)?\s*(?:fatal\s+)?error:|SyntaxError:|IndentationError:/i.test(stderrText)) {
+        return 'Compilation Error';
+      }
+      if (stderrText.trim().length > 0) return 'Runtime Error';
+      return null;
+    };
+
     try {
       if (lang === 'python') {
         const needsDataScienceOrPackages =
-          /\b(numpy|pandas|matplotlib|pyplot|plt|sklearn|scipy|sympy|PIL|pillow|bs4|beautifulsoup4|statsmodels|seaborn|openpyxl|networkx|yaml|regex|sqlite3)\b/.test(
+          /\b(numpy|pandas|matplotlib|pyplot|plt|sklearn|scipy|sympy|PIL|pillow|bs4|beautifulsoup4|statsmodels|seaborn|openpyxl|networkx|yaml|regex|sqlite3|cv2|tabulate)\b/.test(
             code
           );
 
@@ -700,9 +738,10 @@ export function CompilerTool() {
           try {
             setJobState('running');
             setStatusMessage('Running Python 3...');
-            const resp = await fetch('/api/compile', {
+            const resp = await fetch('/api/compile-run', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
+              signal: abortController.signal,
               body: JSON.stringify({
                 language: 'python',
                 code,
@@ -723,6 +762,11 @@ export function CompilerTool() {
                 setActiveEngineUsed('Python 3.11 Fast Engine');
                 const finalStatus = resJson.success ? 'completed' : 'failed';
                 setJobState(finalStatus);
+                setErrorCategory(
+                  finalStatus === 'failed'
+                    ? classifyFailureCategory(resJson.stderr || '', resJson.errorCategory)
+                    : null
+                );
                 setStatusMessage('');
                 setExecutionHistory((prev) => [
                   {
@@ -781,12 +825,10 @@ export function CompilerTool() {
         if (Array.isArray(workerResult.dataframes) && workerResult.dataframes.length > 0) {
           setDataframes(workerResult.dataframes);
           setSelectedDfIndex(0);
-          if (!workerResult.plots || workerResult.plots.length === 0) {
-            // Keep console visible so print(df) output is immediately seen, while DataFrames tab shows badge
-          }
         }
 
         setJobState('completed');
+        setErrorCategory(null);
         setStatusMessage('');
         refreshCacheStatus();
         setExecutionHistory((prev) => [
@@ -816,10 +858,12 @@ export function CompilerTool() {
       }
 
       if (isOnline) {
+        // 1. Primary Server-Side GCC 12.2 / C++20 & C17 Execution
         try {
-          const resp = await fetch('/api/compile', {
+          const resp = await fetch('/api/compile-run', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            signal: abortController.signal,
             body: JSON.stringify({
               language: lang,
               code,
@@ -848,6 +892,11 @@ export function CompilerTool() {
 
             const finalState = data.success ? 'completed' : 'failed';
             setJobState(finalState);
+            setErrorCategory(
+              finalState === 'failed'
+                ? classifyFailureCategory(data.stderr || '', data.errorCategory)
+                : null
+            );
             setStatusMessage('');
             setExecutionHistory((prev) => [
               {
@@ -863,12 +912,81 @@ export function CompilerTool() {
             ]);
             return;
           }
-        } catch {
-          // Offline or network unreachable — fall through to client-side C/C++ runtime
+        } catch (err: any) {
+          if (err?.name === 'AbortError' || activeJobIdRef.current !== jobId) return;
+          // Fall through to Cloud GCC 13+ Sandbox or Local C/C++ Engine
+        }
+
+        // 2. Direct Cloud GCC 13+ C++20 / C17 Sandbox Fallback (for static Vercel deployments without Express backend)
+        try {
+          const wandboxResp = await fetch('https://wandbox.org/api/compile.json', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: abortController.signal,
+            body: JSON.stringify({
+              compiler: lang === 'cpp' ? 'gcc-head' : 'gcc-head-c',
+              code,
+              stdin: stdin || '',
+              options:
+                lang === 'cpp'
+                  ? 'warning,gnu++20,cpp-no-pedantic'
+                  : 'warning,gnu17,c-no-pedantic',
+              'compiler-option-raw': '-O2\n-lm',
+            }),
+          });
+
+          if (activeJobIdRef.current !== jobId) return;
+
+          if (wandboxResp.ok) {
+            const wData: any = await wandboxResp.json();
+            const statusNum = Number(wData.status ?? 0);
+            const compilerError = wData.compiler_error || '';
+            const programError = wData.program_error || '';
+            const combinedStderr = [compilerError, programError].filter(Boolean).join('\n').trim();
+            const isSuccess = statusNum === 0 && !compilerError;
+            const elapsed = Math.round(performance.now() - startWall);
+            const engineLabel =
+              lang === 'cpp'
+                ? 'GCC 13+ C++20 Sandbox (-O2)'
+                : 'GCC 13+ C17 Sandbox (-O2)';
+
+            setStdout(wData.program_output || '');
+            setStderr(combinedStderr);
+            setExecutionTimeMs(elapsed);
+            setActiveEngineUsed(engineLabel);
+
+            const finalState = isSuccess ? 'completed' : 'failed';
+            setJobState(finalState);
+            setErrorCategory(
+              finalState === 'failed'
+                ? classifyFailureCategory(
+                    combinedStderr,
+                    compilerError ? 'Compilation Error' : 'Runtime Error'
+                  )
+                : null
+            );
+            setStatusMessage('');
+            setExecutionHistory((prev) => [
+              {
+                id: jobId,
+                timestamp: new Date().toLocaleTimeString(),
+                language: lang,
+                fileName: activeFile.name,
+                durationMs: elapsed,
+                engine: engineLabel,
+                status: finalState,
+              },
+              ...prev.slice(0, 19),
+            ]);
+            return;
+          }
+        } catch (err: any) {
+          if (err?.name === 'AbortError' || activeJobIdRef.current !== jobId) return;
+          // Fall through to offline client-side C/C++ runtime
         }
       }
 
-      // Offline / Local Client C/C++ Engine
+      // 3. Offline / Local Client C/C++ Engine (Supports C++20 competitive programming & C17 stdlib offline)
       const localRes = await runClientCpp(code, stdin, lang);
       if (activeJobIdRef.current !== jobId) return;
 
@@ -880,6 +998,11 @@ export function CompilerTool() {
       setActiveEngineUsed(localEngine);
       const finalState = localRes.success ? 'completed' : 'failed';
       setJobState(finalState);
+      setErrorCategory(
+        finalState === 'failed'
+          ? classifyFailureCategory(localRes.stderr || '', null)
+          : null
+      );
       setStatusMessage('');
       setExecutionHistory((prev) => [
         {
@@ -898,9 +1021,13 @@ export function CompilerTool() {
       const elapsed = Math.round(performance.now() - startWall);
       setExecutionTimeMs(elapsed);
 
+      let capturedStderr = '';
       if (err && typeof err === 'object' && ('stdout' in err || 'stderr' in err)) {
         if (err.stdout) setStdout(err.stdout);
-        if (err.stderr) setStderr(err.stderr);
+        if (err.stderr) {
+          capturedStderr = String(err.stderr);
+          setStderr(capturedStderr);
+        }
         if (Array.isArray(err.plots) && err.plots.length > 0) {
           setPlots(err.plots);
         }
@@ -912,9 +1039,11 @@ export function CompilerTool() {
         }
       } else {
         const msg = err?.message || String(err);
+        capturedStderr = msg;
         setStderr((prev) => (prev ? `${prev}\n${msg}` : msg));
       }
       setJobState('failed');
+      setErrorCategory(classifyFailureCategory(capturedStderr, null));
       setStatusMessage('');
       setExecutionHistory((prev) => [
         {
@@ -1601,6 +1730,24 @@ export function CompilerTool() {
         className="hidden"
         onChange={handleFileUpload}
       />
+      {/* Hidden file input for STDIN input redirection (.txt / .in) */}
+      <input
+        ref={stdinFileInputRef}
+        type="file"
+        accept=".txt,.in,.dat,.csv"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            updateStdin(String(reader.result || ''));
+            setActiveTab('stdin');
+          };
+          reader.readAsText(f);
+          e.target.value = '';
+        }}
+      />
 
       {/* TOP IDE TOOLBAR — Single-row, spacious, high-clarity controls */}
       <div className="h-12 px-3 bg-[#1E293B] border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
@@ -2230,11 +2377,30 @@ export function CompilerTool() {
                 </button>
                 <button
                   onClick={() => {
+                    const combined = `${stdout}${stderr ? '\n' + stderr : ''}`;
+                    if (!combined) return;
+                    const blob = new Blob([combined], { type: 'text/plain;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${(activeFile?.name || 'output').replace(/\.[^.]+$/, '')}_output.txt`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  disabled={!stdout && !stderr}
+                  title="Download Console Output (.txt)"
+                  className="p-1 rounded hover:bg-slate-800 disabled:opacity-40 text-slate-400 hover:text-white transition cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => {
                     setStdout('');
                     setStderr('');
                     setPlots([]);
                     setDataframes([]);
                     setExecutionTimeMs(null);
+                    setErrorCategory(null);
                     setJobState('idle');
                   }}
                   title="Clear Output"
@@ -2307,6 +2473,14 @@ export function CompilerTool() {
 
                   {stderr && (
                     <div className="space-y-2">
+                      {errorCategory && (
+                        <div className="flex items-center justify-between px-2.5 py-1 rounded bg-rose-950/60 border border-rose-800/70 text-[11px] font-sans font-semibold text-rose-300">
+                          <span>Status: {errorCategory}</span>
+                          {errorDiagnostic.line && (
+                            <span className="font-mono">Line {errorDiagnostic.line}</span>
+                          )}
+                        </div>
+                      )}
                       <pre className="whitespace-pre-wrap break-words text-rose-400 bg-rose-950/30 border border-rose-900/50 rounded-lg p-3 leading-relaxed font-mono">
                         {stderr}
                       </pre>
@@ -2555,15 +2729,36 @@ export function CompilerTool() {
               {/* TAB 4: STANDARD INPUT (STDIN) */}
               {activeTab === 'stdin' && (
                 <div className="space-y-2 h-full flex flex-col font-sans">
-                  <div className="text-xs text-slate-400">
-                    Provide line-by-line input values for <code className="text-slate-200">input()</code>,{' '}
-                    <code className="text-slate-200">sys.stdin</code>, <code className="text-slate-200">std::cin</code>, or{' '}
-                    <code className="text-slate-200">scanf()</code>:
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                    <div>
+                      Provide line-by-line input values for <code className="text-slate-200">input()</code>,{' '}
+                      <code className="text-slate-200">sys.stdin</code>, <code className="text-slate-200">std::cin</code>, or{' '}
+                      <code className="text-slate-200">scanf()</code>:
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => stdinFileInputRef.current?.click()}
+                        title="Load Input File (.txt / .in)"
+                        className="flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] cursor-pointer"
+                      >
+                        <Upload className="w-3 h-3 text-blue-400" />
+                        <span>Load .txt / .in File</span>
+                      </button>
+                      {activeProject?.stdin && (
+                        <button
+                          onClick={() => updateStdin('')}
+                          title="Clear Input"
+                          className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 text-[11px] cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <textarea
                     value={activeProject?.stdin || ''}
                     onChange={(e) => updateStdin(e.target.value)}
-                    placeholder="Enter each input value on a new line..."
+                    placeholder="Enter each input value or test case on a new line..."
                     className="flex-1 w-full bg-slate-900 border border-slate-800 rounded-lg p-3 font-mono text-xs text-slate-100 focus:outline-none focus:border-blue-500 resize-none"
                   />
                 </div>
@@ -2584,8 +2779,12 @@ export function CompilerTool() {
                 {jobState === 'completed' && (
                   <span className="text-emerald-400">Completed</span>
                 )}
-                {jobState === 'failed' && <span className="text-rose-400">Error</span>}
-                {jobState === 'cancelled' && <span className="text-amber-400">Stopped</span>}
+                {jobState === 'failed' && (
+                  <span className="text-rose-400">{errorCategory || 'Error'}</span>
+                )}
+                {jobState === 'cancelled' && (
+                  <span className="text-amber-400">{errorCategory || 'Stopped'}</span>
+                )}
               </div>
             </div>
           </div>

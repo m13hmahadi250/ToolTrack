@@ -1,12 +1,15 @@
 import { PDFDocument } from 'pdf-lib';
 import type { ValidationResult } from '../types';
 
+export const MAX_FILE_SIZE_MB = 100;
+export const MAX_BATCH_SIZE_MB = 200;
+
 export async function validateFile(file: File): Promise<ValidationResult> {
-  const maxSize = 150 * 1024 * 1024; // 150 MB client limit
+  const maxSize = MAX_FILE_SIZE_MB * 1024 * 1024; // 100 MB authoritative limit
   if (file.size > maxSize) {
     return {
       valid: false,
-      error: `File is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum browser limit is 150 MB.`,
+      error: `File is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum limit is ${MAX_FILE_SIZE_MB} MB per file.`,
     };
   }
 

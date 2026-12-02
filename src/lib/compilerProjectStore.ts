@@ -218,6 +218,43 @@ int main() {
 `,
   },
   {
+    id: 'cpp-competitive-programming',
+    name: 'Competitive Programming (Multi-Testcase)',
+    language: 'cpp',
+    category: 'Competitive',
+    description: 'C++20 bits/stdc++.h, fast I/O, using ll = long long, and multi-testcase solver.',
+    fileName: 'main.cpp',
+    defaultStdin: '2\n4\n1 2 5 6\n3\n100 100 100\n',
+    code: `#include <bits/stdc++.h>
+using namespace std;
+
+using ll = long long;
+
+ll solve(vector<ll> a) {
+    ll sum = 0;
+    for (ll x : a) sum += x;
+    return sum;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int t = 1;
+    if (!(cin >> t)) return 0;
+
+    while (t--) {
+        int n;
+        cin >> n;
+        vector<ll> a(n);
+        for (int i = 0; i < n; i++) cin >> a[i];
+        cout << solve(a) << "\\n";
+    }
+    return 0;
+}
+`,
+  },
+  {
     id: 'c-hello',
     name: 'Hello World (C17)',
     language: 'c',

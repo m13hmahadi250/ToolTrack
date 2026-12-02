@@ -1608,12 +1608,14 @@ export const WhiteboardView: React.FC = () => {
         eraserMode={eraserMode}
         onCommitElements={handleCommitElements}
         onDrawingActiveChange={handleDrawingActiveChange}
+        onPdfFileDropped={(file) => handlePdfUpload(file)}
       />
 
       {/* Left-Side Contextual Properties Panel (Hidden in Presentation or Focus Mode) */}
       {!isPresentationMode && !isFocusMode && (
         <WhiteboardPropertiesPanel
           activeTool={activeTool}
+          onSelectTool={setActiveTool}
           selectedElements={board.elements.filter((el) => selectedElementIds.includes(el.id))}
           onUpdateSelected={handleUpdateSelected}
           currentStrokeColor={currentStrokeColor}
@@ -1634,6 +1636,8 @@ export const WhiteboardView: React.FC = () => {
           onChangeSmoothingMode={setSmoothingMode}
           isBeautifyEnabled={isBeautifyEnabled}
           onToggleBeautify={() => setIsBeautifyEnabled((p) => !p)}
+          isSmartShapeEnabled={isSmartShapeEnabled}
+          onToggleSmartShape={() => setIsSmartShapeEnabled((p) => !p)}
           onDuplicate={handleDuplicateSelected}
           onDelete={() => handleDeleteElements(selectedElementIds)}
           onLockToggle={handleLockToggle}
