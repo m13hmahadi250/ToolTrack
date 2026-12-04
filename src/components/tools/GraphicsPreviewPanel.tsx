@@ -9,6 +9,8 @@ import {
   Download,
   Keyboard,
   Play,
+  AlertTriangle,
+  Terminal,
 } from 'lucide-react';
 import { runClientOpenGL, ClientGLSession } from '../../lib/clientOpenGLRunner';
 
@@ -33,6 +35,7 @@ interface GraphicsPreviewPanelProps {
   onRestart: () => void;
   onStop: () => void;
   onTitleUpdate?: (title: string) => void;
+  onOpenConsole?: () => void;
 }
 
 type CanvasSizeMode = 'auto' | 'native' | '500x500' | '640x480' | '800x600';
@@ -45,6 +48,7 @@ export function GraphicsPreviewPanel({
   onRestart,
   onStop,
   onTitleUpdate,
+  onOpenConsole,
 }: GraphicsPreviewPanelProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -60,11 +64,18 @@ export function GraphicsPreviewPanel({
   const [canvasFocused, setCanvasFocused] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [localReloadKey, setLocalReloadKey] = useState<number>(0);
+  const [runtimeError, setRuntimeError] = useState<string | null>(null);
+  const [forceFallbackMode, setForceFallbackMode] = useState<boolean>(false);
 
   const callbacksRef = useRef({ onStdout, onStderr, onTitleUpdate });
   callbacksRef.current = { onStdout, onStderr, onTitleUpdate };
 
+  const activeMode: 'emscripten' | 'fallback' =
+    forceFallbackMode || session?.mode === 'fallback' ? 'fallback' : 'emscripten';
+
   useEffect(() => {
+    setRuntimeError(null);
+    setForceFallbackMode(false);
     if (session) {
       setLiveTitle(session.windowTitle || 'ToolTrack OpenGL Preview');
       setNativeDims({
@@ -90,7 +101,7 @@ export function GraphicsPreviewPanel({
   }, [sizeMode, nativeDims]);
 
   const emscriptenSrcDoc = useMemo(() => {
-    if (!session || session.mode !== 'emscripten' || !session.isRunning) return '';
+    if (!session || activeMode !== 'emscripten' || !session.isRunning) return '';
     const initW = Math.max(100, Math.min(2560, targetDimensions.w || 600));
     const initH = Math.max(100, Math.min(2560, targetDimensions.h || 600));
     const sid = JSON.stringify(session.sessionId);
@@ -116,8 +127,11 @@ export function GraphicsPreviewPanel({
     display: block;
     background: #000000;
     outline: none;
+    width: auto;
+    height: auto;
     max-width: 100%;
     max-height: 100%;
+    aspect-ratio: ${initW} / ${initH};
     object-fit: contain;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
   }
@@ -130,6 +144,13 @@ export function GraphicsPreviewPanel({
   var SESSION_ID = ${sid};
   var canvas = document.getElementById('canvas');
   var moduleStarted = false;
+  var webglContextCreated = false;
+
+  function post(type, payload) {
+    try {
+      window.parent.postMessage(Object.assign({ type: type, sessionId: SESSION_ID }, payload || {}), '*');
+    } catch (e) {}
+  }
 
   var origGetContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function(type, attrs) {
@@ -139,15 +160,32 @@ export function GraphicsPreviewPanel({
         alpha: false,
         antialias: attrs && attrs.antialias !== undefined ? attrs.antialias : true
       });
+      var glCtx = origGetContext.call(this, type, attrs);
+      if (glCtx) {
+        webglContextCreated = true;
+      } else if (type === 'webgl' || type === 'experimental-webgl') {
+        if (!webglContextCreated) {
+          post('gl-runtime-error', {
+            message: 'WebGL context initialization failed. Your browser or device may have WebGL disabled.'
+          });
+        }
+      }
+      return glCtx;
     }
     return origGetContext.call(this, type, attrs);
   };
 
-  function post(type, payload) {
-    try {
-      window.parent.postMessage(Object.assign({ type: type, sessionId: SESSION_ID }, payload || {}), '*');
-    } catch (e) {}
-  }
+  canvas.addEventListener('webglcontextlost', function(e) {
+    e.preventDefault();
+    post('gl-runtime-error', {
+      message: 'WebGL graphics context was lost by the browser GPU driver.'
+    });
+  }, false);
+
+  canvas.addEventListener('webglcontextrestored', function() {
+    post('gl-context-restored', {});
+    window.dispatchEvent(new Event('resize'));
+  }, false);
 
   window.__tooltrackSetTitle = function(title) {
     post('gl-title', { title: String(title || '') });
@@ -156,8 +194,11 @@ export function GraphicsPreviewPanel({
   window.__tooltrackInitSize = function(w, h) {
     var nw = Math.max(100, Math.min(2560, Number(w) || ${initW}));
     var nh = Math.max(100, Math.min(2560, Number(h) || ${initH}));
-    canvas.width = nw;
-    canvas.height = nh;
+    if (canvas.width !== nw || canvas.height !== nh) {
+      canvas.width = nw;
+      canvas.height = nh;
+    }
+    canvas.style.aspectRatio = nw + ' / ' + nh;
     post('gl-size', { width: nw, height: nh });
   };
 
@@ -205,9 +246,16 @@ export function GraphicsPreviewPanel({
     }
 
     if (msg.type === 'gl-resize' && msg.width && msg.height) {
-      canvas.width = Number(msg.width);
-      canvas.height = Number(msg.height);
-      window.dispatchEvent(new Event('resize'));
+      var nw = Math.max(100, Math.min(2560, Number(msg.width) || 600));
+      var nh = Math.max(100, Math.min(2560, Number(msg.height) || 600));
+      // Only resize the backing WebGL buffer when dimensions actually changed
+      // so we never wipe a freshly drawn GLUT_SINGLE frame to black.
+      if (canvas.width !== nw || canvas.height !== nh) {
+        canvas.width = nw;
+        canvas.height = nh;
+        canvas.style.aspectRatio = nw + ' / ' + nh;
+        window.dispatchEvent(new Event('resize'));
+      }
       return;
     }
 
@@ -227,7 +275,16 @@ export function GraphicsPreviewPanel({
         var factoryFn = new Function(msg.jsCode + '\\nreturn typeof ToolTrackGLModule === "function" ? ToolTrackGLModule : null;');
         var ToolTrackGLModule = factoryFn();
         if (typeof ToolTrackGLModule !== 'function') {
-          post('gl-stderr', { text: '[OpenGL Boot Error]: Emscripten module factory missing.\\n' });
+          var missMsg = 'Emscripten module factory missing.';
+          post('gl-stderr', { text: '[OpenGL Boot Error]: ' + missMsg + '\\n' });
+          post('gl-runtime-error', { message: missMsg });
+          return;
+        }
+
+        if (!msg.wasmBase64) {
+          var noWasmMsg = 'WebAssembly binary payload missing.';
+          post('gl-stderr', { text: '[OpenGL Boot Error]: ' + noWasmMsg + '\\n' });
+          post('gl-runtime-error', { message: noWasmMsg });
           return;
         }
 
@@ -242,23 +299,38 @@ export function GraphicsPreviewPanel({
             var s = String(text || '');
             if (s === 'unwind' || s.indexOf('Program terminated with exit(0)') !== -1) return;
             post('gl-stderr', { text: s + '\\n' });
+            if (s.toLowerCase().indexOf('webgl') !== -1 || s.toLowerCase().indexOf('could not create canvas context') !== -1) {
+              post('gl-runtime-error', { message: s });
+            }
           },
           onAbort: function(what) {
-            post('gl-stderr', { text: '[WebGL Runtime Aborted]: ' + String(what) + '\\n' });
+            var abortMsg = String(what || 'WebGL runtime aborted');
+            post('gl-stderr', { text: '[WebGL Runtime Aborted]: ' + abortMsg + '\\n' });
+            post('gl-runtime-error', { message: abortMsg });
           }
         };
 
         ToolTrackGLModule(moduleConfig).then(function() {
+          if (!webglContextCreated) {
+            post('gl-runtime-error', {
+              message: 'OpenGL runtime exited before creating a WebGL context.'
+            });
+            return;
+          }
           focusCanvas();
         }).catch(function(err) {
           if (err === 'unwind' || (err && err.name === 'ExitStatus' && err.status === 0)) {
             focusCanvas();
             return;
           }
-          post('gl-stderr', { text: '[OpenGL Runtime Error]: ' + String(err && err.message ? err.message : err) + '\\n' });
+          var errText = String(err && err.message ? err.message : err);
+          post('gl-stderr', { text: '[OpenGL Runtime Error]: ' + errText + '\\n' });
+          post('gl-runtime-error', { message: errText });
         });
       } catch (bootErr) {
-        post('gl-stderr', { text: '[OpenGL Init Error]: ' + String(bootErr && bootErr.message ? bootErr.message : bootErr) + '\\n' });
+        var bootMsg = String(bootErr && bootErr.message ? bootErr.message : bootErr);
+        post('gl-stderr', { text: '[OpenGL Init Error]: ' + bootMsg + '\\n' });
+        post('gl-runtime-error', { message: bootMsg });
       }
     }
   });
@@ -268,10 +340,10 @@ export function GraphicsPreviewPanel({
 </script>
 </body>
 </html>`;
-  }, [session?.sessionId, session?.mode, session?.isRunning, localReloadKey]);
+  }, [session?.sessionId, activeMode, session?.isRunning, localReloadKey]);
 
   useEffect(() => {
-    if (!session || session.mode !== 'emscripten' || !session.isRunning) return;
+    if (!session || activeMode !== 'emscripten' || !session.isRunning) return;
 
     const handleMessage = (event: MessageEvent) => {
       const iframeWin = iframeRef.current?.contentWindow;
@@ -293,6 +365,10 @@ export function GraphicsPreviewPanel({
         callbacksRef.current.onStdout(msg.text);
       } else if (msg.type === 'gl-stderr' && typeof msg.text === 'string') {
         callbacksRef.current.onStderr(msg.text);
+      } else if (msg.type === 'gl-runtime-error' && typeof msg.message === 'string') {
+        setRuntimeError(msg.message);
+      } else if (msg.type === 'gl-context-restored') {
+        setRuntimeError(null);
       } else if (msg.type === 'gl-title' && typeof msg.title === 'string' && msg.title.trim()) {
         setLiveTitle(msg.title);
         callbacksRef.current.onTitleUpdate?.(msg.title);
@@ -310,11 +386,11 @@ export function GraphicsPreviewPanel({
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [session, liveTitle]);
+  }, [session, activeMode, liveTitle]);
 
   useEffect(() => {
     if (!session || !session.isRunning) return;
-    if (session.mode === 'emscripten' && iframeRef.current?.contentWindow) {
+    if (activeMode === 'emscripten' && iframeRef.current?.contentWindow) {
       iframeRef.current.contentWindow.postMessage(
         {
           type: 'gl-resize',
@@ -324,13 +400,13 @@ export function GraphicsPreviewPanel({
         },
         '*'
       );
-    } else if (session.mode === 'fallback' && fallbackRunnerRef.current) {
+    } else if (activeMode === 'fallback' && fallbackRunnerRef.current) {
       fallbackRunnerRef.current.triggerResize(targetDimensions.w, targetDimensions.h);
     }
-  }, [targetDimensions, session]);
+  }, [targetDimensions, session, activeMode]);
 
   useEffect(() => {
-    if (!session || session.mode !== 'fallback' || !session.isRunning) {
+    if (!session || activeMode !== 'fallback' || !session.isRunning) {
       if (fallbackRunnerRef.current) {
         fallbackRunnerRef.current.stop();
         fallbackRunnerRef.current = null;
@@ -340,17 +416,21 @@ export function GraphicsPreviewPanel({
 
     const canvas = fallbackCanvasRef.current;
     if (!canvas) return;
+    setRuntimeError(null);
     canvas.width = targetDimensions.w;
     canvas.height = targetDimensions.h;
 
     const runner = runClientOpenGL(session.sourceCode, canvas, {
       onStdout: (txt) => callbacksRef.current.onStdout(txt),
       onStderr: (txt) => callbacksRef.current.onStderr(txt),
+      onError: (msg) => setRuntimeError(msg),
       onTitleChange: (title) => {
         setLiveTitle(title);
         callbacksRef.current.onTitleUpdate?.(title);
       },
-      onSizeChange: (w, h) => setNativeDims({ w, h }),
+      onSizeChange: (w, h) => {
+        setNativeDims((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+      },
     });
     fallbackRunnerRef.current = runner;
 
@@ -360,11 +440,11 @@ export function GraphicsPreviewPanel({
         fallbackRunnerRef.current = null;
       }
     };
-  }, [session?.sessionId, session?.mode, session?.isRunning, localReloadKey]);
+  }, [session?.sessionId, activeMode, session?.isRunning, localReloadKey]);
 
   const handleFocusCanvas = useCallback(() => {
     if (!session || !session.isRunning) return;
-    if (session.mode === 'emscripten') {
+    if (activeMode === 'emscripten') {
       iframeRef.current?.focus();
       iframeRef.current?.contentWindow?.postMessage(
         { type: 'gl-focus-request', sessionId: session.sessionId },
@@ -375,11 +455,11 @@ export function GraphicsPreviewPanel({
       fallbackCanvasRef.current?.focus();
       setCanvasFocused(true);
     }
-  }, [session]);
+  }, [session, activeMode]);
 
   const handleRefreshCanvas = useCallback(() => {
     if (!session || !session.isRunning) return;
-    if (session.mode === 'emscripten') {
+    if (activeMode === 'emscripten') {
       iframeRef.current?.contentWindow?.postMessage(
         { type: 'gl-refresh', sessionId: session.sessionId },
         '*'
@@ -389,11 +469,11 @@ export function GraphicsPreviewPanel({
       fallbackRunnerRef.current?.triggerRedisplay();
       handleFocusCanvas();
     }
-  }, [session, handleFocusCanvas]);
+  }, [session, activeMode, handleFocusCanvas]);
 
   const handleSavePng = useCallback(() => {
     if (!session || !session.isRunning) return;
-    if (session.mode === 'emscripten') {
+    if (activeMode === 'emscripten') {
       iframeRef.current?.contentWindow?.postMessage(
         { type: 'gl-snapshot', sessionId: session.sessionId },
         '*'
@@ -404,7 +484,7 @@ export function GraphicsPreviewPanel({
       a.download = `${(liveTitle || 'opengl_output').toLowerCase().replace(/[^a-z0-9]+/g, '_')}.png`;
       a.click();
     }
-  }, [session, liveTitle]);
+  }, [session, activeMode, liveTitle]);
 
   const handleToggleFullscreen = useCallback(async () => {
     if (!containerRef.current) return;
@@ -419,7 +499,7 @@ export function GraphicsPreviewPanel({
 
   if (!session && !isCompiling) {
     return (
-      <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 p-6 font-sans">
+      <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center text-slate-400 p-6 font-sans">
         <Monitor className="w-10 h-10 mb-3 text-blue-400/50" />
         <h3 className="text-sm font-semibold text-slate-200 mb-1">OpenGL / GLUT Graphics Window</h3>
         <p className="text-xs text-slate-400 max-w-sm leading-relaxed">
@@ -434,7 +514,7 @@ export function GraphicsPreviewPanel({
   return (
     <div
       ref={containerRef}
-      className="h-full flex flex-col bg-[#020617] rounded-lg border border-slate-800 overflow-hidden font-sans"
+      className="h-full min-h-[320px] flex flex-col bg-[#020617] rounded-lg border border-slate-800 overflow-hidden font-sans"
     >
       <div className="px-3 py-2 bg-[#111827] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
@@ -444,7 +524,7 @@ export function GraphicsPreviewPanel({
           </span>
           {session && (
             <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-300 whitespace-nowrap">
-              {session.engine}
+              {forceFallbackMode ? '2D Canvas GL Engine' : session.engine}
             </span>
           )}
         </div>
@@ -489,6 +569,7 @@ export function GraphicsPreviewPanel({
 
           <button
             onClick={() => {
+              setRuntimeError(null);
               if (session?.isRunning) {
                 setLocalReloadKey((k) => k + 1);
               } else {
@@ -545,14 +626,14 @@ export function GraphicsPreviewPanel({
         </div>
       </div>
 
-      <div className="flex-1 relative min-h-[260px] flex items-center justify-center bg-[#020617] overflow-auto p-2">
+      <div className="flex-1 relative min-h-[280px] flex bg-[#020617] overflow-auto p-2">
         {isCompiling ? (
-          <div className="flex flex-col items-center gap-2 text-blue-300 text-xs">
+          <div className="m-auto flex flex-col items-center gap-2 text-blue-300 text-xs">
             <RefreshCw className="w-6 h-6 animate-spin" />
-            <span>Compiling C/C++ OpenGL &amp; GLUT to WebAssembly + WebGL...</span>
+            <span>Compiling C/C++ OpenGL &amp; GLUT Graphics...</span>
           </div>
         ) : !session?.isRunning ? (
-          <div className="text-center text-slate-400 text-xs space-y-2">
+          <div className="m-auto text-center text-slate-400 text-xs space-y-2">
             <p>Graphics session stopped.</p>
             <button
               onClick={onRestart}
@@ -561,7 +642,7 @@ export function GraphicsPreviewPanel({
               Restart Graphics Program
             </button>
           </div>
-        ) : session.mode === 'emscripten' ? (
+        ) : activeMode === 'emscripten' ? (
           <iframe
             key={`${session.sessionId}-${localReloadKey}`}
             ref={iframeRef}
@@ -570,8 +651,8 @@ export function GraphicsPreviewPanel({
             sandbox="allow-scripts"
             className={
               sizeMode === 'auto'
-                ? 'w-full h-full border-0 rounded'
-                : 'border border-slate-800 rounded shrink-0'
+                ? 'w-full h-full min-h-[260px] flex-1 border-0 rounded'
+                : 'm-auto border border-slate-800 rounded shrink-0'
             }
             style={
               sizeMode === 'auto'
@@ -581,7 +662,7 @@ export function GraphicsPreviewPanel({
           />
         ) : (
           <canvas
-            key={`${session.sessionId}-${localReloadKey}`}
+            key={`${session.sessionId}-${activeMode}-${localReloadKey}`}
             ref={fallbackCanvasRef}
             tabIndex={0}
             onFocus={() => setCanvasFocused(true)}
@@ -611,13 +692,62 @@ export function GraphicsPreviewPanel({
               const y = Math.round(((e.clientY - rect.top) / Math.max(1, rect.height)) * e.currentTarget.height);
               fallbackRunnerRef.current?.triggerMotion(x, y);
             }}
-            className="bg-black outline-none border border-slate-800 rounded shadow-2xl max-w-full max-h-full object-contain"
+            className="m-auto bg-black outline-none border border-slate-800 rounded shadow-2xl max-w-full max-h-full object-contain"
             style={
               sizeMode === 'auto'
                 ? { aspectRatio: `${targetDimensions.w} / ${targetDimensions.h}` }
                 : { width: `${targetDimensions.w}px`, height: `${targetDimensions.h}px` }
             }
           />
+        )}
+
+        {runtimeError && !isCompiling && session?.isRunning && (
+          <div className="absolute inset-3 flex items-center justify-center bg-slate-950/90 backdrop-blur-sm rounded-lg border border-rose-500/40 p-4 z-20">
+            <div className="max-w-md w-full space-y-3 text-center">
+              <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold text-rose-200">
+                  OpenGL Graphics Runtime Error
+                </h4>
+                <p className="text-xs text-slate-300 font-mono break-words bg-slate-900/90 border border-slate-800 rounded p-2.5 text-left max-h-28 overflow-y-auto">
+                  {runtimeError}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {activeMode === 'emscripten' && (
+                  <button
+                    onClick={() => {
+                      setRuntimeError(null);
+                      setForceFallbackMode(true);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Run with 2D Canvas Engine
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    setRuntimeError(null);
+                    setLocalReloadKey((k) => k + 1);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium cursor-pointer"
+                >
+                  Retry
+                </button>
+                {onOpenConsole && (
+                  <button
+                    onClick={onOpenConsole}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium cursor-pointer"
+                  >
+                    <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>View Console</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         )}
       </div>
 

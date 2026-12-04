@@ -1133,7 +1133,8 @@ export function CompilerTool() {
 
             if (activeJobIdRef.current !== jobId) return;
 
-            if (resp.ok) {
+            const respContentType = resp.headers.get('content-type') || '';
+            if (resp.ok && respContentType.includes('application/json')) {
               const gData = await resp.json();
               if (gData.success && gData.jsCode && gData.wasmBase64) {
                 const cMs = typeof gData.compileTimeMs === 'number' ? gData.compileTimeMs : 0;
@@ -3838,7 +3839,7 @@ export function CompilerTool() {
 
               {/* TAB 6: INTERACTIVE OPENGL / GLUT GRAPHICS PREVIEW */}
               {activeTab === 'graphics' && (
-                <div className="h-full">
+                <div className="h-full min-h-[340px] flex flex-col">
                   <GraphicsPreviewPanel
                     session={graphicsSession}
                     isCompiling={isGraphicsCompiling}
@@ -3852,6 +3853,7 @@ export function CompilerTool() {
                     onStop={() =>
                       setGraphicsSession((prev) => (prev ? { ...prev, isRunning: false } : null))
                     }
+                    onOpenConsole={() => setActiveTab('console')}
                   />
                 </div>
               )}
