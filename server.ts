@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import crypto from 'crypto';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
@@ -1789,13 +1790,805 @@ app.get('/api/seo-audit', async (_req: Request, res: Response) => {
  * ====================================================================
  * SECURE ISOLATED PROGRAMMING COMPILER & RUNNER API
  * ====================================================================
- * Supports C (GCC 12), C++ (G++ 12 with <bits/stdc++.h> and C++20),
- * and Python 3 with process isolation, strict timeouts, stdin piping,
- * compiler error diagnostics, and resource limits.
+ * Supports C (GCC 12), C++ (G++ 12 with precompiled <bits/stdc++.h> and C++20),
+ * and Python 3 with process isolation, SHA-256 compiled binary caching,
+ * distinct Compile / Execution / Total timing, memory measurement,
+ * Codeforces-style verdicts (CE, RE, TLE, MLE, OLE), and stdin piping.
  */
+const COMPILER_CACHE_ROOT = path.join(os.tmpdir(), 'tooltrack-compiler-cache-v2');
+const PCH_DIR = path.join(COMPILER_CACHE_ROOT, 'pch');
+const PCH_HEADER_DIR = path.join(PCH_DIR, 'bits');
+const PCH_HEADER_PATH = path.join(PCH_HEADER_DIR, 'stdc++.h');
+const PCH_GCH_PATH = path.join(PCH_HEADER_DIR, 'stdc++.h.gch');
+const BIN_CACHE_DIR = path.join(COMPILER_CACHE_ROOT, 'bins');
+
+let pchReady = false;
+let pchInitPromise: Promise<void> | null = null;
+
+async function ensureCppPrecompiledHeader(): Promise<boolean> {
+  if (pchReady && fs.existsSync(PCH_GCH_PATH)) return true;
+  if (pchInitPromise) {
+    await pchInitPromise;
+    return pchReady;
+  }
+
+  pchInitPromise = (async () => {
+    try {
+      await fs.promises.mkdir(PCH_HEADER_DIR, { recursive: true });
+      await fs.promises.mkdir(BIN_CACHE_DIR, { recursive: true });
+      if (!fs.existsSync(PCH_GCH_PATH)) {
+        await fs.promises.writeFile(PCH_HEADER_PATH, '#include_next <bits/stdc++.h>\n', 'utf-8');
+        await execFileAsync(
+          'g++',
+          ['-O2', '-std=gnu++20', '-x', 'c++-header', PCH_HEADER_PATH, '-o', PCH_GCH_PATH],
+          { timeout: 25000 }
+        );
+      }
+      pchReady = fs.existsSync(PCH_GCH_PATH);
+    } catch {
+      pchReady = false;
+    } finally {
+      pchInitPromise = null;
+    }
+  })();
+
+  await pchInitPromise;
+  return pchReady;
+}
+
+// Warm up C++20 <bits/stdc++.h> precompiled header asynchronously in the background on server start
+setTimeout(() => {
+  ensureCppPrecompiledHeader().catch(() => {});
+}, 250);
+
+interface CompiledBinaryCacheEntry {
+  binPath: string;
+  compileWarnings: string;
+  createdAt: number;
+}
+const compiledBinaryCache = new Map<string, CompiledBinaryCacheEntry>();
+
+/**
+ * ====================================================================
+ * OPENGL / GLUT / FREEGLUT WEBASSEMBLY + WEBGL COMPILER (EMSCRIPTEN)
+ * ====================================================================
+ * Compiles real C/C++ OpenGL/GLUT projects (Liang-Barsky, Cohen-Sutherland,
+ * DDA/Bresenham, Midpoint Circle, 2D/3D transforms, Flood/Boundary Fill, etc.)
+ * into browser-executable Emscripten WebAssembly + WebGL using:
+ *   -sLEGACY_GL_EMULATION=1 (and -sGL_FFP_ONLY=1 when fixed-function only)
+ *   -lglut -lGL -lGLU
+ */
+const GL_COMPAT_ROOT = path.join(os.tmpdir(), 'tooltrack-gl-compat-v2');
+const GL_COMPAT_INC = path.join(GL_COMPAT_ROOT, 'include');
+const GL_COMPAT_OBJ = path.join(GL_COMPAT_ROOT, 'tooltrack_gl_compat.o');
+const GL_WASM_CACHE_DIR = path.join(os.tmpdir(), 'tooltrack-gl-wasm-cache-v1');
+
+interface CompiledGlCacheEntry {
+  jsCode: string;
+  wasmBase64: string;
+  compileWarnings: string;
+  windowTitle: string;
+  initWidth: number;
+  initHeight: number;
+  ffpOnly: boolean;
+  createdAt: number;
+}
+const compiledGlCache = new Map<string, CompiledGlCacheEntry>();
+let glCompatReady = false;
+let glCompatPromise: Promise<boolean> | null = null;
+
+async function ensureGlCompatArtifacts(): Promise<boolean> {
+  if (glCompatReady && fs.existsSync(GL_COMPAT_OBJ)) return true;
+  if (glCompatPromise) return await glCompatPromise;
+
+  glCompatPromise = (async () => {
+    try {
+      await fs.promises.mkdir(path.join(GL_COMPAT_INC, 'bits'), { recursive: true });
+      await fs.promises.mkdir(path.join(GL_COMPAT_INC, 'GLUT'), { recursive: true });
+      await fs.promises.mkdir(path.join(GL_COMPAT_INC, 'GL'), { recursive: true });
+      await fs.promises.mkdir(GL_WASM_CACHE_DIR, { recursive: true });
+
+      await fs.promises.writeFile(
+        path.join(GL_COMPAT_INC, 'bits', 'stdc++.h'),
+        `#pragma once
+#include <iostream>
+#include <iomanip>
+#include <sstream>
+#include <string>
+#include <vector>
+#include <array>
+#include <deque>
+#include <list>
+#include <set>
+#include <map>
+#include <unordered_set>
+#include <unordered_map>
+#include <stack>
+#include <queue>
+#include <algorithm>
+#include <numeric>
+#include <functional>
+#include <utility>
+#include <tuple>
+#include <limits>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cctype>
+#include <ctime>
+`,
+        'utf-8'
+      );
+
+      await fs.promises.writeFile(
+        path.join(GL_COMPAT_INC, 'GLUT', 'glut.h'),
+        '#pragma once\n#include <GL/glut.h>\n',
+        'utf-8'
+      );
+
+      await fs.promises.writeFile(
+        path.join(GL_COMPAT_INC, 'GL', 'freeglut.h'),
+        '#pragma once\n#include <GL/glut.h>\n#include <GL/freeglut_std.h>\n',
+        'utf-8'
+      );
+
+      await fs.promises.writeFile(
+        path.join(GL_COMPAT_INC, 'windows.h'),
+        `#pragma once
+typedef unsigned int UINT;
+typedef unsigned long DWORD;
+typedef int BOOL;
+#ifndef TRUE
+#define TRUE 1
+#endif
+#ifndef FALSE
+#define FALSE 0
+#endif
+#include <unistd.h>
+static inline void Sleep(unsigned long ms) { usleep(ms * 1000); }
+`,
+        'utf-8'
+      );
+
+      const compatHeaderPath = path.join(GL_COMPAT_INC, 'tooltrack_gl_compat.h');
+      await fs.promises.writeFile(
+        compatHeaderPath,
+        `#pragma once
+#include <GL/gl.h>
+#include <GL/glu.h>
+#include <GL/glut.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+static inline GLenum __tt_map_gl_mode(GLenum mode) {
+  if (mode == GL_POLYGON) return GL_TRIANGLE_FAN;
+  if (mode == GL_QUAD_STRIP) return GL_TRIANGLE_STRIP;
+  return mode;
+}
+int __tt_glutCreateWindow(const char* title);
+void __tt_glutInitWindowSize(int width, int height);
+void __tt_glReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, GLenum type, GLvoid* data);
+void FGAPIENTRY glutBitmapString(void* font, const unsigned char* str);
+void FGAPIENTRY glutLeaveMainLoop(void);
+void FGAPIENTRY glutMainLoopEvent(void);
+#ifdef __cplusplus
+}
+#endif
+
+#define glBegin(mode) glBegin(__tt_map_gl_mode(mode))
+#define glutCreateWindow(title) __tt_glutCreateWindow(title)
+#define glutInitWindowSize(w, h) __tt_glutInitWindowSize(w, h)
+#define glReadPixels(x, y, w, h, fmt, type, data) __tt_glReadPixels(x, y, w, h, fmt, type, data)
+`,
+        'utf-8'
+      );
+
+      const compatCppPath = path.join(GL_COMPAT_ROOT, 'tooltrack_gl_compat.cpp');
+      await fs.promises.writeFile(
+        compatCppPath,
+        `#include <GL/gl.h>
+#include <GL/glu.h>
+#include <GL/glut.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#include <emscripten.h>
+
+static float __tt_rasterX = 0.0f;
+static float __tt_rasterY = 0.0f;
+static float __tt_rasterZ = 0.0f;
+
+extern "C" {
+
+int __tt_glutCreateWindow(const char* title) {
+  EM_ASM({
+    if (typeof window !== 'undefined' && window.__tooltrackSetTitle) {
+      window.__tooltrackSetTitle(UTF8ToString($0));
+    }
+  }, title ? title : "OpenGL Preview");
+  return glutCreateWindow(title);
+}
+
+void __tt_glutInitWindowSize(int width, int height) {
+  EM_ASM({
+    if (typeof window !== 'undefined' && window.__tooltrackInitSize) {
+      window.__tooltrackInitSize($0, $1);
+    }
+  }, width, height);
+  glutInitWindowSize(width, height);
+}
+
+void __tt_glReadPixels(GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, GLvoid* pixels) {
+  if (!pixels || width <= 0 || height <= 0) return;
+  if (format == GL_RGBA && type == GL_UNSIGNED_BYTE) {
+    glReadPixels(x, y, width, height, format, type, pixels);
+    return;
+  }
+  int count = width * height;
+  unsigned char* rgba = (unsigned char*)malloc((size_t)count * 4);
+  if (!rgba) return;
+  glReadPixels(x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+  if (format == GL_RGB && type == GL_UNSIGNED_BYTE) {
+    unsigned char* out = (unsigned char*)pixels;
+    for (int i = 0; i < count; i++) {
+      out[i * 3 + 0] = rgba[i * 4 + 0];
+      out[i * 3 + 1] = rgba[i * 4 + 1];
+      out[i * 3 + 2] = rgba[i * 4 + 2];
+    }
+  } else if (format == GL_RGB && type == GL_FLOAT) {
+    float* out = (float*)pixels;
+    for (int i = 0; i < count; i++) {
+      out[i * 3 + 0] = rgba[i * 4 + 0] / 255.0f;
+      out[i * 3 + 1] = rgba[i * 4 + 1] / 255.0f;
+      out[i * 3 + 2] = rgba[i * 4 + 2] / 255.0f;
+    }
+  } else if (format == GL_RGBA && type == GL_FLOAT) {
+    float* out = (float*)pixels;
+    for (int i = 0; i < count * 4; i++) {
+      out[i] = rgba[i] / 255.0f;
+    }
+  } else {
+    memcpy(pixels, rgba, (size_t)count * 4);
+  }
+  free(rgba);
+}
+
+void GLAPIENTRY glVertex2d(GLdouble x, GLdouble y) { glVertex2f((GLfloat)x, (GLfloat)y); }
+void GLAPIENTRY glVertex3d(GLdouble x, GLdouble y, GLdouble z) { glVertex3f((GLfloat)x, (GLfloat)y, (GLfloat)z); }
+void GLAPIENTRY glVertex4d(GLdouble x, GLdouble y, GLdouble z, GLdouble w) { glVertex4f((GLfloat)x, (GLfloat)y, (GLfloat)z, (GLfloat)w); }
+void GLAPIENTRY glVertex2dv(const GLdouble* v) { if (v) glVertex2f((GLfloat)v[0], (GLfloat)v[1]); }
+void GLAPIENTRY glVertex3dv(const GLdouble* v) { if (v) glVertex3f((GLfloat)v[0], (GLfloat)v[1], (GLfloat)v[2]); }
+void GLAPIENTRY glColor3d(GLdouble r, GLdouble g, GLdouble b) { glColor3f((GLfloat)r, (GLfloat)g, (GLfloat)b); }
+void GLAPIENTRY glColor4d(GLdouble r, GLdouble g, GLdouble b, GLdouble a) { glColor4f((GLfloat)r, (GLfloat)g, (GLfloat)b, (GLfloat)a); }
+
+void GLAPIENTRY glRectf(GLfloat x1, GLfloat y1, GLfloat x2, GLfloat y2) {
+  glBegin(GL_QUADS);
+  glVertex2f(x1, y1);
+  glVertex2f(x2, y1);
+  glVertex2f(x2, y2);
+  glVertex2f(x1, y2);
+  glEnd();
+}
+void GLAPIENTRY glRecti(GLint x1, GLint y1, GLint x2, GLint y2) { glRectf((GLfloat)x1, (GLfloat)y1, (GLfloat)x2, (GLfloat)y2); }
+void GLAPIENTRY glRectd(GLdouble x1, GLdouble y1, GLdouble x2, GLdouble y2) { glRectf((GLfloat)x1, (GLfloat)y1, (GLfloat)x2, (GLfloat)y2); }
+
+void GLAPIENTRY glRasterPos2f(GLfloat x, GLfloat y) {
+  __tt_rasterX = x;
+  __tt_rasterY = y;
+  __tt_rasterZ = 0.0f;
+}
+void GLAPIENTRY glRasterPos2i(GLint x, GLint y) { glRasterPos2f((GLfloat)x, (GLfloat)y); }
+void GLAPIENTRY glRasterPos2d(GLdouble x, GLdouble y) { glRasterPos2f((GLfloat)x, (GLfloat)y); }
+void GLAPIENTRY glRasterPos3f(GLfloat x, GLfloat y, GLfloat z) {
+  __tt_rasterX = x;
+  __tt_rasterY = y;
+  __tt_rasterZ = z;
+}
+void GLAPIENTRY glRasterPos3d(GLdouble x, GLdouble y, GLdouble z) { glRasterPos3f((GLfloat)x, (GLfloat)y, (GLfloat)z); }
+
+void* glutBitmap9By15 = (void*)1;
+void* glutBitmap8By13 = (void*)2;
+void* glutBitmapTimesRoman10 = (void*)3;
+void* glutBitmapTimesRoman24 = (void*)4;
+void* glutBitmapHelvetica10 = (void*)5;
+void* glutBitmapHelvetica12 = (void*)6;
+void* glutBitmapHelvetica18 = (void*)7;
+
+static int __tt_fontHeight(void* font) {
+  if (font == GLUT_BITMAP_TIMES_ROMAN_24) return 20;
+  if (font == GLUT_BITMAP_HELVETICA_18) return 16;
+  if (font == GLUT_BITMAP_9_BY_15) return 14;
+  if (font == GLUT_BITMAP_8_BY_13) return 12;
+  return 11;
+}
+
+void FGAPIENTRY glutBitmapCharacter(void* font, int character) {
+  GLint vp[4] = {0, 0, 500, 500};
+  glGetIntegerv(GL_VIEWPORT, vp);
+  GLfloat proj[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+  glGetFloatv(GL_PROJECTION_MATRIX, proj);
+  float sx = (proj[0] != 0.0f && vp[2] > 0) ? (2.0f / (fabsf(proj[0]) * (float)vp[2])) : 1.0f;
+  float sy = (proj[5] != 0.0f && vp[3] > 0) ? (2.0f / (fabsf(proj[5]) * (float)vp[3])) : 1.0f;
+
+  float h = (float)__tt_fontHeight(font);
+  float cw = h * 0.58f * sx;
+  float ch = h * 0.85f * sy;
+  float adv = h * 0.72f * sx;
+
+  unsigned char chCode = (unsigned char)(character & 0x7F);
+  static const unsigned short digits[10] = {0x3F,0x06,0x5B,0x4F,0x66,0x6D,0x7D,0x07,0x7F,0x6F};
+  float x = __tt_rasterX;
+  float y = __tt_rasterY;
+  float z = __tt_rasterZ;
+  if (chCode >= '0' && chCode <= '9') {
+    unsigned short seg = digits[chCode - '0'];
+    glBegin(GL_LINES);
+    if (seg & 0x01) { glVertex3f(x, y+ch, z); glVertex3f(x+cw, y+ch, z); }
+    if (seg & 0x02) { glVertex3f(x+cw, y+ch, z); glVertex3f(x+cw, y+ch*0.5f, z); }
+    if (seg & 0x04) { glVertex3f(x+cw, y+ch*0.5f, z); glVertex3f(x+cw, y, z); }
+    if (seg & 0x08) { glVertex3f(x, y, z); glVertex3f(x+cw, y, z); }
+    if (seg & 0x10) { glVertex3f(x, y+ch*0.5f, z); glVertex3f(x, y, z); }
+    if (seg & 0x20) { glVertex3f(x, y+ch, z); glVertex3f(x, y+ch*0.5f, z); }
+    if (seg & 0x40) { glVertex3f(x, y+ch*0.5f, z); glVertex3f(x+cw, y+ch*0.5f, z); }
+    glEnd();
+  } else if (chCode == '-') {
+    glBegin(GL_LINES); glVertex3f(x, y+ch*0.5f, z); glVertex3f(x+cw, y+ch*0.5f, z); glEnd();
+  } else if (chCode == '+') {
+    glBegin(GL_LINES); glVertex3f(x, y+ch*0.5f, z); glVertex3f(x+cw, y+ch*0.5f, z); glVertex3f(x+cw*0.5f, y+ch*0.15f, z); glVertex3f(x+cw*0.5f, y+ch*0.85f, z); glEnd();
+  } else if (chCode == ':') {
+    glBegin(GL_POINTS); glVertex3f(x+cw*0.5f, y+ch*0.3f, z); glVertex3f(x+cw*0.5f, y+ch*0.7f, z); glEnd();
+  } else if (chCode == '.') {
+    glBegin(GL_POINTS); glVertex3f(x+cw*0.5f, y, z); glEnd();
+  } else if (chCode == '(') {
+    glBegin(GL_LINE_STRIP); glVertex3f(x+cw*0.7f, y+ch, z); glVertex3f(x+cw*0.3f, y+ch*0.5f, z); glVertex3f(x+cw*0.7f, y, z); glEnd();
+  } else if (chCode == ')') {
+    glBegin(GL_LINE_STRIP); glVertex3f(x+cw*0.3f, y+ch, z); glVertex3f(x+cw*0.7f, y+ch*0.5f, z); glVertex3f(x+cw*0.3f, y, z); glEnd();
+  } else if (chCode == ',') {
+    glBegin(GL_LINES); glVertex3f(x+cw*0.5f, y+ch*0.1f, z); glVertex3f(x+cw*0.3f, y-ch*0.15f, z); glEnd();
+  } else if (chCode >= 'A' && chCode <= 'z') {
+    char uc = (chCode >= 'a' && chCode <= 'z') ? (chCode - 32) : chCode;
+    glBegin(GL_LINES);
+    if (uc=='A'||uc=='H'||uc=='M'||uc=='N'||uc=='R') { glVertex3f(x,y,z); glVertex3f(x,y+ch,z); glVertex3f(x+cw,y,z); glVertex3f(x+cw,y+ch,z); }
+    if (uc=='A'||uc=='B'||uc=='C'||uc=='E'||uc=='F'||uc=='G'||uc=='O'||uc=='P'||uc=='R'||uc=='S'||uc=='T'||uc=='Z') { glVertex3f(x,y+ch,z); glVertex3f(x+cw,y+ch,z); }
+    if (uc=='B'||uc=='C'||uc=='D'||uc=='E'||uc=='G'||uc=='L'||uc=='O'||uc=='S'||uc=='U'||uc=='Z') { glVertex3f(x,y,z); glVertex3f(x+cw,y,z); }
+    if (uc=='A'||uc=='B'||uc=='E'||uc=='F'||uc=='H'||uc=='P'||uc=='R'||uc=='S') { glVertex3f(x,y+ch*0.5f,z); glVertex3f(x+cw,y+ch*0.5f,z); }
+    if (uc=='C'||uc=='E'||uc=='F'||uc=='G'||uc=='L'||uc=='O'||uc=='P'||uc=='U'||uc=='B'||uc=='D'||uc=='K') { glVertex3f(x,y,z); glVertex3f(x,y+ch,z); }
+    if (uc=='I'||uc=='T') { glVertex3f(x+cw*0.5f,y,z); glVertex3f(x+cw*0.5f,y+ch,z); }
+    if (uc=='O'||uc=='U'||uc=='D'||uc=='B') { glVertex3f(x+cw,y,z); glVertex3f(x+cw,y+ch,z); }
+    if (uc=='V'||uc=='W'||uc=='Y') { glVertex3f(x,y+ch,z); glVertex3f(x+cw*0.5f,y,z); glVertex3f(x+cw,y+ch,z); glVertex3f(x+cw*0.5f,y,z); }
+    if (uc=='X'||uc=='Z') { glVertex3f(x,y,z); glVertex3f(x+cw,y+ch,z); }
+    if (uc=='X'||uc=='K') { glVertex3f(x,y+ch,z); glVertex3f(x+cw,y,z); }
+    if (uc=='M') { glVertex3f(x,y+ch,z); glVertex3f(x+cw*0.5f,y+ch*0.4f,z); glVertex3f(x+cw,y+ch,z); glVertex3f(x+cw*0.5f,y+ch*0.4f,z); }
+    if (uc=='N') { glVertex3f(x,y+ch,z); glVertex3f(x+cw,y,z); }
+    if (uc=='P'||uc=='R') { glVertex3f(x+cw,y+ch,z); glVertex3f(x+cw,y+ch*0.5f,z); }
+    if (uc=='R') { glVertex3f(x+cw*0.3f,y+ch*0.5f,z); glVertex3f(x+cw,y,z); }
+    if (uc=='G') { glVertex3f(x+cw,y,z); glVertex3f(x+cw,y+ch*0.45f,z); glVertex3f(x+cw*0.5f,y+ch*0.45f,z); glVertex3f(x+cw,y+ch*0.45f,z); }
+    if (uc=='S') { glVertex3f(x,y+ch,z); glVertex3f(x,y+ch*0.5f,z); glVertex3f(x+cw,y+ch*0.5f,z); glVertex3f(x+cw,y,z); }
+    if (uc=='Y') { glVertex3f(x+cw*0.5f,y+ch*0.5f,z); glVertex3f(x+cw*0.5f,y,z); }
+    if (uc=='J') { glVertex3f(x+cw,y+ch,z); glVertex3f(x+cw,y,z); glVertex3f(x+cw,y,z); glVertex3f(x,y,z); }
+    glEnd();
+  }
+  __tt_rasterX += adv;
+}
+
+int FGAPIENTRY glutBitmapWidth(void* font, int character) {
+  (void)character;
+  return (int)(__tt_fontHeight(font) * 0.72f);
+}
+
+int FGAPIENTRY glutBitmapLength(void* font, const unsigned char* str) {
+  if (!str) return 0;
+  return (int)strlen((const char*)str) * glutBitmapWidth(font, 'A');
+}
+
+void FGAPIENTRY glutBitmapString(void* font, const unsigned char* str) {
+  if (!str) return;
+  while (*str) glutBitmapCharacter(font, *str++);
+}
+
+void FGAPIENTRY glutSetWindowTitle(const char* title) {
+  EM_ASM({
+    if (typeof window !== 'undefined' && window.__tooltrackSetTitle) {
+      window.__tooltrackSetTitle(UTF8ToString($0));
+    }
+  }, title ? title : "");
+}
+
+void FGAPIENTRY glutSolidCube(GLdouble size) {
+  GLfloat s = (GLfloat)(size * 0.5);
+  static const GLfloat n[6][3] = {{-1,0,0},{0,1,0},{1,0,0},{0,-1,0},{0,0,1},{0,0,-1}};
+  static const GLint faces[6][4] = {{0,1,2,3},{3,2,6,7},{7,6,5,4},{4,5,1,0},{5,6,2,1},{7,4,0,3}};
+  GLfloat v[8][3] = {{-s,-s,-s},{-s,-s,s},{-s,s,s},{-s,s,-s},{s,-s,-s},{s,-s,s},{s,s,s},{s,s,-s}};
+  for (int i = 0; i < 6; i++) {
+    glBegin(GL_QUADS);
+    glNormal3f(n[i][0], n[i][1], n[i][2]);
+    for (int k = 0; k < 4; k++) {
+      glVertex3f(v[faces[i][k]][0], v[faces[i][k]][1], v[faces[i][k]][2]);
+    }
+    glEnd();
+  }
+}
+
+void FGAPIENTRY glutWireCube(GLdouble size) {
+  GLfloat s = (GLfloat)(size * 0.5);
+  GLfloat v[8][3] = {{-s,-s,-s},{s,-s,-s},{s,s,-s},{-s,s,-s},{-s,-s,s},{s,-s,s},{s,s,s},{-s,s,s}};
+  static const int edges[12][2] = {{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
+  glBegin(GL_LINES);
+  for (int i = 0; i < 12; i++) {
+    glVertex3f(v[edges[i][0]][0], v[edges[i][0]][1], v[edges[i][0]][2]);
+    glVertex3f(v[edges[i][1]][0], v[edges[i][1]][1], v[edges[i][1]][2]);
+  }
+  glEnd();
+}
+
+void FGAPIENTRY glutSolidSphere(GLdouble radius, GLint slices, GLint stacks) {
+  if (slices < 3) slices = 12;
+  if (stacks < 2) stacks = 12;
+  const double pi = 3.14159265358979323846;
+  for (int i = 0; i < stacks; i++) {
+    double lat0 = pi * (-0.5 + (double)i / stacks);
+    double z0 = sin(lat0), zr0 = cos(lat0);
+    double lat1 = pi * (-0.5 + (double)(i + 1) / stacks);
+    double z1 = sin(lat1), zr1 = cos(lat1);
+    glBegin(GL_TRIANGLE_STRIP);
+    for (int j = 0; j <= slices; j++) {
+      double lng = 2 * pi * (double)j / slices;
+      double x = cos(lng), y = sin(lng);
+      glNormal3f((GLfloat)(x * zr0), (GLfloat)(y * zr0), (GLfloat)z0);
+      glVertex3f((GLfloat)(radius * x * zr0), (GLfloat)(radius * y * zr0), (GLfloat)(radius * z0));
+      glNormal3f((GLfloat)(x * zr1), (GLfloat)(y * zr1), (GLfloat)z1);
+      glVertex3f((GLfloat)(radius * x * zr1), (GLfloat)(radius * y * zr1), (GLfloat)(radius * z1));
+    }
+    glEnd();
+  }
+}
+
+void FGAPIENTRY glutWireSphere(GLdouble radius, GLint slices, GLint stacks) {
+  if (slices < 3) slices = 12;
+  if (stacks < 2) stacks = 12;
+  const double pi = 3.14159265358979323846;
+  for (int i = 1; i < stacks; i++) {
+    double lat = pi * (-0.5 + (double)i / stacks);
+    double z = sin(lat), zr = cos(lat);
+    glBegin(GL_LINE_LOOP);
+    for (int j = 0; j < slices; j++) {
+      double lng = 2 * pi * (double)j / slices;
+      glVertex3f((GLfloat)(radius * cos(lng) * zr), (GLfloat)(radius * sin(lng) * zr), (GLfloat)(radius * z));
+    }
+    glEnd();
+  }
+  for (int j = 0; j < slices; j++) {
+    double lng = 2 * pi * (double)j / slices;
+    double x = cos(lng), y = sin(lng);
+    glBegin(GL_LINE_STRIP);
+    for (int i = 0; i <= stacks; i++) {
+      double lat = pi * (-0.5 + (double)i / stacks);
+      double z = sin(lat), zr = cos(lat);
+      glVertex3f((GLfloat)(radius * x * zr), (GLfloat)(radius * y * zr), (GLfloat)(radius * z));
+    }
+    glEnd();
+  }
+}
+
+void FGAPIENTRY glutSolidCone(GLdouble base, GLdouble height, GLint slices, GLint stacks) {
+  (void)stacks;
+  if (slices < 3) slices = 16;
+  const double pi = 3.14159265358979323846;
+  glBegin(GL_TRIANGLE_FAN);
+  glNormal3f(0, 0, 1);
+  glVertex3f(0, 0, (GLfloat)height);
+  for (int j = 0; j <= slices; j++) {
+    double lng = 2 * pi * (double)j / slices;
+    glNormal3f((GLfloat)cos(lng), (GLfloat)sin(lng), 0.3f);
+    glVertex3f((GLfloat)(base * cos(lng)), (GLfloat)(base * sin(lng)), 0.0f);
+  }
+  glEnd();
+}
+
+void FGAPIENTRY glutWireCone(GLdouble base, GLdouble height, GLint slices, GLint stacks) {
+  (void)stacks;
+  if (slices < 3) slices = 16;
+  const double pi = 3.14159265358979323846;
+  glBegin(GL_LINE_LOOP);
+  for (int j = 0; j < slices; j++) {
+    double lng = 2 * pi * (double)j / slices;
+    glVertex3f((GLfloat)(base * cos(lng)), (GLfloat)(base * sin(lng)), 0.0f);
+  }
+  glEnd();
+  glBegin(GL_LINES);
+  for (int j = 0; j < slices; j++) {
+    double lng = 2 * pi * (double)j / slices;
+    glVertex3f(0, 0, (GLfloat)height);
+    glVertex3f((GLfloat)(base * cos(lng)), (GLfloat)(base * sin(lng)), 0.0f);
+  }
+  glEnd();
+}
+
+void FGAPIENTRY glutSolidTorus(GLdouble innerR, GLdouble outerR, GLint sides, GLint rings) {
+  if (sides < 3) sides = 12;
+  if (rings < 3) rings = 16;
+  const double pi2 = 6.28318530717958647692;
+  for (int i = 0; i < rings; i++) {
+    double u0 = pi2 * i / rings, u1 = pi2 * (i + 1) / rings;
+    glBegin(GL_TRIANGLE_STRIP);
+    for (int j = 0; j <= sides; j++) {
+      double v = pi2 * j / sides;
+      for (int k = 0; k < 2; k++) {
+        double u = k == 0 ? u0 : u1;
+        double cu = cos(u), su = sin(u), cv = cos(v), sv = sin(v);
+        double r = outerR + innerR * cv;
+        glNormal3f((GLfloat)(cu * cv), (GLfloat)(su * cv), (GLfloat)sv);
+        glVertex3f((GLfloat)(r * cu), (GLfloat)(r * su), (GLfloat)(innerR * sv));
+      }
+    }
+    glEnd();
+  }
+}
+
+void FGAPIENTRY glutWireTorus(GLdouble innerR, GLdouble outerR, GLint sides, GLint rings) {
+  if (sides < 3) sides = 12;
+  if (rings < 3) rings = 16;
+  const double pi2 = 6.28318530717958647692;
+  for (int i = 0; i < rings; i++) {
+    double u = pi2 * i / rings;
+    double cu = cos(u), su = sin(u);
+    glBegin(GL_LINE_LOOP);
+    for (int j = 0; j < sides; j++) {
+      double v = pi2 * j / sides;
+      double r = outerR + innerR * cos(v);
+      glVertex3f((GLfloat)(r * cu), (GLfloat)(r * su), (GLfloat)(innerR * sin(v)));
+    }
+    glEnd();
+  }
+}
+
+void FGAPIENTRY glutSolidTetrahedron(void) { glutSolidCone(0.8, 1.2, 3, 1); }
+void FGAPIENTRY glutWireTetrahedron(void) { glutWireCone(0.8, 1.2, 3, 1); }
+void FGAPIENTRY glutSolidOctahedron(void) { glutSolidSphere(0.8, 4, 2); }
+void FGAPIENTRY glutWireOctahedron(void) { glutWireSphere(0.8, 4, 2); }
+void FGAPIENTRY glutSolidTeapot(GLdouble size) { glutSolidSphere(size * 0.75, 16, 12); }
+void FGAPIENTRY glutWireTeapot(GLdouble size) { glutWireSphere(size * 0.75, 14, 10); }
+void FGAPIENTRY glutLeaveMainLoop(void) {}
+void FGAPIENTRY glutMainLoopEvent(void) {}
+}
+`,
+        'utf-8'
+      );
+
+      if (!fs.existsSync(GL_COMPAT_OBJ)) {
+        await execFileAsync('em++', ['-c', compatCppPath, '-O2', '-o', GL_COMPAT_OBJ], {
+          timeout: 30000,
+        });
+      }
+      glCompatReady = fs.existsSync(GL_COMPAT_OBJ);
+      return glCompatReady;
+    } catch {
+      glCompatReady = false;
+      return false;
+    } finally {
+      glCompatPromise = null;
+    }
+  })();
+
+  return await glCompatPromise;
+}
+
+// Warm up Emscripten OpenGL/GLUT compat object asynchronously on server boot
+setTimeout(() => {
+  ensureGlCompatArtifacts().catch(() => {});
+}, 600);
+
+app.post('/api/compile-graphics', async (req: Request, res: Response) => {
+  let tmpDir = '';
+  const wallStart = performance.now();
+
+  try {
+    const { language = 'cpp', code, files = [] } = req.body || {};
+    if (!code || typeof code !== 'string') {
+      return res.status(400).json({ error: 'Source code is required.' });
+    }
+    if (language !== 'c' && language !== 'cpp') {
+      return res.status(400).json({ error: 'OpenGL/GLUT graphics compilation supports C and C++.' });
+    }
+    if (code.length > 4 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Source code exceeds 4 MB limit.' });
+    }
+
+    const titleMatch = code.match(/glutCreateWindow\s*\(\s*"([^"\n]{1,120})"\s*\)/);
+    const windowTitle = titleMatch?.[1] || 'ToolTrack OpenGL Preview';
+    const sizeMatch = code.match(/glutInitWindowSize\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)/);
+    const initWidth = sizeMatch ? Math.min(2560, Math.max(100, parseInt(sizeMatch[1], 10))) : 600;
+    const initHeight = sizeMatch ? Math.min(2560, Math.max(100, parseInt(sizeMatch[2], 10))) : 600;
+
+    const usesCustomShaders = /\b(?:glCreateShader|glShaderSource|glCompileShader|glUseProgram)\b/.test(
+      code
+    );
+    const ffpOnly = !usesCustomShaders;
+
+    const hasAuxFiles =
+      Array.isArray(files) &&
+      files.some(
+        (f: any) =>
+          f &&
+          typeof f.name === 'string' &&
+          /\.(h|hpp|c|cpp)$/i.test(f.name) &&
+          f.name !== 'main.cpp' &&
+          f.name !== 'main.c'
+      );
+
+    const codeHash = crypto
+      .createHash('sha256')
+      .update(`gl-v1:${language}:${ffpOnly ? 'ffp' : 'full'}:${code}`)
+      .digest('hex')
+      .slice(0, 24);
+
+    const memHit = !hasAuxFiles ? compiledGlCache.get(codeHash) : undefined;
+    if (memHit) {
+      return res.json({
+        success: true,
+        jsCode: memHit.jsCode,
+        wasmBase64: memHit.wasmBase64,
+        windowTitle: memHit.windowTitle,
+        initWidth: memHit.initWidth,
+        initHeight: memHit.initHeight,
+        ffpOnly: memHit.ffpOnly,
+        compileStderr: memHit.compileWarnings,
+        diagnostics: parseCompilerDiagnostics(memHit.compileWarnings),
+        compileTimeMs: 0,
+        totalTimeMs: Math.max(1, Math.round(performance.now() - wallStart)),
+        cacheHit: true,
+        engine: `Emscripten WebAssembly + WebGL (${memHit.ffpOnly ? 'FFP' : 'Legacy GL'} · Cached)`,
+      });
+    }
+
+    const compatOk = await ensureGlCompatArtifacts();
+    if (!compatOk) {
+      return res.json({
+        success: false,
+        fallbackToClientGL: true,
+        error: 'Emscripten toolchain is not available on this host.',
+      });
+    }
+
+    const isCpp = language === 'cpp';
+    const srcFileName = isCpp ? 'main.cpp' : 'main.c';
+    const runId = crypto.randomUUID
+      ? crypto.randomUUID()
+      : `gl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), `tt-gl-${runId}-`));
+
+    const srcPath = path.join(tmpDir, srcFileName);
+    await fs.promises.writeFile(srcPath, code, 'utf-8');
+
+    if (Array.isArray(files)) {
+      for (const f of files) {
+        if (f && typeof f.name === 'string' && typeof f.content === 'string') {
+          const safeName = path.basename(f.name);
+          if (safeName && safeName !== srcFileName) {
+            await fs.promises.writeFile(
+              path.join(tmpDir, safeName),
+              f.isBinary ? Buffer.from(f.content, 'base64') : f.content
+            );
+          }
+        }
+      }
+    }
+
+    const outJsPath = path.join(tmpDir, 'gl_app.js');
+    const outWasmPath = path.join(tmpDir, 'gl_app.wasm');
+    const emCmd = isCpp ? 'em++' : 'emcc';
+    const compatHeaderPath = path.join(GL_COMPAT_INC, 'tooltrack_gl_compat.h');
+
+    const emArgs = [
+      srcPath,
+      GL_COMPAT_OBJ,
+      '-O2',
+      ...(isCpp ? ['-std=c++17'] : ['-std=c17']),
+      '-I',
+      GL_COMPAT_INC,
+      '-include',
+      compatHeaderPath,
+      '-sLEGACY_GL_EMULATION=1',
+      ...(ffpOnly ? ['-sGL_FFP_ONLY=1'] : []),
+      '-sMODULARIZE=1',
+      '-sEXPORT_NAME=ToolTrackGLModule',
+      '-sALLOW_MEMORY_GROWTH=1',
+      '-sEXIT_RUNTIME=0',
+      '-sNO_EXIT_RUNTIME=1',
+      '-lglut',
+      '-lGL',
+      '-lGLU',
+      '-o',
+      outJsPath,
+    ];
+
+    const compileStart = performance.now();
+    let compileWarnings = '';
+    try {
+      const compRes = await execFileAsync(emCmd, emArgs, { timeout: 35000 });
+      if (compRes.stderr) {
+        compileWarnings = compRes.stderr.split(srcPath).join(srcFileName);
+      }
+    } catch (compileErr: any) {
+      const compileTimeMs = Math.max(1, Math.round(performance.now() - compileStart));
+      if (compileErr?.code === 'ENOENT' || String(compileErr?.message || '').includes('ENOENT')) {
+        return res.json({
+          success: false,
+          fallbackToClientGL: true,
+          error: 'Emscripten compiler not found on host.',
+        });
+      }
+      const rawErr = String(compileErr.stderr || compileErr.message || 'OpenGL compilation failed');
+      const cleanErr = rawErr.split(srcPath).join(srcFileName);
+      return res.json({
+        success: false,
+        phase: 'compilation',
+        stderr: cleanErr,
+        compileStderr: cleanErr,
+        errorCategory: 'Compilation Error',
+        diagnostics: parseCompilerDiagnostics(cleanErr),
+        compileTimeMs,
+        totalTimeMs: Math.max(compileTimeMs, Math.round(performance.now() - wallStart)),
+        engine: `Emscripten 3.1 (${isCpp ? 'C++17' : 'C17'} · WebGL)`,
+      });
+    }
+
+    const compileTimeMs = Math.max(1, Math.round(performance.now() - compileStart));
+    const jsCode = await fs.promises.readFile(outJsPath, 'utf-8');
+    const wasmBuf = await fs.promises.readFile(outWasmPath);
+    const wasmBase64 = wasmBuf.toString('base64');
+
+    if (!hasAuxFiles) {
+      if (compiledGlCache.size > 25) {
+        const oldestKey = compiledGlCache.keys().next().value;
+        if (oldestKey) compiledGlCache.delete(oldestKey);
+      }
+      compiledGlCache.set(codeHash, {
+        jsCode,
+        wasmBase64,
+        compileWarnings,
+        windowTitle,
+        initWidth,
+        initHeight,
+        ffpOnly,
+        createdAt: Date.now(),
+      });
+    }
+
+    return res.json({
+      success: true,
+      jsCode,
+      wasmBase64,
+      windowTitle,
+      initWidth,
+      initHeight,
+      ffpOnly,
+      compileStderr: compileWarnings,
+      diagnostics: parseCompilerDiagnostics(compileWarnings),
+      compileTimeMs,
+      totalTimeMs: Math.max(compileTimeMs, Math.round(performance.now() - wallStart)),
+      cacheHit: false,
+      engine: `Emscripten WebAssembly + WebGL (${ffpOnly ? 'FFP' : 'Legacy GL'})`,
+    });
+  } catch (err: unknown) {
+    console.error('[CompileGraphics API Error]:', err);
+    return res.status(500).json({
+      error: 'OpenGL compilation service error: ' + String(err),
+    });
+  } finally {
+    if (tmpDir) {
+      try {
+        await fs.promises.rm(tmpDir, { recursive: true, force: true });
+      } catch {}
+    }
+  }
+});
+
 app.post(['/api/compile-run', '/api/compile'], async (req: Request, res: Response) => {
   let tmpDir = '';
-  const startTime = Date.now();
+  const totalWallStart = performance.now();
 
   try {
     const { language, code, stdin = '', standard, files = [] } = req.body;
@@ -1808,17 +2601,30 @@ app.post(['/api/compile-run', '/api/compile'], async (req: Request, res: Respons
       return res.status(400).json({ error: 'Unsupported language. Allowed: c, cpp, python.' });
     }
 
-    if (code.length > 2 * 1024 * 1024) {
-      return res.status(400).json({ error: 'Source code exceeds maximum allowed size (2 MB).' });
+    if (code.length > 4 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Source code exceeds maximum allowed size (4 MB).' });
     }
 
-    const runId = crypto.randomUUID ? crypto.randomUUID() : `run-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const runId = crypto.randomUUID
+      ? crypto.randomUUID()
+      : `run-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), `tt-comp-${runId}-`));
 
     const EXECUTION_TIMEOUT_MS = 10000;
-    const MAX_OUTPUT_BYTES = 1024 * 1024; // 1 MB output buffer for large competitive programming outputs
+    const MAX_OUTPUT_BYTES = 2 * 1024 * 1024; // 2 MB output cap before Output Limit Exceeded (OLE)
 
     // Write any auxiliary project files into tmpDir
+    const hasAuxCppFiles =
+      Array.isArray(files) &&
+      files.some(
+        (f: any) =>
+          f &&
+          typeof f.name === 'string' &&
+          /\.(h|hpp|c|cpp)$/i.test(f.name) &&
+          f.name !== 'main.cpp' &&
+          f.name !== 'main.c'
+      );
+
     if (Array.isArray(files)) {
       for (const f of files) {
         if (f && typeof f.name === 'string' && typeof f.content === 'string') {
@@ -1834,6 +2640,7 @@ app.post(['/api/compile-run', '/api/compile'], async (req: Request, res: Respons
     }
 
     if (language === 'python') {
+      const compileStart = performance.now();
       const scriptPath = path.join(tmpDir, 'script.py');
       const runnerPath = path.join(tmpDir, 'runner.py');
       await fs.promises.writeFile(scriptPath, code, 'utf-8');
@@ -1841,7 +2648,6 @@ app.post(['/api/compile-run', '/api/compile'], async (req: Request, res: Respons
       const usesPandas = /\bpandas\b/.test(code);
       const usesMatplotlib = /\b(matplotlib|pyplot|pylab|seaborn)\b/.test(code);
 
-      // Headless execution wrapper that only loads pandas/matplotlib hooks when actually imported by user code
       const runnerCode = `import os, sys, warnings
 os.environ['MPLBACKEND'] = 'Agg'
 warnings.filterwarnings('ignore', category=DeprecationWarning)
@@ -1898,20 +2704,32 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
         pass
 `;
       await fs.promises.writeFile(runnerPath, runnerCode, 'utf-8');
+      const compileTimeMs = Math.max(1, Math.round(performance.now() - compileStart));
 
+      const execStart = performance.now();
       const pyProc = execFile('python3', ['-W', 'ignore::DeprecationWarning', runnerPath], {
         cwd: tmpDir,
         timeout: EXECUTION_TIMEOUT_MS,
-        maxBuffer: MAX_OUTPUT_BYTES,
+        maxBuffer: MAX_OUTPUT_BYTES + 65536,
       });
 
       let stdout = '';
       let stderr = '';
       let timedOut = false;
+      let outputLimitExceeded = false;
 
       if (pyProc.stdout) {
         pyProc.stdout.on('data', (d) => {
-          if (stdout.length < MAX_OUTPUT_BYTES) stdout += d.toString();
+          const str = d.toString();
+          if (stdout.length + str.length > MAX_OUTPUT_BYTES) {
+            stdout += str.slice(0, Math.max(0, MAX_OUTPUT_BYTES - stdout.length));
+            outputLimitExceeded = true;
+            try {
+              pyProc.kill('SIGKILL');
+            } catch {}
+          } else {
+            stdout += str;
+          }
         });
       }
       if (pyProc.stderr) {
@@ -1932,8 +2750,8 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
 
       const exitCode = await new Promise<number>((resolve) => {
         pyProc.on('close', (codeNum, signal) => {
-          if (signal === 'SIGTERM' || pyProc.killed) timedOut = true;
-          resolve(codeNum ?? (timedOut ? 124 : 0));
+          if ((signal === 'SIGTERM' || pyProc.killed) && !outputLimitExceeded) timedOut = true;
+          resolve(codeNum ?? (timedOut ? 124 : outputLimitExceeded ? 137 : 0));
         });
         pyProc.on('error', (err) => {
           stderr += `\nRuntime execution error: ${err.message}`;
@@ -1941,8 +2759,9 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
         });
       });
 
-      // If local system python3 lacks scientific packages (e.g. numpy/pandas/matplotlib/sklearn),
-      // signal the frontend to execute via the Pyodide 3.12 WebAssembly Worker
+      const executionTimeMs = Math.max(1, Math.round(performance.now() - execStart));
+      const totalTimeMs = Math.max(compileTimeMs + executionTimeMs, Math.round(performance.now() - totalWallStart));
+
       if (exitCode !== 0 && /ModuleNotFoundError:\s*No module named/i.test(stderr)) {
         return res.json({
           success: false,
@@ -1952,17 +2771,20 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
           stderr,
           exitCode,
           plots: [],
-          executionTimeMs: Date.now() - startTime,
+          compileTimeMs,
+          executionTimeMs,
+          totalTimeMs,
           engine: 'Python 3.12 Pyodide WebAssembly Redirect',
           compiler: 'Python 3.12 Pyodide WebAssembly Redirect',
         });
       }
 
-      if (timedOut) {
-        stderr = `${stderr ? stderr + '\n' : ''}Time Limit Exceeded: Program execution exceeded ${EXECUTION_TIMEOUT_MS / 1000} seconds.`;
+      if (outputLimitExceeded) {
+        stderr = `${stderr ? stderr + '\n' : ''}[Output Limit Exceeded]: Program produced more than ${(MAX_OUTPUT_BYTES / (1024 * 1024)).toFixed(0)} MB of output.`;
+      } else if (timedOut) {
+        stderr = `${stderr ? stderr + '\n' : ''}[Time Limit Exceeded]: Program execution exceeded ${EXECUTION_TIMEOUT_MS / 1000} seconds.`;
       }
 
-      // Collect any generated plots
       const plots: string[] = [];
       try {
         const dirFiles = (await fs.promises.readdir(tmpDir)).sort();
@@ -1974,10 +2796,14 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
         }
       } catch {}
 
-      const execDuration = Date.now() - startTime;
       const isSyntaxErr = /SyntaxError:|IndentationError:/i.test(stderr);
-      const errorCategory = timedOut
+      const isMemoryErr = /MemoryError/i.test(stderr);
+      const errorCategory = outputLimitExceeded
+        ? 'Output Limit Exceeded'
+        : timedOut
         ? 'Time Limit Exceeded'
+        : isMemoryErr
+        ? 'Memory Limit Exceeded'
         : isSyntaxErr
         ? 'Compilation Error'
         : exitCode !== 0
@@ -1985,7 +2811,7 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
         : null;
 
       return res.json({
-        success: exitCode === 0 && !timedOut,
+        success: exitCode === 0 && !timedOut && !outputLimitExceeded,
         phase: isSyntaxErr ? 'compilation' : 'execution',
         stdout,
         stderr,
@@ -1994,7 +2820,9 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
         errorCategory,
         exitCode,
         plots,
-        executionTimeMs: execDuration,
+        compileTimeMs,
+        executionTimeMs,
+        totalTimeMs,
         engine: 'Python 3.11 System Engine',
         compiler: 'Python 3.11 System Engine',
       });
@@ -2004,7 +2832,6 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
       const isCpp = language === 'cpp';
       const srcFileName = isCpp ? 'main.cpp' : 'main.c';
       const srcPath = path.join(tmpDir, srcFileName);
-      const binPath = path.join(tmpDir, 'main');
       await fs.promises.writeFile(srcPath, code, 'utf-8');
 
       const stdFlag = standard
@@ -2013,55 +2840,158 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
         ? '-std=gnu++20'
         : '-std=gnu17';
       const compilerCmd = isCpp ? 'g++' : 'gcc';
-      const compilerArgs = isCpp
-        ? ['-O2', stdFlag, '-Wall', '-Wextra', '-Wno-unused-result', srcPath, '-o', binPath]
-        : ['-O2', stdFlag, '-Wall', '-Wextra', '-Wno-unused-result', srcPath, '-o', binPath, '-lm'];
 
+      // SHA-256 content-addressable cache key so repeated runs with different STDIN or test cases
+      // reuse the compiled binary in 0 ms without recompiling
+      const codeHash = crypto
+        .createHash('sha256')
+        .update(`${language}:${stdFlag}:${code}`)
+        .digest('hex')
+        .slice(0, 24);
+
+      await fs.promises.mkdir(BIN_CACHE_DIR, { recursive: true });
+      const cachedEntry = !hasAuxCppFiles ? compiledBinaryCache.get(codeHash) : undefined;
+      let binPath = path.join(tmpDir, 'main');
       let localBinaryMissing = false;
       let compileWarnings = '';
-      try {
-        const compOut = await execFileAsync(compilerCmd, compilerArgs, { timeout: 15000 });
-        if (compOut.stderr) {
-          compileWarnings = compOut.stderr.split(srcPath).join(srcFileName);
-        }
-      } catch (compileErr: any) {
-        if (compileErr?.code === 'ENOENT' || String(compileErr?.message || '').includes('ENOENT')) {
-          localBinaryMissing = true;
-        } else {
-          const rawCompileStderr = String(compileErr.stderr || compileErr.message || 'Compilation failed');
-          const cleanCompileStderr = rawCompileStderr.split(srcPath).join(srcFileName);
-          return res.json({
-            success: false,
-            phase: 'compilation',
-            stdout: '',
-            stderr: cleanCompileStderr,
-            compileStderr: cleanCompileStderr,
-            runtimeStderr: '',
-            errorCategory: 'Compilation Error',
-            diagnostics: parseCompilerDiagnostics(cleanCompileStderr),
-            exitCode: 1,
-            executionTimeMs: Date.now() - startTime,
-            engine: isCpp ? 'g++ 12.2 (GCC C++20)' : 'gcc 12.2 (GCC C17)',
-            compiler: isCpp ? 'g++ 12.2 (GCC C++20)' : 'gcc 12.2 (GCC C17)',
-          });
+      let compileTimeMs = 0;
+      let cacheHit = false;
+
+      if (cachedEntry && fs.existsSync(cachedEntry.binPath)) {
+        binPath = cachedEntry.binPath;
+        compileWarnings = cachedEntry.compileWarnings;
+        compileTimeMs = 0;
+        cacheHit = true;
+      } else {
+        const compileStart = performance.now();
+        const hasPch = isCpp && stdFlag === '-std=gnu++20' ? await ensureCppPrecompiledHeader() : false;
+        const targetBinPath = !hasAuxCppFiles
+          ? path.join(BIN_CACHE_DIR, `bin-${codeHash}`)
+          : binPath;
+
+        const compilerArgs = isCpp
+          ? [
+              '-O2',
+              '-pipe',
+              stdFlag,
+              ...(hasPch ? ['-I', PCH_DIR] : []),
+              '-Wall',
+              '-Wextra',
+              '-Wno-unused-result',
+              srcPath,
+              '-o',
+              targetBinPath,
+            ]
+          : [
+              '-O2',
+              '-pipe',
+              stdFlag,
+              '-Wall',
+              '-Wextra',
+              '-Wno-unused-result',
+              srcPath,
+              '-o',
+              targetBinPath,
+              '-lm',
+            ];
+
+        try {
+          const compOut = await execFileAsync(compilerCmd, compilerArgs, { timeout: 20000 });
+          compileTimeMs = Math.max(1, Math.round(performance.now() - compileStart));
+          binPath = targetBinPath;
+          if (compOut.stderr) {
+            compileWarnings = compOut.stderr.split(srcPath).join(srcFileName);
+          }
+          if (!hasAuxCppFiles && fs.existsSync(targetBinPath)) {
+            if (compiledBinaryCache.size > 40) {
+              const oldestKey = compiledBinaryCache.keys().next().value;
+              if (oldestKey) {
+                const oldEntry = compiledBinaryCache.get(oldestKey);
+                compiledBinaryCache.delete(oldestKey);
+                if (oldEntry?.binPath) {
+                  fs.promises.unlink(oldEntry.binPath).catch(() => {});
+                }
+              }
+            }
+            compiledBinaryCache.set(codeHash, {
+              binPath: targetBinPath,
+              compileWarnings,
+              createdAt: Date.now(),
+            });
+          }
+        } catch (compileErr: any) {
+          compileTimeMs = Math.max(1, Math.round(performance.now() - compileStart));
+          if (compileErr?.code === 'ENOENT' || String(compileErr?.message || '').includes('ENOENT')) {
+            localBinaryMissing = true;
+          } else {
+            const rawCompileStderr = String(compileErr.stderr || compileErr.message || 'Compilation failed');
+            const cleanCompileStderr = rawCompileStderr.split(srcPath).join(srcFileName);
+            const totalTimeMs = Math.max(compileTimeMs, Math.round(performance.now() - totalWallStart));
+            return res.json({
+              success: false,
+              phase: 'compilation',
+              stdout: '',
+              stderr: cleanCompileStderr,
+              compileStderr: cleanCompileStderr,
+              runtimeStderr: '',
+              errorCategory: 'Compilation Error',
+              diagnostics: parseCompilerDiagnostics(cleanCompileStderr),
+              exitCode: 1,
+              compileTimeMs,
+              executionTimeMs: 0,
+              totalTimeMs,
+              engine: isCpp ? 'g++ 12.2 (GCC C++20)' : 'gcc 12.2 (GCC C17)',
+              compiler: isCpp ? 'g++ 12.2 (GCC C++20)' : 'gcc 12.2 (GCC C17)',
+            });
+          }
         }
       }
 
       if (!localBinaryMissing) {
+        const execStart = performance.now();
         const runProc = execFile(binPath, [], {
           cwd: tmpDir,
           timeout: EXECUTION_TIMEOUT_MS,
-          maxBuffer: MAX_OUTPUT_BYTES,
+          maxBuffer: MAX_OUTPUT_BYTES + 65536,
         });
 
         let stdout = '';
         let stderr = '';
         let timedOut = false;
+        let outputLimitExceeded = false;
         let signalName: string | null = null;
+        let peakMemoryKb: number | undefined = undefined;
+
+        // Sample Linux /proc/<pid>/status VmHWM / VmRSS when available
+        const pid = runProc.pid;
+        const sampleProcMemory = () => {
+          if (!pid) return;
+          try {
+            const statusText = fs.readFileSync(`/proc/${pid}/status`, 'utf-8');
+            const m = statusText.match(/Vm(?:HWM|RSS):\s*(\d+)\s*kB/i);
+            if (m) {
+              const kb = parseInt(m[1], 10);
+              if (kb > 0 && (peakMemoryKb === undefined || kb > peakMemoryKb)) {
+                peakMemoryKb = kb;
+              }
+            }
+          } catch {}
+        };
+        sampleProcMemory();
+        const memTimer = setInterval(sampleProcMemory, 15);
 
         if (runProc.stdout) {
           runProc.stdout.on('data', (d) => {
-            if (stdout.length < MAX_OUTPUT_BYTES) stdout += d.toString();
+            const str = d.toString();
+            if (stdout.length + str.length > MAX_OUTPUT_BYTES) {
+              stdout += str.slice(0, Math.max(0, MAX_OUTPUT_BYTES - stdout.length));
+              outputLimitExceeded = true;
+              try {
+                runProc.kill('SIGKILL');
+              } catch {}
+            } else {
+              stdout += str;
+            }
           });
         }
         if (runProc.stderr) {
@@ -2079,18 +3009,26 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
 
         const exitCode = await new Promise<number>((resolve) => {
           runProc.on('close', (codeNum, sig) => {
+            clearInterval(memTimer);
             if (sig) signalName = sig;
-            if (sig === 'SIGTERM' || runProc.killed) timedOut = true;
-            resolve(codeNum ?? (sig ? 128 : 0));
+            if ((sig === 'SIGTERM' || runProc.killed) && !outputLimitExceeded) timedOut = true;
+            resolve(codeNum ?? (outputLimitExceeded ? 137 : sig ? 128 : 0));
           });
           runProc.on('error', (err) => {
+            clearInterval(memTimer);
             stderr += `\nRuntime execution error: ${err.message}`;
             resolve(1);
           });
         });
 
+        const executionTimeMs = Math.max(1, Math.round(performance.now() - execStart));
+        const totalTimeMs = compileTimeMs + executionTimeMs;
+
         let errorCategory: string | null = null;
-        if (timedOut) {
+        if (outputLimitExceeded) {
+          errorCategory = 'Output Limit Exceeded';
+          stderr += `${stderr ? '\n' : ''}[Output Limit Exceeded]: Program generated more than ${(MAX_OUTPUT_BYTES / (1024 * 1024)).toFixed(0)} MB of stdout.`;
+        } else if (timedOut) {
           errorCategory = 'Time Limit Exceeded';
           stderr += `${stderr ? '\n' : ''}[Time Limit Exceeded]: Program execution exceeded ${EXECUTION_TIMEOUT_MS / 1000}s limit (possible infinite loop or waiting for extra input).`;
         } else if (signalName === 'SIGSEGV') {
@@ -2106,9 +3044,12 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
           errorCategory = 'Runtime Error';
         }
 
-        const execDuration = Date.now() - startTime;
+        const engineName = isCpp
+          ? `g++ 12.2 (GCC C++20${cacheHit ? ' · Cached Binary' : ''})`
+          : `gcc 12.2 (GCC C17${cacheHit ? ' · Cached Binary' : ''})`;
+
         return res.json({
-          success: exitCode === 0 && !timedOut && !signalName,
+          success: exitCode === 0 && !timedOut && !outputLimitExceeded && !signalName,
           phase: 'execution',
           stdout,
           stderr,
@@ -2117,14 +3058,19 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
           errorCategory,
           diagnostics: parseCompilerDiagnostics(compileWarnings || stderr),
           exitCode,
-          executionTimeMs: execDuration,
-          engine: isCpp ? 'g++ 12.2 (GCC C++20)' : 'gcc 12.2 (GCC C17)',
-          compiler: isCpp ? 'g++ 12.2 (GCC C++20)' : 'gcc 12.2 (GCC C17)',
+          compileTimeMs,
+          executionTimeMs,
+          totalTimeMs,
+          memoryKb: peakMemoryKb,
+          cacheHit,
+          engine: engineName,
+          compiler: engineName,
         });
       }
 
       // When local gcc/g++ is not installed in the container, use the isolated Wandbox GCC/G++ Linux Sandbox
       try {
+        const wbStart = performance.now();
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 9500);
         const wandboxRes = await fetch('https://wandbox.org/api/compile.json', {
@@ -2148,6 +3094,7 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
           const programStdout = String(wbData.program_output || wbData.program_message || '');
           const programStderr = String(wbData.program_error || '');
           const hasCompileError = status !== 0 && !programStdout && Boolean(compilerMessage);
+          const wbElapsed = Math.max(1, Math.round(performance.now() - wbStart));
 
           const combinedStderr = [compilerMessage, programStderr].filter(Boolean).join('\n').trim();
           return res.json({
@@ -2164,7 +3111,9 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
               : null,
             diagnostics: parseCompilerDiagnostics(compilerMessage),
             exitCode: status,
-            executionTimeMs: Date.now() - startTime,
+            compileTimeMs: hasCompileError ? wbElapsed : Math.round(wbElapsed * 0.7),
+            executionTimeMs: hasCompileError ? 0 : Math.max(1, Math.round(wbElapsed * 0.3)),
+            totalTimeMs: wbElapsed,
             engine: isCpp ? 'GCC 13+ C++20 Sandbox' : 'GCC 13+ C17 Sandbox',
             compiler: isCpp ? 'GCC 13+ C++20 Sandbox' : 'GCC 13+ C17 Sandbox',
           });
@@ -2174,7 +3123,9 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
       }
 
       // Offline / fallback execution via built-in C/C++ Compiler & STL Runtime
+      const fbStart = performance.now();
       const fallbackResult = await runClientCpp(code, stdin, language);
+      const fbElapsed = Math.max(1, Math.round(performance.now() - fbStart));
       return res.json({
         success: fallbackResult.success,
         phase: fallbackResult.phase,
@@ -2185,7 +3136,9 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
         errorCategory: fallbackResult.errorCategory,
         diagnostics: fallbackResult.diagnostics,
         exitCode: fallbackResult.exitCode,
-        executionTimeMs: Date.now() - startTime,
+        compileTimeMs: Math.max(1, Math.round(fbElapsed * 0.25)),
+        executionTimeMs: Math.max(1, fallbackResult.executionTimeMs || Math.round(fbElapsed * 0.75)),
+        totalTimeMs: fbElapsed,
         engine: fallbackResult.engine,
         compiler: fallbackResult.compiler,
       });

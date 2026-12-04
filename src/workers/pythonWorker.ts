@@ -923,6 +923,9 @@ for _k in list(globals().keys()):
         micropipPkgs.includes('seaborn') ||
         installedPackages.has('matplotlib');
 
+      const compileTimeMs = Math.max(1, Math.round(performance.now() - startTime));
+      const execOnlyStart = performance.now();
+
       let result: any = null;
       let errorOccurred = false;
       let errorLine: number | undefined = undefined;
@@ -968,7 +971,29 @@ ${needsMatplotlibHook ? '_tooltrack_setup_matplotlib_hook()' : ''}
       }
 
       const workspaceFiles = listWorkspaceFiles(py);
-      const executionTimeMs = Math.round(performance.now() - startTime);
+      const executionTimeMs = Math.max(1, Math.round(performance.now() - execOnlyStart));
+      const totalTimeMs = Math.max(compileTimeMs + executionTimeMs, Math.round(performance.now() - startTime));
+
+      const MAX_PY_OUTPUT_BYTES = 2 * 1024 * 1024;
+      let outputLimitExceeded = false;
+      if (activeRunStdout.length > MAX_PY_OUTPUT_BYTES) {
+        activeRunStdout = activeRunStdout.slice(0, MAX_PY_OUTPUT_BYTES);
+        outputLimitExceeded = true;
+        errorOccurred = true;
+        activeRunStderr += `\n[Output Limit Exceeded]: Program generated more than 2 MB of stdout.\n`;
+      }
+
+      const isSyntaxErr = /SyntaxError:|IndentationError:/i.test(activeRunStderr);
+      const isMemErr = /MemoryError/i.test(activeRunStderr);
+      const errorCategory = outputLimitExceeded
+        ? 'Output Limit Exceeded'
+        : isMemErr
+        ? 'Memory Limit Exceeded'
+        : isSyntaxErr
+        ? 'Compilation Error'
+        : errorOccurred
+        ? 'Runtime Error'
+        : null;
 
       // Post unified RESULT / ERROR message for Promise-based callers
       postMessage({
@@ -980,7 +1005,11 @@ ${needsMatplotlibHook ? '_tooltrack_setup_matplotlib_hook()' : ''}
         plots,
         dataframes,
         errorLine,
+        errorCategory,
+        exitCode: errorOccurred ? 1 : 0,
+        compileTimeMs,
         executionTimeMs,
+        totalTimeMs,
         runtimeInitMs: runtimeInitDurationMs,
         files: workspaceFiles,
         installedPackages: Array.from(installedPackages),
@@ -996,7 +1025,9 @@ ${needsMatplotlibHook ? '_tooltrack_setup_matplotlib_hook()' : ''}
         success: !errorOccurred,
         stdout: activeRunStdout,
         stderr: activeRunStderr,
+        compileTimeMs,
         executionTimeMs,
+        totalTimeMs,
         runtimeInitMs: runtimeInitDurationMs,
         plots,
         dataframes,

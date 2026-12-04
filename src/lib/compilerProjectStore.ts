@@ -255,6 +255,439 @@ int main() {
 `,
   },
   {
+    id: 'cpp-opengl-liang-barsky',
+    name: 'OpenGL: Liang-Barsky Line Clipping (WASD)',
+    language: 'cpp',
+    category: 'Computer Graphics',
+    description: 'Interactive Liang-Barsky line clipper with GL/glut.h and WASD clipping window controls.',
+    fileName: 'main.cpp',
+    code: `#include <GL/glut.h>
+#include <stdio.h>
+#include <algorithm>
+
+float xmin = -0.5f, ymin = -0.5f, xmax = 0.5f, ymax = 0.5f;
+float x1_p = -0.8f, y1_p = -0.6f, x2_p = 0.85f, y2_p = 0.7f;
+
+void liangBarsky(float x0, float y0, float x1, float y1) {
+    float dx = x1 - x0, dy = y1 - y0;
+    float p[4] = {-dx, dx, -dy, dy};
+    float q[4] = {x0 - xmin, xmax - x0, y0 - ymin, ymax - y0};
+    float u1 = 0.0f, u2 = 1.0f;
+
+    for (int i = 0; i < 4; i++) {
+        if (p[i] == 0.0f) {
+            if (q[i] < 0.0f) return;
+        } else {
+            float t = q[i] / p[i];
+            if (p[i] < 0.0f) u1 = std::max(u1, t);
+            else u2 = std::min(u2, t);
+        }
+    }
+
+    if (u1 <= u2) {
+        float cx1 = x0 + u1 * dx, cy1 = y0 + u1 * dy;
+        float cx2 = x0 + u2 * dx, cy2 = y0 + u2 * dy;
+        glColor3f(0.1f, 0.95f, 0.45f);
+        glLineWidth(3.0f);
+        glBegin(GL_LINES);
+        glVertex2f(cx1, cy1);
+        glVertex2f(cx2, cy2);
+        glEnd();
+    }
+}
+
+void display() {
+    glClearColor(0.06f, 0.09f, 0.16f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    glColor3f(0.35f, 0.65f, 1.0f);
+    glLineWidth(2.0f);
+    glBegin(GL_LINE_LOOP);
+    glVertex2f(xmin, ymin);
+    glVertex2f(xmax, ymin);
+    glVertex2f(xmax, ymax);
+    glVertex2f(xmin, ymax);
+    glEnd();
+
+    glColor3f(0.95f, 0.3f, 0.35f);
+    glLineWidth(1.5f);
+    glBegin(GL_LINES);
+    glVertex2f(x1_p, y1_p);
+    glVertex2f(x2_p, y2_p);
+    glEnd();
+
+    liangBarsky(x1_p, y1_p, x2_p, y2_p);
+    liangBarsky(-0.85f, 0.7f, 0.85f, -0.7f);
+
+    glFlush();
+}
+
+void keyboard(unsigned char key, int x, int y) {
+    (void)x; (void)y;
+    float step = 0.05f;
+    if (key == 'w' || key == 'W') { ymin += step; ymax += step; }
+    else if (key == 's' || key == 'S') { ymin -= step; ymax -= step; }
+    else if (key == 'a' || key == 'A') { xmin -= step; xmax -= step; }
+    else if (key == 'd' || key == 'D') { xmin += step; xmax += step; }
+    else if (key == 'r' || key == 'R') { xmin = -0.5f; ymin = -0.5f; xmax = 0.5f; ymax = 0.5f; }
+    glutPostRedisplay();
+}
+
+int main(int argc, char** argv) {
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_SINGLE | GLUT_RGB);
+    glutInitWindowSize(600, 600);
+    glutCreateWindow("Liang-Barsky Line Clipping (Use W/A/S/D)");
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluOrtho2D(-1.0, 1.0, -1.0, 1.0);
+    glutDisplayFunc(display);
+    glutKeyboardFunc(keyboard);
+    printf("Liang-Barsky active! Click the canvas and press W/A/S/D to move the window, R to reset.\\n");
+    glutMainLoop();
+    return 0;
+}
+`,
+  },
+  {
+    id: 'cpp-opengl-cohen-sutherland',
+    name: 'OpenGL: Cohen-Sutherland Clipping',
+    language: 'cpp',
+    category: 'Computer Graphics',
+    description: 'Region outcode line clipping algorithm rendered with OpenGL & GLUT.',
+    fileName: 'main.cpp',
+    code: `#include <GL/glut.h>
+
+const int INSIDE = 0, LEFT = 1, RIGHT = 2, BOTTOM = 4, TOP = 8;
+float x_min = 120, y_min = 120, x_max = 380, y_max = 380;
+
+int computeOutCode(float x, float y) {
+    int code = INSIDE;
+    if (x < x_min) code |= LEFT;
+    else if (x > x_max) code |= RIGHT;
+    if (y < y_min) code |= BOTTOM;
+    else if (y > y_max) code |= TOP;
+    return code;
+}
+
+void drawCohenSutherland(float x0, float y0, float x1, float y1) {
+    glColor3f(0.95f, 0.35f, 0.35f);
+    glLineWidth(1.5f);
+    glBegin(GL_LINES);
+    glVertex2f(x0, y0);
+    glVertex2f(x1, y1);
+    glEnd();
+
+    int out0 = computeOutCode(x0, y0);
+    int out1 = computeOutCode(x1, y1);
+    bool accept = false;
+
+    while (true) {
+        if (!(out0 | out1)) { accept = true; break; }
+        else if (out0 & out1) { break; }
+        else {
+            float x = 0, y = 0;
+            int out = out0 ? out0 : out1;
+            if (out & TOP) { x = x0 + (x1 - x0) * (y_max - y0) / (y1 - y0); y = y_max; }
+            else if (out & BOTTOM) { x = x0 + (x1 - x0) * (y_min - y0) / (y1 - y0); y = y_min; }
+            else if (out & RIGHT) { y = y0 + (y1 - y0) * (x_max - x0) / (x1 - x0); x = x_max; }
+            else if (out & LEFT) { y = y0 + (y1 - y0) * (x_min - x0) / (x1 - x0); x = x_min; }
+            if (out == out0) { x0 = x; y0 = y; out0 = computeOutCode(x0, y0); }
+            else { x1 = x; y1 = y; out1 = computeOutCode(x1, y1); }
+        }
+    }
+
+    if (accept) {
+        glColor3f(0.15f, 0.9f, 0.5f);
+        glLineWidth(3.0f);
+        glBegin(GL_LINES);
+        glVertex2f(x0, y0);
+        glVertex2f(x1, y1);
+        glEnd();
+    }
+}
+
+void display() {
+    glClearColor(0.06f, 0.09f, 0.16f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    glColor3f(0.4f, 0.7f, 1.0f);
+    glLineWidth(2.0f);
+    glBegin(GL_LINE_LOOP);
+    glVertex2f(x_min, y_min);
+    glVertex2f(x_max, y_min);
+    glVertex2f(x_max, y_max);
+    glVertex2f(x_min, y_max);
+    glEnd();
+
+    drawCohenSutherland(50, 70, 450, 420);
+    drawCohenSutherland(60, 340, 440, 140);
+    drawCohenSutherland(250, 40, 250, 460);
+    glFlush();
+}
+
+int main(int argc, char** argv) {
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_SINGLE | GLUT_RGB);
+    glutInitWindowSize(500, 500);
+    glutCreateWindow("Cohen-Sutherland Line Clipping");
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluOrtho2D(0, 500, 0, 500);
+    glutDisplayFunc(display);
+    glutMainLoop();
+    return 0;
+}
+`,
+  },
+  {
+    id: 'cpp-opengl-dda-bresenham',
+    name: 'OpenGL: DDA & Bresenham Line Drawing',
+    language: 'cpp',
+    category: 'Computer Graphics',
+    description: 'Rasterize lines pixel-by-pixel using DDA and Bresenham algorithms.',
+    fileName: 'main.cpp',
+    code: `#include <GL/glut.h>
+#include <cmath>
+
+void plotPoint(int x, int y) {
+    glBegin(GL_POINTS);
+    glVertex2i(x, y);
+    glEnd();
+}
+
+void drawDDA(int x1, int y1, int x2, int y2) {
+    float dx = (float)(x2 - x1), dy = (float)(y2 - y1);
+    int steps = (int)(std::fabs(dx) > std::fabs(dy) ? std::fabs(dx) : std::fabs(dy));
+    float xi = dx / steps, yi = dy / steps;
+    float x = (float)x1, y = (float)y1;
+    for (int i = 0; i <= steps; i++) {
+        plotPoint((int)std::round(x), (int)std::round(y));
+        x += xi;
+        y += yi;
+    }
+}
+
+void drawBresenham(int x1, int y1, int x2, int y2) {
+    int dx = std::abs(x2 - x1), dy = std::abs(y2 - y1);
+    int sx = (x1 < x2) ? 1 : -1, sy = (y1 < y2) ? 1 : -1;
+    int err = dx - dy;
+    while (true) {
+        plotPoint(x1, y1);
+        if (x1 == x2 && y1 == y2) break;
+        int e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; x1 += sx; }
+        if (e2 < dx) { err += dx; y1 += sy; }
+    }
+}
+
+void display() {
+    glClearColor(0.05f, 0.08f, 0.14f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glPointSize(3.0f);
+
+    glColor3f(0.25f, 0.78f, 1.0f);
+    drawDDA(60, 120, 440, 380);
+
+    glColor3f(1.0f, 0.65f, 0.2f);
+    drawBresenham(60, 380, 440, 120);
+
+    glFlush();
+}
+
+int main(int argc, char** argv) {
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_SINGLE | GLUT_RGB);
+    glutInitWindowSize(500, 500);
+    glutCreateWindow("DDA & Bresenham Line Drawing");
+    gluOrtho2D(0, 500, 0, 500);
+    glutDisplayFunc(display);
+    glutMainLoop();
+    return 0;
+}
+`,
+  },
+  {
+    id: 'cpp-opengl-midpoint-circle',
+    name: 'OpenGL: Midpoint Circle Algorithm',
+    language: 'cpp',
+    category: 'Computer Graphics',
+    description: 'Concentric 8-way symmetric circles rendered via Midpoint Circle algorithm.',
+    fileName: 'main.cpp',
+    code: `#include <GL/glut.h>
+
+void plot8Way(int xc, int yc, int x, int y) {
+    glBegin(GL_POINTS);
+    glVertex2i(xc + x, yc + y);
+    glVertex2i(xc - x, yc + y);
+    glVertex2i(xc + x, yc - y);
+    glVertex2i(xc - x, yc - y);
+    glVertex2i(xc + y, yc + x);
+    glVertex2i(xc - y, yc + x);
+    glVertex2i(xc + y, yc - x);
+    glVertex2i(xc - y, yc - x);
+    glEnd();
+}
+
+void midpointCircle(int xc, int yc, int r) {
+    int x = 0, y = r;
+    int d = 1 - r;
+    plot8Way(xc, yc, x, y);
+    while (x < y) {
+        if (d < 0) {
+            d += 2 * x + 3;
+        } else {
+            d += 2 * (x - y) + 5;
+            y--;
+        }
+        x++;
+        plot8Way(xc, yc, x, y);
+    }
+}
+
+void display() {
+    glClearColor(0.04f, 0.06f, 0.13f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glPointSize(3.0f);
+
+    glColor3f(0.3f, 0.9f, 0.6f);
+    midpointCircle(250, 250, 180);
+    glColor3f(0.35f, 0.7f, 1.0f);
+    midpointCircle(250, 250, 120);
+    glColor3f(1.0f, 0.8f, 0.3f);
+    midpointCircle(250, 250, 60);
+    glFlush();
+}
+
+int main(int argc, char** argv) {
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_SINGLE | GLUT_RGB);
+    glutInitWindowSize(500, 500);
+    glutCreateWindow("Midpoint Circle Drawing");
+    gluOrtho2D(0, 500, 0, 500);
+    glutDisplayFunc(display);
+    glutMainLoop();
+    return 0;
+}
+`,
+  },
+  {
+    id: 'cpp-opengl-2d-transforms',
+    name: 'OpenGL: 2D Interactive Transformations',
+    language: 'cpp',
+    category: 'Computer Graphics',
+    description: 'Translate (WASD), Rotate (Q/E), and Scale (+/-) a polygon using OpenGL matrix stack.',
+    fileName: 'main.cpp',
+    code: `#include <GL/glut.h>
+
+float tx = 0.0f, ty = 0.0f, angleDeg = 15.0f, scaleFactor = 1.0f;
+
+void display() {
+    glClearColor(0.06f, 0.09f, 0.16f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    glColor3f(0.2f, 0.28f, 0.42f);
+    glBegin(GL_LINES);
+    glVertex2f(-1.0f, 0.0f); glVertex2f(1.0f, 0.0f);
+    glVertex2f(0.0f, -1.0f); glVertex2f(0.0f, 1.0f);
+    glEnd();
+
+    glPushMatrix();
+    glTranslatef(tx, ty, 0.0f);
+    glRotatef(angleDeg, 0.0f, 0.0f, 1.0f);
+    glScalef(scaleFactor, scaleFactor, 1.0f);
+
+    glColor3f(0.25f, 0.78f, 1.0f);
+    glBegin(GL_POLYGON);
+    glVertex2f(-0.25f, -0.2f);
+    glVertex2f(0.25f, -0.2f);
+    glVertex2f(0.32f, 0.22f);
+    glVertex2f(0.0f, 0.4f);
+    glVertex2f(-0.32f, 0.22f);
+    glEnd();
+
+    glPopMatrix();
+    glFlush();
+}
+
+void keyboard(unsigned char key, int x, int y) {
+    (void)x; (void)y;
+    if (key == 'w' || key == 'W') ty += 0.06f;
+    else if (key == 's' || key == 'S') ty -= 0.06f;
+    else if (key == 'a' || key == 'A') tx -= 0.06f;
+    else if (key == 'd' || key == 'D') tx += 0.06f;
+    else if (key == 'q' || key == 'Q') angleDeg += 10.0f;
+    else if (key == 'e' || key == 'E') angleDeg -= 10.0f;
+    else if (key == '+' || key == '=') scaleFactor *= 1.1f;
+    else if (key == '-') scaleFactor *= 0.9f;
+    glutPostRedisplay();
+}
+
+int main(int argc, char** argv) {
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_SINGLE | GLUT_RGB);
+    glutInitWindowSize(550, 550);
+    glutCreateWindow("2D Transformations (WASD + Q/E + +/-)");
+    gluOrtho2D(-1.0, 1.0, -1.0, 1.0);
+    glutDisplayFunc(display);
+    glutKeyboardFunc(keyboard);
+    glutMainLoop();
+    return 0;
+}
+`,
+  },
+  {
+    id: 'cpp-opengl-3d-cube',
+    name: 'OpenGL: 3D Rotating Cube (WebGL)',
+    language: 'cpp',
+    category: 'Computer Graphics',
+    description: 'Animated 3D wireframe/solid cube with depth buffer and glutTimerFunc.',
+    fileName: 'main.cpp',
+    code: `#include <GL/glut.h>
+
+float rotAngle = 0.0f;
+
+void display() {
+    glClearColor(0.05f, 0.08f, 0.15f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glLoadIdentity();
+    gluLookAt(0.0, 1.4, 3.2, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+
+    glRotatef(rotAngle, 0.4f, 1.0f, 0.2f);
+    glColor3f(0.25f, 0.72f, 1.0f);
+    glutWireCube(1.4);
+
+    glColor3f(0.15f, 0.45f, 0.85f);
+    glutSolidCube(0.7);
+    glutSwapBuffers();
+}
+
+void timer(int v) {
+    (void)v;
+    rotAngle += 1.6f;
+    if (rotAngle >= 360.0f) rotAngle -= 360.0f;
+    glutPostRedisplay();
+    glutTimerFunc(16, timer, 0);
+}
+
+int main(int argc, char** argv) {
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH);
+    glutInitWindowSize(600, 500);
+    glutCreateWindow("3D Rotating Cube");
+    glEnable(GL_DEPTH_TEST);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluPerspective(45.0, 1.2, 0.1, 100.0);
+    glMatrixMode(GL_MODELVIEW);
+    glutDisplayFunc(display);
+    glutTimerFunc(16, timer, 0);
+    glutMainLoop();
+    return 0;
+}
+`,
+  },
+  {
     id: 'c-hello',
     name: 'Hello World (C17)',
     language: 'c',

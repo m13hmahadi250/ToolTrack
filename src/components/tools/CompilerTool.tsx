@@ -43,6 +43,7 @@ import {
   Cpu,
   GraduationCap,
   Share2,
+  Monitor,
 } from 'lucide-react';
 
 import {
@@ -76,6 +77,14 @@ import {
 } from '../../lib/offlineCompilerCache';
 import { runClientCpp, validateSyntax } from '../../lib/clientCppRunner';
 import { analyzeContext, fuzzyMatchScore, predictGhostText } from '../../lib/autocompleteEngine';
+import {
+  detectOpenGLProject,
+  extractGlutMetadata,
+  computeGlCodeHash,
+  getCachedGraphicsBinary,
+  saveCachedGraphicsBinary,
+} from '../../lib/glRuntimeCache';
+import { GraphicsPreviewPanel, GraphicsSessionPayload } from './GraphicsPreviewPanel';
 
 interface CapturedDataFrame {
   name: string;
@@ -103,11 +112,101 @@ type ErrorCategory =
   | 'Runtime Error'
   | 'Time Limit Exceeded'
   | 'Memory Limit Exceeded'
+  | 'Output Limit Exceeded'
+  | 'Wrong Answer'
   | 'Input Required'
   | 'Execution Cancelled'
   | null;
-type OutputTab = 'console' | 'plots' | 'dataframes' | 'stdin';
+
+type ExecutionVerdict =
+  | 'Successful Execution'
+  | 'Accepted (AC)'
+  | 'Wrong Answer (WA)'
+  | 'Compilation Error (CE)'
+  | 'Runtime Error (RE)'
+  | 'Time Limit Exceeded (TLE)'
+  | 'Memory Limit Exceeded (MLE)'
+  | 'Output Limit Exceeded (OLE)'
+  | 'Input Required'
+  | 'Cancelled'
+  | null;
+
+type OutputTab = 'console' | 'graphics' | 'testcases' | 'plots' | 'dataframes' | 'stdin';
 type MaximizedPanel = 'none' | 'editor' | 'output';
+
+interface CompilerTestCase {
+  id: string;
+  name: string;
+  input: string;
+  expectedOutput: string;
+  actualOutput?: string;
+  passed?: boolean;
+  verdict?: ExecutionVerdict;
+  executionTimeMs?: number;
+  compileTimeMs?: number;
+  error?: string;
+}
+
+const STDIN_PRESETS: Array<{ label: string; value: string }> = [
+  { label: 'Single Integer (n = 5)', value: '5\n' },
+  { label: 'Array (n + elements)', value: '5\n10 20 30 40 50\n' },
+  {
+    label: 'Multi-Testcase CP (t = 3)',
+    value: '3\n5\n1 2 3 4 5\n4\n10 -2 7 0\n6\n1000000000 1000000000 5 5 5 5\n',
+  },
+  { label: '2D Matrix (3×3)', value: '3 3\n1 2 3\n4 5 6\n7 8 9\n' },
+];
+
+function compareProgramOutputs(
+  actual: string,
+  expected: string,
+  ignoreTrailingWhitespace = true,
+  floatTolerance = true
+): boolean {
+  const normalize = (s: string) => {
+    const lf = String(s ?? '').replace(/\r\n/g, '\n');
+    if (!ignoreTrailingWhitespace) return lf;
+    return lf
+      .split('\n')
+      .map((line) => line.replace(/[ \t]+$/g, ''))
+      .join('\n')
+      .trim();
+  };
+
+  const normActual = normalize(actual);
+  const normExpected = normalize(expected);
+  if (normActual === normExpected) return true;
+
+  if (floatTolerance) {
+    const actualTokens = normActual.split(/\s+/).filter(Boolean);
+    const expectedTokens = normExpected.split(/\s+/).filter(Boolean);
+    if (actualTokens.length > 0 && actualTokens.length === expectedTokens.length) {
+      let allMatch = true;
+      for (let i = 0; i < actualTokens.length; i++) {
+        const aTok = actualTokens[i];
+        const eTok = expectedTokens[i];
+        if (aTok === eTok) continue;
+        const aNum = Number(aTok);
+        const eNum = Number(eTok);
+        if (
+          !Number.isNaN(aNum) &&
+          !Number.isNaN(eNum) &&
+          Number.isFinite(aNum) &&
+          Number.isFinite(eNum)
+        ) {
+          const diff = Math.abs(aNum - eNum);
+          const scale = Math.max(1, Math.abs(aNum), Math.abs(eNum));
+          if (diff <= 1e-5 * scale) continue;
+        }
+        allMatch = false;
+        break;
+      }
+      if (allMatch) return true;
+    }
+  }
+
+  return false;
+}
 
 interface ActiveClassroomAssignment {
   id: string;
@@ -130,7 +229,7 @@ function getStudentErrorHint(stderrText: string): { line?: number; hint?: string
   if (pyMatches.length > 0) {
     line = Number(pyMatches[pyMatches.length - 1][1]);
   } else {
-    const cppMatch = stderrText.match(/(?:main\.(?:cpp|c)|<source>):(\d+):(?:\d+:)?\s*error:/i);
+    const cppMatch = stderrText.match(/(?:main\.(?:cpp|c)|<source>|[a-zA-Z0-9_.-]+\.(?:cpp|c|h|hpp)):(\d+):(?:\d+:)?\s*(?:fatal\s+)?error:/i);
     if (cppMatch) {
       line = Number(cppMatch[1]);
     }
@@ -138,7 +237,17 @@ function getStudentErrorHint(stderrText: string): { line?: number; hint?: string
 
   let hint: string | undefined;
   if (/EOFError:\s*EOF when reading a line/i.test(stderrText)) {
-    hint = 'Your program called input(), but no more input lines were available. Open the "Input (STDIN)" tab and enter one value per line before clicking Run.';
+    hint = 'Your program called input(), but no more input lines were available. Enter input values in the Input (STDIN) box below and click Run.';
+  } else if (/Segmentation fault|SIGSEGV/i.test(stderrText)) {
+    hint = 'Segmentation fault (SIGSEGV): Your program accessed out-of-bounds array/vector memory, dereferenced a null pointer, or overflowed the call stack via deep recursion.';
+  } else if (/Floating point exception|SIGFPE/i.test(stderrText)) {
+    hint = 'Arithmetic exception (SIGFPE): Your program divided or took modulo by zero (0). Check all divisors before dividing.';
+  } else if (/Output Limit Exceeded/i.test(stderrText)) {
+    hint = 'Output Limit Exceeded (OLE): Your program printed more than 2 MB of output. Check for infinite loops containing cout / printf / print().';
+  } else if (/Time Limit Exceeded/i.test(stderrText)) {
+    hint = 'Time Limit Exceeded (TLE): Check for infinite while/for loops, slow O(N²) nested loops on large N, or blocking cin/input() waiting for missing data.';
+  } else if (/Memory Limit Exceeded|bad_alloc|MemoryError/i.test(stderrText)) {
+    hint = 'Memory Limit Exceeded (MLE): Your program allocated too much memory (e.g. oversized vector/array or unbounded recursion).';
   } else if (/IndentationError:/i.test(stderrText)) {
     hint = 'Check your indentation (spaces/tabs) at the highlighted line — blocks inside if, for, while, and def must be indented consistently.';
   } else if (/SyntaxError:/i.test(stderrText)) {
@@ -204,16 +313,41 @@ export function CompilerTool() {
   const [activeTab, setActiveTab] = useState<OutputTab>('console');
   const [jobState, setJobState] = useState<JobLifecycleState>('idle');
   const [errorCategory, setErrorCategory] = useState<ErrorCategory>(null);
+  const [verdict, setVerdict] = useState<ExecutionVerdict>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [stdout, setStdout] = useState<string>('');
   const [stderr, setStderr] = useState<string>('');
   const [plots, setPlots] = useState<string[]>([]);
   const [dataframes, setDataframes] = useState<CapturedDataFrame[]>([]);
+  const [compileTimeMs, setCompileTimeMs] = useState<number | null>(null);
   const [executionTimeMs, setExecutionTimeMs] = useState<number | null>(null);
+  const [totalTimeMs, setTotalTimeMs] = useState<number | null>(null);
+  const [exitCode, setExitCode] = useState<number | null>(null);
+  const [memoryKb, setMemoryKb] = useState<number | null>(null);
   const [runtimeInitMs, setRuntimeInitMs] = useState<number | null>(null);
   const [activeEngineUsed, setActiveEngineUsed] = useState<string>('Ready');
   const [executionHistory, setExecutionHistory] = useState<ExecutionHistoryItem[]>([]);
   const [copiedOutput, setCopiedOutput] = useState<boolean>(false);
+  const [graphicsSession, setGraphicsSession] = useState<GraphicsSessionPayload | null>(null);
+  const [isGraphicsCompiling, setIsGraphicsCompiling] = useState<boolean>(false);
+
+  // Convenient STDIN Dock & Quick Expected Output Comparison State
+  const [showInlineStdin, setShowInlineStdin] = useState<boolean>(true);
+  const [showQuickExpectedCompare, setShowQuickExpectedCompare] = useState<boolean>(false);
+  const [quickExpectedOutput, setQuickExpectedOutput] = useState<string>('');
+
+  // Competitive Programming Multi-Testcase Runner State
+  const [testCases, setTestCases] = useState<CompilerTestCase[]>([
+    {
+      id: 'tc-1',
+      name: 'Test Case #1',
+      input: '3\n5\n1 2 3 4 5\n4\n10 -2 7 0\n6\n1000000000 1000000000 5 5 5 5\n',
+      expectedOutput: '15\n15\n2000000020\n',
+    },
+  ]);
+  const [runningTestCases, setRunningTestCases] = useState<boolean>(false);
+  const [ignoreTrailingWhitespace, setIgnoreTrailingWhitespace] = useState<boolean>(true);
+  const [floatToleranceEnabled, setFloatToleranceEnabled] = useState<boolean>(true);
 
   // DataFrame Interactive Viewer State
   const [selectedDfIndex, setSelectedDfIndex] = useState<number>(0);
@@ -596,6 +730,11 @@ export function CompilerTool() {
       setStderr('');
       setPlots([]);
       setDataframes([]);
+      setGraphicsSession(null);
+      setIsGraphicsCompiling(false);
+      if (lang === 'python') {
+        setActiveTab((t) => (t === 'graphics' ? 'console' : t));
+      }
     },
     [projects]
   );
@@ -616,8 +755,12 @@ export function CompilerTool() {
     pendingPromisesRef.current.clear();
     setPyodideReady(false);
     setPyodideLoading(false);
+    setRunningTestCases(false);
+    setIsGraphicsCompiling(false);
+    setGraphicsSession((prev) => (prev ? { ...prev, isRunning: false } : null));
     setJobState('cancelled');
     setErrorCategory('Execution Cancelled');
+    setVerdict('Cancelled');
     setStatusMessage('');
     setStderr((prev) =>
       prev ? `${prev}\n[Execution stopped by user]` : '[Execution stopped by user]'
@@ -644,6 +787,7 @@ export function CompilerTool() {
     setPyodideLoading(true);
     setLoadedSessionPackages([]);
     setJobState('idle');
+    setVerdict(null);
     setStatusMessage('Restarting Python 3.12 runtime...');
     const worker = ensurePythonWorker();
     worker.postMessage({ type: 'INIT', id: `restart-${Date.now()}` });
@@ -677,6 +821,57 @@ export function CompilerTool() {
     ]);
   }, []);
 
+  const classifyFailureCategory = useCallback(
+    (stderrText: string, explicitCategory?: string | null): ErrorCategory => {
+      if (explicitCategory) return explicitCategory as ErrorCategory;
+      if (/Output Limit Exceeded/i.test(stderrText)) return 'Output Limit Exceeded';
+      if (/Time Limit Exceeded/i.test(stderrText)) return 'Time Limit Exceeded';
+      if (/Memory Limit Exceeded|MemoryError|bad_alloc/i.test(stderrText))
+        return 'Memory Limit Exceeded';
+      if (/EOFError:\s*EOF when reading a line/i.test(stderrText)) return 'Input Required';
+      if (
+        /(?:main\.(?:cpp|c)|<source>|[a-zA-Z0-9_.-]+\.(?:cpp|c|h|hpp)):\d+:(?:\d+:)?\s*(?:fatal\s+)?error:|SyntaxError:|IndentationError:/i.test(
+          stderrText
+        )
+      ) {
+        return 'Compilation Error';
+      }
+      if (stderrText.trim().length > 0) return 'Runtime Error';
+      return null;
+    },
+    []
+  );
+
+  const mapCategoryToVerdict = useCallback(
+    (cat: ErrorCategory, outText: string): ExecutionVerdict => {
+      if (cat === 'Compilation Error') return 'Compilation Error (CE)';
+      if (cat === 'Time Limit Exceeded') return 'Time Limit Exceeded (TLE)';
+      if (cat === 'Memory Limit Exceeded') return 'Memory Limit Exceeded (MLE)';
+      if (cat === 'Output Limit Exceeded') return 'Output Limit Exceeded (OLE)';
+      if (cat === 'Input Required') return 'Input Required';
+      if (cat === 'Execution Cancelled') return 'Cancelled';
+      if (cat === 'Wrong Answer') return 'Wrong Answer (WA)';
+      if (cat === 'Runtime Error') return 'Runtime Error (RE)';
+
+      if (showQuickExpectedCompare && quickExpectedOutput.trim().length > 0) {
+        const matched = compareProgramOutputs(
+          outText,
+          quickExpectedOutput,
+          ignoreTrailingWhitespace,
+          floatToleranceEnabled
+        );
+        return matched ? 'Accepted (AC)' : 'Wrong Answer (WA)';
+      }
+      return 'Successful Execution';
+    },
+    [
+      showQuickExpectedCompare,
+      quickExpectedOutput,
+      ignoreTrailingWhitespace,
+      floatToleranceEnabled,
+    ]
+  );
+
   // Main Run Code Handler
   const handleRunCode = useCallback(async () => {
     if (!activeProject || !activeFile) return;
@@ -693,15 +888,21 @@ export function CompilerTool() {
 
     setJobState('preparing');
     setErrorCategory(null);
+    setVerdict(null);
     setStdout('');
     setStderr('');
     setPlots([]);
     setDataframes([]);
+    setCompileTimeMs(null);
     setExecutionTimeMs(null);
+    setTotalTimeMs(null);
+    setExitCode(null);
+    setMemoryKb(null);
+    setIsGraphicsCompiling(false);
     setStatusMessage('Preparing execution...');
     clearEditorErrorMarkers();
 
-    if (activeTab === 'plots' || activeTab === 'dataframes') {
+    if (activeTab === 'plots' || activeTab === 'dataframes' || activeTab === 'stdin') {
       setActiveTab('console');
     }
 
@@ -709,18 +910,6 @@ export function CompilerTool() {
     const stdin = activeProject.stdin || '';
     const lang = activeProject.language;
     const startWall = performance.now();
-
-    const classifyFailureCategory = (stderrText: string, explicitCategory?: string | null): ErrorCategory => {
-      if (explicitCategory) return explicitCategory as ErrorCategory;
-      if (/Time Limit Exceeded/i.test(stderrText)) return 'Time Limit Exceeded';
-      if (/Memory Limit Exceeded|MemoryError|bad_alloc/i.test(stderrText)) return 'Memory Limit Exceeded';
-      if (/EOFError:\s*EOF when reading a line/i.test(stderrText)) return 'Input Required';
-      if (/(?:main\.(?:cpp|c)|<source>):\d+:(?:\d+:)?\s*(?:fatal\s+)?error:|SyntaxError:|IndentationError:/i.test(stderrText)) {
-        return 'Compilation Error';
-      }
-      if (stderrText.trim().length > 0) return 'Runtime Error';
-      return null;
-    };
 
     try {
       if (lang === 'python') {
@@ -732,7 +921,7 @@ export function CompilerTool() {
         const hasMultipleFiles = activeProject.files.length > 1;
 
         // Fast-path: If Pyodide is still downloading on a cold start, user is online,
-        // and the program is a simple standard-library script (like Hello World) without extra virtual files,
+        // and the program is a simple standard-library script without extra virtual files,
         // run via the backend fast Python runner so the user gets instant (<40ms) output while Pyodide finishes warming up.
         if (!pyodideReady && isOnline && !needsDataScienceOrPackages && !hasMultipleFiles) {
           try {
@@ -754,19 +943,36 @@ export function CompilerTool() {
             if (resp.ok) {
               const resJson = await resp.json();
               if (!resJson.fallbackToWasm) {
-                const elapsed = resJson.executionTimeMs || Math.round(performance.now() - startWall);
-                setStdout(resJson.stdout || '');
-                setStderr(resJson.stderr || '');
+                const cMs = typeof resJson.compileTimeMs === 'number' ? resJson.compileTimeMs : 0;
+                const eMs =
+                  typeof resJson.executionTimeMs === 'number'
+                    ? resJson.executionTimeMs
+                    : Math.round(performance.now() - startWall);
+                const tMs = typeof resJson.totalTimeMs === 'number' ? resJson.totalTimeMs : cMs + eMs;
+                const outStr = resJson.stdout || '';
+                const errStr = resJson.stderr || '';
+                setStdout(outStr);
+                setStderr(errStr);
                 setPlots(resJson.plots || []);
-                setExecutionTimeMs(elapsed);
+                setCompileTimeMs(cMs);
+                setExecutionTimeMs(eMs);
+                setTotalTimeMs(tMs);
+                setExitCode(typeof resJson.exitCode === 'number' ? resJson.exitCode : resJson.success ? 0 : 1);
+                setMemoryKb(typeof resJson.memoryKb === 'number' ? resJson.memoryKb : null);
                 setActiveEngineUsed('Python 3.11 Fast Engine');
-                const finalStatus = resJson.success ? 'completed' : 'failed';
+
+                const failCat = !resJson.success
+                  ? classifyFailureCategory(errStr, resJson.errorCategory)
+                  : null;
+                const computedVerdict = mapCategoryToVerdict(failCat, outStr);
+                const finalStatus =
+                  !resJson.success || computedVerdict === 'Wrong Answer (WA)' ? 'failed' : 'completed';
+
                 setJobState(finalStatus);
                 setErrorCategory(
-                  finalStatus === 'failed'
-                    ? classifyFailureCategory(resJson.stderr || '', resJson.errorCategory)
-                    : null
+                  computedVerdict === 'Wrong Answer (WA)' ? 'Wrong Answer' : failCat
                 );
+                setVerdict(computedVerdict);
                 setStatusMessage('');
                 setExecutionHistory((prev) => [
                   {
@@ -774,7 +980,7 @@ export function CompilerTool() {
                     timestamp: new Date().toLocaleTimeString(),
                     language: 'python',
                     fileName: activeFile.name,
-                    durationMs: elapsed,
+                    durationMs: eMs,
                     engine: 'Python 3.11 Fast Engine',
                     status: finalStatus,
                   },
@@ -808,16 +1014,23 @@ export function CompilerTool() {
 
         if (activeJobIdRef.current !== jobId) return;
 
-        const elapsed = workerResult.executionTimeMs ?? Math.round(performance.now() - startWall);
-        setExecutionTimeMs(elapsed);
+        const cMs = typeof workerResult.compileTimeMs === 'number' ? workerResult.compileTimeMs : 0;
+        const eMs =
+          typeof workerResult.executionTimeMs === 'number'
+            ? workerResult.executionTimeMs
+            : Math.round(performance.now() - startWall);
+        const tMs = typeof workerResult.totalTimeMs === 'number' ? workerResult.totalTimeMs : cMs + eMs;
+        const outStr = typeof workerResult.stdout === 'string' ? workerResult.stdout : '';
+        const errStr = typeof workerResult.stderr === 'string' ? workerResult.stderr : '';
+
+        setCompileTimeMs(cMs);
+        setExecutionTimeMs(eMs);
+        setTotalTimeMs(tMs);
+        setExitCode(typeof workerResult.exitCode === 'number' ? workerResult.exitCode : 0);
         setActiveEngineUsed('Python 3.12 WebAssembly (Local Worker)');
 
-        if (typeof workerResult.stdout === 'string' && workerResult.stdout.length > 0) {
-          setStdout(workerResult.stdout);
-        }
-        if (typeof workerResult.stderr === 'string' && workerResult.stderr.length > 0) {
-          setStderr(workerResult.stderr);
-        }
+        if (outStr.length > 0) setStdout(outStr);
+        if (errStr.length > 0) setStderr(errStr);
         if (Array.isArray(workerResult.plots) && workerResult.plots.length > 0) {
           setPlots(workerResult.plots);
           setActiveTab('plots');
@@ -827,8 +1040,11 @@ export function CompilerTool() {
           setSelectedDfIndex(0);
         }
 
-        setJobState('completed');
-        setErrorCategory(null);
+        const computedVerdict = mapCategoryToVerdict(null, outStr);
+        const finalStatus = computedVerdict === 'Wrong Answer (WA)' ? 'failed' : 'completed';
+        setJobState(finalStatus);
+        setErrorCategory(computedVerdict === 'Wrong Answer (WA)' ? 'Wrong Answer' : null);
+        setVerdict(computedVerdict);
         setStatusMessage('');
         refreshCacheStatus();
         setExecutionHistory((prev) => [
@@ -837,9 +1053,9 @@ export function CompilerTool() {
             timestamp: new Date().toLocaleTimeString(),
             language: 'python',
             fileName: activeFile.name,
-            durationMs: elapsed,
+            durationMs: eMs,
             engine: 'Python 3.12 Wasm Worker',
-            status: 'completed',
+            status: finalStatus,
           },
           ...prev.slice(0, 19),
         ]);
@@ -847,6 +1063,202 @@ export function CompilerTool() {
       }
 
       // C and C++ Compilation & Execution
+      const isOpenGLProject = detectOpenGLProject(code);
+      if (isOpenGLProject) {
+        setIsGraphicsCompiling(true);
+        setActiveTab('graphics');
+        setJobState('running');
+        setStatusMessage(`Compiling ${lang === 'cpp' ? 'C++' : 'C'} OpenGL / GLUT to WebAssembly + WebGL...`);
+
+        const syntaxDiagnostics = validateSyntax(code, lang);
+        const fatalDiag = syntaxDiagnostics.find((d) => d.severity === 'error');
+        if (fatalDiag) {
+          highlightEditorErrorLine(fatalDiag.line, fatalDiag.message);
+        }
+
+        const meta = extractGlutMetadata(code);
+        const codeHash = await computeGlCodeHash(lang, code);
+        const idbHit = await getCachedGraphicsBinary(codeHash);
+
+        if (idbHit && activeJobIdRef.current === jobId) {
+          const eMs = Math.max(1, Math.round(performance.now() - startWall));
+          setIsGraphicsCompiling(false);
+          setCompileTimeMs(0);
+          setExecutionTimeMs(eMs);
+          setTotalTimeMs(eMs);
+          setExitCode(0);
+          setActiveEngineUsed(`${idbHit.engine} (Local Cache)`);
+          setJobState('completed');
+          setVerdict('Successful Execution');
+          setStatusMessage('');
+          setGraphicsSession({
+            sessionId: jobId,
+            mode: 'emscripten',
+            jsCode: idbHit.jsCode,
+            wasmBase64: idbHit.wasmBase64,
+            sourceCode: code,
+            windowTitle: idbHit.windowTitle,
+            initWidth: idbHit.initWidth,
+            initHeight: idbHit.initHeight,
+            engine: `${idbHit.engine} (Cached)`,
+            isRunning: true,
+          });
+          setExecutionHistory((prev) => [
+            {
+              id: jobId,
+              timestamp: new Date().toLocaleTimeString(),
+              language: lang,
+              fileName: activeFile.name,
+              durationMs: eMs,
+              engine: 'Emscripten WebGL (Cached)',
+              status: 'completed',
+            },
+            ...prev.slice(0, 19),
+          ]);
+          return;
+        }
+
+        if (isOnline) {
+          try {
+            const resp = await fetch('/api/compile-graphics', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: abortController.signal,
+              body: JSON.stringify({
+                language: lang,
+                code,
+                files: activeProject.files,
+              }),
+            });
+
+            if (activeJobIdRef.current !== jobId) return;
+
+            if (resp.ok) {
+              const gData = await resp.json();
+              if (gData.success && gData.jsCode && gData.wasmBase64) {
+                const cMs = typeof gData.compileTimeMs === 'number' ? gData.compileTimeMs : 0;
+                const tMs =
+                  typeof gData.totalTimeMs === 'number'
+                    ? gData.totalTimeMs
+                    : Math.round(performance.now() - startWall);
+                const eMs = Math.max(1, tMs - cMs);
+                const engineLabel = gData.engine || 'Emscripten WebAssembly + WebGL';
+
+                setIsGraphicsCompiling(false);
+                setCompileTimeMs(cMs);
+                setExecutionTimeMs(eMs);
+                setTotalTimeMs(tMs);
+                setExitCode(0);
+                setActiveEngineUsed(engineLabel);
+                if (gData.compileStderr) setStderr(gData.compileStderr);
+                setJobState('completed');
+                setVerdict('Successful Execution');
+                setStatusMessage('');
+
+                setGraphicsSession({
+                  sessionId: jobId,
+                  mode: 'emscripten',
+                  jsCode: gData.jsCode,
+                  wasmBase64: gData.wasmBase64,
+                  sourceCode: code,
+                  windowTitle: gData.windowTitle || meta.windowTitle,
+                  initWidth: gData.initWidth || meta.width,
+                  initHeight: gData.initHeight || meta.height,
+                  engine: engineLabel,
+                  isRunning: true,
+                });
+
+                saveCachedGraphicsBinary({
+                  codeHash,
+                  language: lang,
+                  jsCode: gData.jsCode,
+                  wasmBase64: gData.wasmBase64,
+                  windowTitle: gData.windowTitle || meta.windowTitle,
+                  initWidth: gData.initWidth || meta.width,
+                  initHeight: gData.initHeight || meta.height,
+                  ffpOnly: Boolean(gData.ffpOnly),
+                  engine: 'Emscripten WebAssembly + WebGL',
+                  cachedAt: Date.now(),
+                });
+
+                setExecutionHistory((prev) => [
+                  {
+                    id: jobId,
+                    timestamp: new Date().toLocaleTimeString(),
+                    language: lang,
+                    fileName: activeFile.name,
+                    durationMs: tMs,
+                    engine: engineLabel,
+                    status: 'completed',
+                  },
+                  ...prev.slice(0, 19),
+                ]);
+                return;
+              } else if (!gData.fallbackToClientGL) {
+                const cMs = typeof gData.compileTimeMs === 'number' ? gData.compileTimeMs : 0;
+                const errStr = gData.stderr || gData.compileStderr || 'OpenGL compilation failed.';
+                setIsGraphicsCompiling(false);
+                setStderr(errStr);
+                setCompileTimeMs(cMs);
+                setExecutionTimeMs(0);
+                setTotalTimeMs(cMs);
+                setExitCode(1);
+                setActiveEngineUsed(gData.engine || 'Emscripten OpenGL');
+                if (Array.isArray(gData.diagnostics) && gData.diagnostics.length > 0 && gData.diagnostics[0]?.line) {
+                  highlightEditorErrorLine(gData.diagnostics[0].line, gData.diagnostics[0].message || 'Compiler error');
+                }
+                setJobState('failed');
+                setErrorCategory('Compilation Error');
+                setVerdict('Compilation Error (CE)');
+                setStatusMessage('');
+                setActiveTab('console');
+                return;
+              }
+            }
+          } catch (err: any) {
+            if (err?.name === 'AbortError' || activeJobIdRef.current !== jobId) {
+              setIsGraphicsCompiling(false);
+              return;
+            }
+          }
+        }
+
+        // Offline / Static Hosting Fallback OpenGL + GLUT Canvas Engine
+        const eMs = Math.max(1, Math.round(performance.now() - startWall));
+        setIsGraphicsCompiling(false);
+        setCompileTimeMs(0);
+        setExecutionTimeMs(eMs);
+        setTotalTimeMs(eMs);
+        setExitCode(0);
+        setActiveEngineUsed('Offline Canvas OpenGL + GLUT Runtime');
+        setJobState('completed');
+        setVerdict('Successful Execution');
+        setStatusMessage('');
+        setGraphicsSession({
+          sessionId: jobId,
+          mode: 'fallback',
+          sourceCode: code,
+          windowTitle: meta.windowTitle,
+          initWidth: meta.width,
+          initHeight: meta.height,
+          engine: 'Offline Canvas GL Runtime',
+          isRunning: true,
+        });
+        setExecutionHistory((prev) => [
+          {
+            id: jobId,
+            timestamp: new Date().toLocaleTimeString(),
+            language: lang,
+            fileName: activeFile.name,
+            durationMs: eMs,
+            engine: 'Offline Canvas GL',
+            status: 'completed',
+          },
+          ...prev.slice(0, 19),
+        ]);
+        return;
+      }
+
       setJobState('running');
       setStatusMessage(`Compiling ${lang === 'cpp' ? 'C++20' : 'C17'}...`);
 
@@ -858,7 +1270,7 @@ export function CompilerTool() {
       }
 
       if (isOnline) {
-        // 1. Primary Server-Side GCC 12.2 / C++20 & C17 Execution
+        // 1. Primary Server-Side GCC 12.2 / C++20 & C17 Execution (with Precompiled Header & Binary Cache)
         try {
           const resp = await fetch('/api/compile-run', {
             method: 'POST',
@@ -876,10 +1288,22 @@ export function CompilerTool() {
 
           if (resp.ok) {
             const data = await resp.json();
-            const elapsed = data.executionTimeMs ?? Math.round(performance.now() - startWall);
-            setStdout(data.stdout || '');
-            setStderr(data.stderr || '');
-            setExecutionTimeMs(elapsed);
+            const cMs = typeof data.compileTimeMs === 'number' ? data.compileTimeMs : 0;
+            const eMs =
+              typeof data.executionTimeMs === 'number'
+                ? data.executionTimeMs
+                : Math.round(performance.now() - startWall);
+            const tMs = typeof data.totalTimeMs === 'number' ? data.totalTimeMs : cMs + eMs;
+            const outStr = data.stdout || '';
+            const errStr = data.stderr || '';
+
+            setStdout(outStr);
+            setStderr(errStr);
+            setCompileTimeMs(cMs);
+            setExecutionTimeMs(eMs);
+            setTotalTimeMs(tMs);
+            setExitCode(typeof data.exitCode === 'number' ? data.exitCode : data.success ? 0 : 1);
+            setMemoryKb(typeof data.memoryKb === 'number' ? data.memoryKb : null);
             const engineLabel = data.compiler || (lang === 'cpp' ? 'GCC C++20' : 'GCC C17');
             setActiveEngineUsed(engineLabel);
 
@@ -890,13 +1314,18 @@ export function CompilerTool() {
               }
             }
 
-            const finalState = data.success ? 'completed' : 'failed';
+            const failCat = !data.success
+              ? classifyFailureCategory(errStr, data.errorCategory)
+              : null;
+            const computedVerdict = mapCategoryToVerdict(failCat, outStr);
+            const finalState =
+              !data.success || computedVerdict === 'Wrong Answer (WA)' ? 'failed' : 'completed';
+
             setJobState(finalState);
             setErrorCategory(
-              finalState === 'failed'
-                ? classifyFailureCategory(data.stderr || '', data.errorCategory)
-                : null
+              computedVerdict === 'Wrong Answer (WA)' ? 'Wrong Answer' : failCat
             );
+            setVerdict(computedVerdict);
             setStatusMessage('');
             setExecutionHistory((prev) => [
               {
@@ -904,7 +1333,7 @@ export function CompilerTool() {
                 timestamp: new Date().toLocaleTimeString(),
                 language: lang,
                 fileName: activeFile.name,
-                durationMs: elapsed,
+                durationMs: eMs,
                 engine: engineLabel,
                 status: finalState,
               },
@@ -949,22 +1378,31 @@ export function CompilerTool() {
               lang === 'cpp'
                 ? 'GCC 13+ C++20 Sandbox (-O2)'
                 : 'GCC 13+ C17 Sandbox (-O2)';
+            const outStr = wData.program_output || '';
 
-            setStdout(wData.program_output || '');
+            setStdout(outStr);
             setStderr(combinedStderr);
+            setCompileTimeMs(null);
             setExecutionTimeMs(elapsed);
+            setTotalTimeMs(elapsed);
+            setExitCode(statusNum);
             setActiveEngineUsed(engineLabel);
 
-            const finalState = isSuccess ? 'completed' : 'failed';
+            const failCat = !isSuccess
+              ? classifyFailureCategory(
+                  combinedStderr,
+                  compilerError ? 'Compilation Error' : 'Runtime Error'
+                )
+              : null;
+            const computedVerdict = mapCategoryToVerdict(failCat, outStr);
+            const finalState =
+              !isSuccess || computedVerdict === 'Wrong Answer (WA)' ? 'failed' : 'completed';
+
             setJobState(finalState);
             setErrorCategory(
-              finalState === 'failed'
-                ? classifyFailureCategory(
-                    combinedStderr,
-                    compilerError ? 'Compilation Error' : 'Runtime Error'
-                  )
-                : null
+              computedVerdict === 'Wrong Answer (WA)' ? 'Wrong Answer' : failCat
             );
+            setVerdict(computedVerdict);
             setStatusMessage('');
             setExecutionHistory((prev) => [
               {
@@ -991,18 +1429,26 @@ export function CompilerTool() {
       if (activeJobIdRef.current !== jobId) return;
 
       const elapsed = Math.round(performance.now() - startWall);
-      setStdout(localRes.stdout || '');
-      setStderr(localRes.stderr || '');
+      const outStr = localRes.stdout || '';
+      const errStr = localRes.stderr || '';
+      setStdout(outStr);
+      setStderr(errStr);
+      setCompileTimeMs(0);
       setExecutionTimeMs(elapsed);
-      const localEngine = localRes.compiler || (lang === 'cpp' ? 'Local C++20 AST Runtime' : 'Local C17 AST Runtime');
+      setTotalTimeMs(elapsed);
+      setExitCode(localRes.success ? 0 : 1);
+      const localEngine =
+        localRes.compiler || (lang === 'cpp' ? 'Local C++20 AST Runtime' : 'Local C17 AST Runtime');
       setActiveEngineUsed(localEngine);
-      const finalState = localRes.success ? 'completed' : 'failed';
+
+      const failCat = !localRes.success ? classifyFailureCategory(errStr, null) : null;
+      const computedVerdict = mapCategoryToVerdict(failCat, outStr);
+      const finalState =
+        !localRes.success || computedVerdict === 'Wrong Answer (WA)' ? 'failed' : 'completed';
+
       setJobState(finalState);
-      setErrorCategory(
-        finalState === 'failed'
-          ? classifyFailureCategory(localRes.stderr || '', null)
-          : null
-      );
+      setErrorCategory(computedVerdict === 'Wrong Answer (WA)' ? 'Wrong Answer' : failCat);
+      setVerdict(computedVerdict);
       setStatusMessage('');
       setExecutionHistory((prev) => [
         {
@@ -1019,7 +1465,13 @@ export function CompilerTool() {
     } catch (err: any) {
       if (activeJobIdRef.current !== jobId) return;
       const elapsed = Math.round(performance.now() - startWall);
-      setExecutionTimeMs(elapsed);
+      const cMs = typeof err?.compileTimeMs === 'number' ? err.compileTimeMs : 0;
+      const eMs = typeof err?.executionTimeMs === 'number' ? err.executionTimeMs : elapsed;
+      const tMs = typeof err?.totalTimeMs === 'number' ? err.totalTimeMs : cMs + eMs;
+      setCompileTimeMs(cMs);
+      setExecutionTimeMs(eMs);
+      setTotalTimeMs(tMs);
+      setExitCode(typeof err?.exitCode === 'number' ? err.exitCode : 1);
 
       let capturedStderr = '';
       if (err && typeof err === 'object' && ('stdout' in err || 'stderr' in err)) {
@@ -1042,8 +1494,10 @@ export function CompilerTool() {
         capturedStderr = msg;
         setStderr((prev) => (prev ? `${prev}\n${msg}` : msg));
       }
+      const failCat = classifyFailureCategory(capturedStderr, err?.errorCategory || null);
       setJobState('failed');
-      setErrorCategory(classifyFailureCategory(capturedStderr, null));
+      setErrorCategory(failCat);
+      setVerdict(mapCategoryToVerdict(failCat, ''));
       setStatusMessage('');
       setExecutionHistory((prev) => [
         {
@@ -1051,7 +1505,7 @@ export function CompilerTool() {
           timestamp: new Date().toLocaleTimeString(),
           language: lang,
           fileName: activeFile.name,
-          durationMs: elapsed,
+          durationMs: eMs,
           engine: lang === 'python' ? 'Python 3.12 Wasm Worker' : 'C/C++ Engine',
           status: 'failed',
         },
@@ -1068,7 +1522,220 @@ export function CompilerTool() {
     clearEditorErrorMarkers,
     highlightEditorErrorLine,
     refreshCacheStatus,
+    classifyFailureCategory,
+    mapCategoryToVerdict,
   ]);
+
+  // Run All Test Cases (or a single Test Case by ID)
+  const handleRunTestCases = useCallback(
+    async (singleCaseId?: string) => {
+      if (!activeProject || !activeFile || runningTestCases) return;
+      const casesToRun = singleCaseId
+        ? testCases.filter((tc) => tc.id === singleCaseId)
+        : testCases;
+      if (casesToRun.length === 0) return;
+
+      const batchJobId = `tc-job-${Date.now()}`;
+      activeJobIdRef.current = batchJobId;
+      if (abortControllerRef.current) {
+        try {
+          abortControllerRef.current.abort();
+        } catch {}
+      }
+      const abortController = new AbortController();
+      abortControllerRef.current = abortController;
+
+      setRunningTestCases(true);
+      setJobState('running');
+      setActiveTab('testcases');
+      clearEditorErrorMarkers();
+
+      const code = activeFile.content;
+      const lang = activeProject.language;
+      let totalCompileMs = 0;
+      let totalExecMs = 0;
+      let allPassed = true;
+      let firstFailureVerdict: ExecutionVerdict = null;
+
+      for (let idx = 0; idx < casesToRun.length; idx++) {
+        if (activeJobIdRef.current !== batchJobId) break;
+        const tc = casesToRun[idx];
+        setStatusMessage(`Running ${tc.name} (${idx + 1}/${casesToRun.length})...`);
+
+        let actualOut = '';
+        let errOut = '';
+        let caseExecMs = 0;
+        let caseCompileMs = 0;
+        let caseSuccess = false;
+        let explicitErrCat: string | null = null;
+        const caseStart = performance.now();
+
+        try {
+          if (lang === 'python') {
+            if (isOnline && !pyodideReady) {
+              const resp = await fetch('/api/compile-run', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: abortController.signal,
+                body: JSON.stringify({
+                  language: 'python',
+                  code,
+                  stdin: tc.input,
+                  files: activeProject.files,
+                }),
+              });
+              if (resp.ok) {
+                const rData = await resp.json();
+                if (!rData.fallbackToWasm) {
+                  actualOut = rData.stdout || '';
+                  errOut = rData.stderr || '';
+                  caseCompileMs = rData.compileTimeMs ?? 0;
+                  caseExecMs = rData.executionTimeMs ?? Math.round(performance.now() - caseStart);
+                  caseSuccess = Boolean(rData.success);
+                  explicitErrCat = rData.errorCategory || null;
+                }
+              }
+            }
+
+            if (!caseSuccess && !errOut && (pyodideReady || !isOnline)) {
+              const worker = ensurePythonWorker();
+              const subId = `${batchJobId}-${tc.id}`;
+              const wRes: any = await new Promise((resolve, reject) => {
+                pendingPromisesRef.current.set(subId, { resolve, reject });
+                worker.postMessage({
+                  type: 'RUN',
+                  id: subId,
+                  code,
+                  stdin: tc.input,
+                  files: activeProject.files,
+                });
+              });
+              actualOut = wRes.stdout || '';
+              errOut = wRes.stderr || '';
+              caseCompileMs = wRes.compileTimeMs ?? 0;
+              caseExecMs = wRes.executionTimeMs ?? Math.round(performance.now() - caseStart);
+              caseSuccess = true;
+            }
+          } else {
+            // C / C++
+            let handledByBackend = false;
+            if (isOnline) {
+              try {
+                const resp = await fetch('/api/compile-run', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  signal: abortController.signal,
+                  body: JSON.stringify({
+                    language: lang,
+                    code,
+                    stdin: tc.input,
+                    files: activeProject.files,
+                  }),
+                });
+                if (resp.ok) {
+                  const data = await resp.json();
+                  actualOut = data.stdout || '';
+                  errOut = data.stderr || '';
+                  caseCompileMs = data.compileTimeMs ?? 0;
+                  caseExecMs = data.executionTimeMs ?? Math.round(performance.now() - caseStart);
+                  caseSuccess = Boolean(data.success);
+                  explicitErrCat = data.errorCategory || null;
+                  handledByBackend = true;
+                  if (data.compiler) setActiveEngineUsed(data.compiler);
+                  if (typeof data.memoryKb === 'number') setMemoryKb(data.memoryKb);
+                }
+              } catch {}
+            }
+            if (!handledByBackend) {
+              const localRes = await runClientCpp(code, tc.input, lang);
+              actualOut = localRes.stdout || '';
+              errOut = localRes.stderr || '';
+              caseCompileMs = 0;
+              caseExecMs = Math.round(performance.now() - caseStart);
+              caseSuccess = Boolean(localRes.success);
+            }
+          }
+        } catch (err: any) {
+          actualOut = err?.stdout || '';
+          errOut = err?.stderr || err?.message || String(err);
+          caseCompileMs = err?.compileTimeMs ?? 0;
+          caseExecMs = err?.executionTimeMs ?? Math.round(performance.now() - caseStart);
+          caseSuccess = false;
+          explicitErrCat = err?.errorCategory || null;
+        }
+
+        totalCompileMs += caseCompileMs;
+        totalExecMs += caseExecMs;
+
+        let caseVerdict: ExecutionVerdict = 'Accepted (AC)';
+        let casePassed = false;
+
+        if (!caseSuccess) {
+          const cat = classifyFailureCategory(errOut, explicitErrCat);
+          caseVerdict = mapCategoryToVerdict(cat || 'Runtime Error', actualOut);
+          casePassed = false;
+        } else {
+          casePassed = compareProgramOutputs(
+            actualOut,
+            tc.expectedOutput,
+            ignoreTrailingWhitespace,
+            floatToleranceEnabled
+          );
+          caseVerdict = casePassed ? 'Accepted (AC)' : 'Wrong Answer (WA)';
+        }
+
+        if (!casePassed) {
+          allPassed = false;
+          if (!firstFailureVerdict) firstFailureVerdict = caseVerdict;
+        }
+
+        setTestCases((prev) =>
+          prev.map((item) =>
+            item.id === tc.id
+              ? {
+                  ...item,
+                  actualOutput: actualOut,
+                  error: errOut,
+                  passed: casePassed,
+                  verdict: caseVerdict,
+                  executionTimeMs: caseExecMs,
+                  compileTimeMs: caseCompileMs,
+                }
+              : item
+          )
+        );
+
+        // Stop early on Compilation Error (CE) since all subsequent test cases would fail compilation identically
+        if (caseVerdict === 'Compilation Error (CE)') {
+          setStderr(errOut);
+          break;
+        }
+      }
+
+      setRunningTestCases(false);
+      setCompileTimeMs(totalCompileMs);
+      setExecutionTimeMs(totalExecMs);
+      setTotalTimeMs(totalCompileMs + totalExecMs);
+      setVerdict(allPassed ? 'Accepted (AC)' : firstFailureVerdict || 'Wrong Answer (WA)');
+      setErrorCategory(allPassed ? null : 'Wrong Answer');
+      setJobState(allPassed ? 'completed' : 'failed');
+      setStatusMessage('');
+    },
+    [
+      activeProject,
+      activeFile,
+      runningTestCases,
+      testCases,
+      isOnline,
+      pyodideReady,
+      ensurePythonWorker,
+      clearEditorErrorMarkers,
+      classifyFailureCategory,
+      mapCategoryToVerdict,
+      ignoreTrailingWhitespace,
+      floatToleranceEnabled,
+    ]
+  );
 
   // Configure Monaco Editor on Mount (Autocomplete, Auto-Closing Brackets, Ctrl+Enter shortcut)
   const handleEditorDidMount: OnMount = useCallback(
@@ -1814,9 +2481,9 @@ export function CompilerTool() {
             </button>
 
             {showExamplesMenu && (
-              <div className="absolute left-0 mt-1.5 w-72 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1.5 z-50">
-                <div className="px-3 py-1 text-[11px] font-semibold text-slate-400 border-b border-slate-800">
-                  Load Starter or Scientific Example ({activeProject?.language.toUpperCase()})
+              <div className="absolute left-0 mt-1.5 w-80 max-h-96 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1.5 z-50">
+                <div className="px-3 py-1 text-[11px] font-semibold text-slate-400 border-b border-slate-800 sticky top-0 bg-slate-900">
+                  Load Starter, OpenGL or Scientific Example ({activeProject?.language.toUpperCase()})
                 </div>
                 {COMPILER_TEMPLATES.filter((t) => t.language === activeProject?.language).map(
                   (tpl) => (
@@ -2288,7 +2955,7 @@ export function CompilerTool() {
           </div>
         )}
 
-        {/* 3. CONSOLE, PLOTS, DATAFRAMES & INPUT PANEL (~37% Desktop Width) */}
+        {/* 3. CONSOLE, TEST CASES, PLOTS, DATAFRAMES & INPUT PANEL (~37% Desktop Width) */}
         {maximizedPanel !== 'editor' && (
           <div className="flex-1 flex flex-col min-w-0 min-h-[280px] lg:min-h-0 bg-[#0B1120] border-t lg:border-t-0 border-slate-800">
             {/* Output Panel Header Tabs */}
@@ -2304,6 +2971,50 @@ export function CompilerTool() {
                 >
                   <Terminal className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Console</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('graphics')}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer whitespace-nowrap ${
+                    activeTab === 'graphics'
+                      ? 'bg-slate-800 text-white font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <Monitor className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Graphics</span>
+                  {graphicsSession?.isRunning && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  )}
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('testcases')}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer whitespace-nowrap ${
+                    activeTab === 'testcases'
+                      ? 'bg-slate-800 text-white font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Test Cases</span>
+                  <span className="font-mono text-[11px] text-slate-400">
+                    ({testCases.length})
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('stdin')}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer whitespace-nowrap ${
+                    activeTab === 'stdin'
+                      ? 'bg-slate-800 text-white font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <span>Input (STDIN)</span>
+                  {activeProject?.stdin.trim() && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                  )}
                 </button>
 
                 <button
@@ -2337,27 +3048,24 @@ export function CompilerTool() {
                     </span>
                   )}
                 </button>
-
-                <button
-                  onClick={() => setActiveTab('stdin')}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer whitespace-nowrap ${
-                    activeTab === 'stdin'
-                      ? 'bg-slate-800 text-white font-semibold'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <span>Input (STDIN)</span>
-                  {activeProject?.stdin.trim() && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                  )}
-                </button>
               </div>
 
               {/* Console Utility Controls */}
               <div className="flex items-center gap-1 shrink-0">
                 {executionTimeMs !== null && (
-                  <span className="text-[11px] font-mono tabular-nums text-slate-400 px-1.5">
-                    {executionTimeMs}ms
+                  <span
+                    title={
+                      compileTimeMs !== null && compileTimeMs > 0
+                        ? `Compile: ${compileTimeMs} ms · Execution: ${executionTimeMs} ms · Total: ${
+                            totalTimeMs ?? compileTimeMs + executionTimeMs
+                          } ms`
+                        : `Execution: ${executionTimeMs} ms`
+                    }
+                    className="text-[11px] font-mono tabular-nums text-slate-300 px-1.5"
+                  >
+                    {compileTimeMs !== null && compileTimeMs > 0
+                      ? `${compileTimeMs}ms + ${executionTimeMs}ms`
+                      : `${executionTimeMs}ms`}
                   </span>
                 )}
                 <button
@@ -2399,8 +3107,15 @@ export function CompilerTool() {
                     setStderr('');
                     setPlots([]);
                     setDataframes([]);
+                    setCompileTimeMs(null);
                     setExecutionTimeMs(null);
+                    setTotalTimeMs(null);
+                    setExitCode(null);
+                    setMemoryKb(null);
                     setErrorCategory(null);
+                    setVerdict(null);
+                    setGraphicsSession(null);
+                    setIsGraphicsCompiling(false);
                     setJobState('idle');
                   }}
                   title="Clear Output"
@@ -2426,18 +3141,182 @@ export function CompilerTool() {
 
             {/* Active Output Body */}
             <div className="flex-1 overflow-y-auto p-3 font-mono text-xs select-text">
-              {/* TAB 1: CONSOLE */}
+              {/* TAB 1: CONSOLE (With Convenient STDIN Dock, Verdict Header & Timing Breakdown) */}
               {activeTab === 'console' && (
                 <div className="space-y-3 h-full flex flex-col">
+                  {/* Quick Input (STDIN) & Expected Output Compare Toolbar */}
+                  <div className="rounded-lg bg-slate-900/90 border border-slate-800 p-2 font-sans space-y-2 shrink-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setShowInlineStdin((v) => !v)}
+                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
+                            showInlineStdin || activeProject?.stdin.trim()
+                              ? 'bg-blue-600/20 text-blue-300 border border-blue-500/30'
+                              : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
+                          }`}
+                        >
+                          {showInlineStdin ? (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          )}
+                          <span>Input (STDIN)</span>
+                          {activeProject?.stdin.trim() && (
+                            <span className="px-1.5 py-0.2 rounded bg-blue-500/30 text-[10px] font-mono text-blue-200">
+                              {activeProject.stdin.trim().split('\n').length} line(s)
+                            </span>
+                          )}
+                        </button>
+
+                        <button
+                          onClick={() => setShowQuickExpectedCompare((v) => !v)}
+                          title="Compare program output with expected output for Accepted (AC) / Wrong Answer (WA) verdict"
+                          className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition cursor-pointer ${
+                            showQuickExpectedCompare
+                              ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30'
+                              : 'bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Compare Expected</span>
+                        </button>
+                      </div>
+
+                      {showInlineStdin && (
+                        <div className="flex flex-wrap items-center gap-1">
+                          <select
+                            value=""
+                            onChange={(e) => {
+                              const preset = STDIN_PRESETS.find((p) => p.label === e.target.value);
+                              if (preset) updateStdin(preset.value);
+                            }}
+                            className="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-[11px] text-slate-300 focus:outline-none cursor-pointer"
+                          >
+                            <option value="">Input Presets...</option>
+                            {STDIN_PRESETS.map((p) => (
+                              <option key={p.label} value={p.label}>
+                                {p.label}
+                              </option>
+                            ))}
+                          </select>
+
+                          <button
+                            onClick={() => stdinFileInputRef.current?.click()}
+                            title="Upload .txt or .in file into STDIN"
+                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] cursor-pointer"
+                          >
+                            .txt / .in
+                          </button>
+
+                          {activeProject?.stdin && (
+                            <button
+                              onClick={() => updateStdin('')}
+                              className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 text-[11px] cursor-pointer"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {showInlineStdin && (
+                      <div className="grid grid-cols-1 gap-2">
+                        <textarea
+                          value={activeProject?.stdin || ''}
+                          onChange={(e) => updateStdin(e.target.value)}
+                          rows={3}
+                          placeholder="Paste or type program input (STDIN) here before pressing Run (supports multiline test cases)..."
+                          className="w-full bg-slate-950/90 border border-slate-800 rounded-md p-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-blue-500 resize-y"
+                        />
+                        {showQuickExpectedCompare && (
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-[11px] text-slate-400">
+                              <span>Expected Output (enables Accepted AC / Wrong Answer WA verdict):</span>
+                              {quickExpectedOutput && (
+                                <button
+                                  onClick={() => setQuickExpectedOutput('')}
+                                  className="text-slate-500 hover:text-slate-300 cursor-pointer"
+                                >
+                                  Clear
+                                </button>
+                              )}
+                            </div>
+                            <textarea
+                              value={quickExpectedOutput}
+                              onChange={(e) => setQuickExpectedOutput(e.target.value)}
+                              rows={2}
+                              placeholder="Paste expected output here to verify your solution..."
+                              className="w-full bg-slate-950/90 border border-emerald-900/60 rounded-md p-2 font-mono text-xs text-emerald-100 focus:outline-none focus:border-emerald-500 resize-y"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
                   {isRunning && (
-                    <div className="flex items-center gap-2 text-blue-400 bg-blue-950/40 border border-blue-800/50 rounded-lg px-3 py-2">
+                    <div className="flex items-center gap-2 text-blue-400 bg-blue-950/40 border border-blue-800/50 rounded-lg px-3 py-2 font-sans">
                       <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
                       <span>{statusMessage || 'Executing program...'}</span>
                     </div>
                   )}
 
-                  {!isRunning && !stdout && !stderr && (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center text-slate-500 py-12">
+                  {/* Codeforces-Style Execution Status & Measured Timing Breakdown Banner */}
+                  {!isRunning && verdict && (
+                    <div
+                      className={`rounded-lg border px-3 py-2 font-sans flex flex-wrap items-center justify-between gap-2 ${
+                        verdict === 'Accepted (AC)' || verdict === 'Successful Execution'
+                          ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-300'
+                          : verdict === 'Wrong Answer (WA)' ||
+                            verdict === 'Time Limit Exceeded (TLE)' ||
+                            verdict === 'Input Required' ||
+                            verdict === 'Cancelled'
+                          ? 'bg-amber-950/40 border-amber-800/60 text-amber-300'
+                          : 'bg-rose-950/50 border-rose-800/70 text-rose-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        {verdict === 'Accepted (AC)' || verdict === 'Successful Execution' ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 shrink-0" />
+                        )}
+                        <span className="font-bold text-xs">{verdict}</span>
+                        {exitCode !== null && (
+                          <span className="text-[11px] font-mono opacity-80">
+                            (Exit code: {exitCode})
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-mono tabular-nums text-slate-300">
+                        {compileTimeMs !== null && (
+                          <span>Compile: {compileTimeMs} ms</span>
+                        )}
+                        {executionTimeMs !== null && (
+                          <span>
+                            {compileTimeMs !== null ? '· ' : ''}Execution: {executionTimeMs} ms
+                          </span>
+                        )}
+                        {totalTimeMs !== null && compileTimeMs !== null && compileTimeMs > 0 && (
+                          <span>· Total: {totalTimeMs} ms</span>
+                        )}
+                        {memoryKb !== null && memoryKb > 0 && (
+                          <span>
+                            · Memory:{' '}
+                            {memoryKb >= 1024
+                              ? `${(memoryKb / 1024).toFixed(1)} MB`
+                              : `${memoryKb} KB`}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {!isRunning && !stdout && !stderr && !verdict && (
+                    <div className="flex-1 flex flex-col items-center justify-center text-center text-slate-500 py-8">
                       <Terminal className="w-8 h-8 mb-2 opacity-40" />
                       <p className="text-xs text-slate-400 font-sans">
                         Press <strong className="text-slate-200">Run Code</strong> or{' '}
@@ -2449,38 +3328,52 @@ export function CompilerTool() {
                     </div>
                   )}
 
-                  {/* Beginner-friendly Input Reminder when code uses input()/cin/scanf and STDIN is empty */}
-                  {codeReadsInput && !activeProject?.stdin.trim() && !isRunning && (
-                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-amber-950/30 border border-amber-800/50 text-amber-200 font-sans text-xs">
-                      <span>
-                        Your code reads standard input (<code className="font-mono">input()</code> /{' '}
-                        <code className="font-mono">cin</code> / <code className="font-mono">scanf</code>), but the Input (STDIN) box is empty.
-                      </span>
-                      <button
-                        onClick={() => setActiveTab('stdin')}
-                        className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-medium shrink-0 cursor-pointer"
-                      >
-                        Add Input Values →
-                      </button>
+                  {/* Standard Output (STDOUT) */}
+                  {stdout && (
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-sans uppercase tracking-wider text-slate-500 font-semibold">
+                        Standard Output (STDOUT)
+                      </div>
+                      <pre className="whitespace-pre-wrap break-words text-slate-100 bg-slate-900/60 border border-slate-800/80 rounded-lg p-3 leading-relaxed font-mono">
+                        {stdout}
+                      </pre>
                     </div>
                   )}
 
-                  {stdout && (
-                    <pre className="whitespace-pre-wrap break-words text-slate-100 leading-relaxed font-mono">
-                      {stdout}
-                    </pre>
-                  )}
+                  {/* Quick Expected Output Comparison Diff when Wrong Answer (WA) */}
+                  {!isRunning &&
+                    verdict === 'Wrong Answer (WA)' &&
+                    showQuickExpectedCompare &&
+                    quickExpectedOutput.trim().length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-sans">
+                        <div className="p-2.5 rounded-lg bg-rose-950/25 border border-rose-900/50">
+                          <div className="text-[11px] font-semibold text-rose-300 mb-1">
+                            Actual Output
+                          </div>
+                          <pre className="whitespace-pre-wrap break-words font-mono text-xs text-slate-200">
+                            {stdout || '(empty)'}
+                          </pre>
+                        </div>
+                        <div className="p-2.5 rounded-lg bg-emerald-950/25 border border-emerald-900/50">
+                          <div className="text-[11px] font-semibold text-emerald-300 mb-1">
+                            Expected Output
+                          </div>
+                          <pre className="whitespace-pre-wrap break-words font-mono text-xs text-emerald-200">
+                            {quickExpectedOutput}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
 
+                  {/* Standard Error / Compiler Diagnostics (STDERR) */}
                   {stderr && (
                     <div className="space-y-2">
-                      {errorCategory && (
-                        <div className="flex items-center justify-between px-2.5 py-1 rounded bg-rose-950/60 border border-rose-800/70 text-[11px] font-sans font-semibold text-rose-300">
-                          <span>Status: {errorCategory}</span>
-                          {errorDiagnostic.line && (
-                            <span className="font-mono">Line {errorDiagnostic.line}</span>
-                          )}
-                        </div>
-                      )}
+                      <div className="flex items-center justify-between text-[10px] font-sans uppercase tracking-wider text-rose-400 font-semibold">
+                        <span>Compiler / Runtime Diagnostics (STDERR)</span>
+                        {errorDiagnostic.line && (
+                          <span className="font-mono">Line {errorDiagnostic.line}</span>
+                        )}
+                      </div>
                       <pre className="whitespace-pre-wrap break-words text-rose-400 bg-rose-950/30 border border-rose-900/50 rounded-lg p-3 leading-relaxed font-mono">
                         {stderr}
                       </pre>
@@ -2503,10 +3396,10 @@ export function CompilerTool() {
                             )}
                             {/EOFError/i.test(stderr) && (
                               <button
-                                onClick={() => setActiveTab('stdin')}
+                                onClick={() => setShowInlineStdin(true)}
                                 className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-medium text-[11px] cursor-pointer whitespace-nowrap"
                               >
-                                Open Input (STDIN)
+                                Enter Input (STDIN)
                               </button>
                             )}
                           </div>
@@ -2544,7 +3437,177 @@ export function CompilerTool() {
                 </div>
               )}
 
-              {/* TAB 2: MATPLOTLIB PLOTS */}
+              {/* TAB 2: CODEFORCES-STYLE MULTI-TESTCASE CHECKER */}
+              {activeTab === 'testcases' && (
+                <div className="space-y-3 font-sans h-full flex flex-col">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 p-2.5 rounded-lg">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => handleRunTestCases()}
+                        disabled={runningTestCases || isRunning}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold text-xs cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span>
+                          {runningTestCases
+                            ? 'Running Test Cases...'
+                            : `Run All (${testCases.length})`}
+                        </span>
+                      </button>
+
+                      <button
+                        onClick={() =>
+                          setTestCases((prev) => [
+                            ...prev,
+                            {
+                              id: `tc-${Date.now()}`,
+                              name: `Test Case #${prev.length + 1}`,
+                              input: activeProject?.stdin || '',
+                              expectedOutput: '',
+                            },
+                          ])
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium cursor-pointer"
+                      >
+                        + Add Test Case
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={ignoreTrailingWhitespace}
+                          onChange={(e) => setIgnoreTrailingWhitespace(e.target.checked)}
+                          className="rounded border-slate-700"
+                        />
+                        <span>Ignore trailing whitespace</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={floatToleranceEnabled}
+                          onChange={(e) => setFloatToleranceEnabled(e.target.checked)}
+                          className="rounded border-slate-700"
+                        />
+                        <span>Float tolerance (1e-5)</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 overflow-y-auto pr-0.5">
+                    {testCases.map((tc, idx) => (
+                      <div
+                        key={tc.id}
+                        className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-xs text-slate-200">
+                              Test Case #{idx + 1}
+                            </span>
+                            {tc.verdict && (
+                              <span
+                                className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                                  tc.verdict === 'Accepted (AC)'
+                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                    : tc.verdict === 'Wrong Answer (WA)'
+                                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                                    : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                }`}
+                              >
+                                {tc.verdict}
+                              </span>
+                            )}
+                            {typeof tc.executionTimeMs === 'number' && (
+                              <span className="text-[11px] font-mono text-slate-400">
+                                {tc.compileTimeMs && tc.compileTimeMs > 0
+                                  ? `Compile: ${tc.compileTimeMs}ms · Exec: ${tc.executionTimeMs}ms`
+                                  : `Exec: ${tc.executionTimeMs}ms`}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => handleRunTestCases(tc.id)}
+                              disabled={runningTestCases || isRunning}
+                              className="px-2 py-1 rounded bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-[11px] font-medium cursor-pointer"
+                            >
+                              Run Case
+                            </button>
+                            {testCases.length > 1 && (
+                              <button
+                                onClick={() =>
+                                  setTestCases((prev) => prev.filter((item) => item.id !== tc.id))
+                                }
+                                className="p-1 rounded hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 cursor-pointer"
+                                title="Delete Test Case"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                          <div>
+                            <div className="text-[11px] text-slate-400 mb-1">Input (STDIN)</div>
+                            <textarea
+                              value={tc.input}
+                              onChange={(e) =>
+                                setTestCases((prev) =>
+                                  prev.map((item) =>
+                                    item.id === tc.id ? { ...item, input: e.target.value } : item
+                                  )
+                                )
+                              }
+                              rows={3}
+                              placeholder="Enter test case input..."
+                              className="w-full bg-slate-950 border border-slate-800 rounded-md p-2 font-mono text-xs text-slate-200 focus:outline-none focus:border-blue-500 resize-y"
+                            />
+                          </div>
+                          <div>
+                            <div className="text-[11px] text-slate-400 mb-1">Expected Output</div>
+                            <textarea
+                              value={tc.expectedOutput}
+                              onChange={(e) =>
+                                setTestCases((prev) =>
+                                  prev.map((item) =>
+                                    item.id === tc.id
+                                      ? { ...item, expectedOutput: e.target.value }
+                                      : item
+                                  )
+                                )
+                              }
+                              rows={3}
+                              placeholder="Enter expected output..."
+                              className="w-full bg-slate-950 border border-slate-800 rounded-md p-2 font-mono text-xs text-slate-200 focus:outline-none focus:border-blue-500 resize-y"
+                            />
+                          </div>
+                        </div>
+
+                        {(tc.actualOutput !== undefined || tc.error) && (
+                          <div className="pt-1 border-t border-slate-800/80 space-y-1.5">
+                            <div className="text-[11px] text-slate-400">Actual Output:</div>
+                            <pre
+                              className={`whitespace-pre-wrap break-words rounded-md p-2 font-mono text-xs border ${
+                                tc.passed
+                                  ? 'bg-emerald-950/20 border-emerald-900/50 text-emerald-200'
+                                  : 'bg-rose-950/20 border-rose-900/50 text-rose-200'
+                              }`}
+                            >
+                              {tc.actualOutput || tc.error || '(empty output)'}
+                            </pre>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3: MATPLOTLIB PLOTS */}
               {activeTab === 'plots' && (
                 <div className="space-y-4 font-sans">
                   {plots.length === 0 ? (
@@ -2594,7 +3657,7 @@ export function CompilerTool() {
                 </div>
               )}
 
-              {/* TAB 3: INTERACTIVE PANDAS DATAFRAMES */}
+              {/* TAB 4: INTERACTIVE PANDAS DATAFRAMES */}
               {activeTab === 'dataframes' && (
                 <div className="space-y-3 font-sans h-full flex flex-col">
                   {dataframes.length === 0 ? (
@@ -2726,7 +3789,7 @@ export function CompilerTool() {
                 </div>
               )}
 
-              {/* TAB 4: STANDARD INPUT (STDIN) */}
+              {/* TAB 5: DEDICATED FULL-HEIGHT STANDARD INPUT (STDIN) */}
               {activeTab === 'stdin' && (
                 <div className="space-y-2 h-full flex flex-col font-sans">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
@@ -2735,14 +3798,23 @@ export function CompilerTool() {
                       <code className="text-slate-200">sys.stdin</code>, <code className="text-slate-200">std::cin</code>, or{' '}
                       <code className="text-slate-200">scanf()</code>:
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {STDIN_PRESETS.map((preset) => (
+                        <button
+                          key={preset.label}
+                          onClick={() => updateStdin(preset.value)}
+                          className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] cursor-pointer"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
                       <button
                         onClick={() => stdinFileInputRef.current?.click()}
                         title="Load Input File (.txt / .in)"
                         className="flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] cursor-pointer"
                       >
                         <Upload className="w-3 h-3 text-blue-400" />
-                        <span>Load .txt / .in File</span>
+                        <span>Load .txt / .in</span>
                       </button>
                       {activeProject?.stdin && (
                         <button
@@ -2763,9 +3835,29 @@ export function CompilerTool() {
                   />
                 </div>
               )}
+
+              {/* TAB 6: INTERACTIVE OPENGL / GLUT GRAPHICS PREVIEW */}
+              {activeTab === 'graphics' && (
+                <div className="h-full">
+                  <GraphicsPreviewPanel
+                    session={graphicsSession}
+                    isCompiling={isGraphicsCompiling}
+                    onStdout={(txt) =>
+                      setStdout((prev) => (prev.length > 350000 ? prev.slice(-300000) + txt : prev + txt))
+                    }
+                    onStderr={(txt) =>
+                      setStderr((prev) => (prev.length > 350000 ? prev.slice(-300000) + txt : prev + txt))
+                    }
+                    onRestart={() => handleRunCode()}
+                    onStop={() =>
+                      setGraphicsSession((prev) => (prev ? { ...prev, isRunning: false } : null))
+                    }
+                  />
+                </div>
+              )}
             </div>
 
-            {/* Bottom Execution Status Bar (Genuine Metrics Only) */}
+            {/* Bottom Execution Status Bar (Genuine Measured Metrics Only) */}
             <div className="h-7 px-3 bg-[#111827] border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
               <div className="flex items-center gap-2 truncate">
                 <span>Engine: {activeEngineUsed}</span>
@@ -2774,16 +3866,38 @@ export function CompilerTool() {
                     · Init {runtimeInitMs}ms
                   </span>
                 )}
+                {compileTimeMs !== null && executionTimeMs !== null && (
+                  <span className="hidden sm:inline font-mono tabular-nums text-slate-400">
+                    · Compile: {compileTimeMs}ms · Exec: {executionTimeMs}ms · Total:{' '}
+                    {totalTimeMs ?? compileTimeMs + executionTimeMs}ms
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums">
-                {jobState === 'completed' && (
-                  <span className="text-emerald-400">Completed</span>
-                )}
-                {jobState === 'failed' && (
-                  <span className="text-rose-400">{errorCategory || 'Error'}</span>
-                )}
-                {jobState === 'cancelled' && (
-                  <span className="text-amber-400">{errorCategory || 'Stopped'}</span>
+                {verdict ? (
+                  <span
+                    className={
+                      verdict === 'Accepted (AC)' || verdict === 'Successful Execution'
+                        ? 'text-emerald-400 font-semibold'
+                        : verdict === 'Cancelled' || verdict === 'Wrong Answer (WA)'
+                        ? 'text-amber-400 font-semibold'
+                        : 'text-rose-400 font-semibold'
+                    }
+                  >
+                    {verdict}
+                  </span>
+                ) : (
+                  <>
+                    {jobState === 'completed' && (
+                      <span className="text-emerald-400">Successful Execution</span>
+                    )}
+                    {jobState === 'failed' && (
+                      <span className="text-rose-400">{errorCategory || 'Error'}</span>
+                    )}
+                    {jobState === 'cancelled' && (
+                      <span className="text-amber-400">Cancelled</span>
+                    )}
+                  </>
                 )}
               </div>
             </div>
