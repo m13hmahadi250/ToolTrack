@@ -53,6 +53,7 @@ import { ChevronRight, Home, Star, Wifi, Cloud, Download, Eye } from 'lucide-rea
 import { TOOLS_LIST, getToolOfflineCapability } from './data/toolsList';
 import { inspectCompilerCache, type CacheCheckStatus } from './lib/offlineCompilerCache';
 import { getToolVisualTheme } from './lib/toolVisualThemes';
+import { getUniqueToolBackgroundStyle } from './lib/uniqueToolBackgrounds';
 
 function MainContent() {
   const {
@@ -62,6 +63,7 @@ function MainContent() {
     setActiveCategoryKey,
     toggleFavoriteTool,
     isFavoriteTool,
+    darkMode,
   } = useToolTrack();
 
   const currentTool = activeToolId
@@ -78,6 +80,11 @@ function MainContent() {
     : activeCategoryKey
     ? getToolVisualTheme(activeCategoryKey)
     : null;
+
+  const uniqueToolBgStyle =
+    currentTool && currentTool.id !== 'whiteboard'
+      ? getUniqueToolBackgroundStyle(currentTool.id, darkMode)
+      : undefined;
 
   const [toolTransitioning, setToolTransitioning] = useState(false);
   const [compilerCacheStatus, setCompilerCacheStatus] = useState<CacheCheckStatus | null>(null);
@@ -366,8 +373,13 @@ function MainContent() {
 
   return (
     <div
-      className={`min-h-screen flex flex-col text-[#0F172A] dark:text-[#F8FAFC] transition-colors ${
-        activeVisualTheme ? activeVisualTheme.bgClass : 'bg-[#F8FAFC] dark:bg-[#080B14]'
+      style={uniqueToolBgStyle}
+      className={`min-h-screen flex flex-col text-[#0F172A] dark:text-[#F8FAFC] transition-colors duration-300 ${
+        uniqueToolBgStyle
+          ? ''
+          : activeVisualTheme
+          ? activeVisualTheme.bgClass
+          : 'bg-[#F8FAFC] dark:bg-[#080B14]'
       }`}
     >
       <Header />

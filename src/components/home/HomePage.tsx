@@ -279,7 +279,7 @@ export const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveToolId('compiler')}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white dark:bg-[#101522] hover:bg-[#EEF2FF] dark:hover:bg-[#171E2E] text-[#0F172A] dark:text-[#F8FAFC] border border-[#E2E8F0] dark:border-[#1F2A3E] font-semibold text-sm transition cursor-pointer"
+                  className="tt-glass-control inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-[#0F172A] dark:text-[#F8FAFC] font-semibold text-sm cursor-pointer"
                 >
                   <Code2 className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
                   <span>Open Compiler</span>
@@ -352,7 +352,7 @@ export const HomePage: React.FC = () => {
                   key={tool.id}
                   type="button"
                   onClick={() => setActiveToolId(tool.id)}
-                  className={`group p-3 rounded-xl bg-white dark:bg-[#101522] border border-[#E2E8F0] dark:border-[#1F2A3E] ${accent.hoverBorder} text-left flex items-center gap-2.5 transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer`}
+                  className={`tt-glass-card group p-3 rounded-xl ${accent.hoverBorder} text-left flex items-center gap-2.5 transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer`}
                 >
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${accent.iconBg} ${accent.iconText}`}>
                     <Icon className="w-4 h-4" />
@@ -454,9 +454,9 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Category Filter Tabs */}
+          {/* Category Filter Tabs with smooth sliding pill */}
           <div
-            className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1"
+            className="flex items-center gap-1 p-1.5 rounded-2xl tt-glass-track overflow-x-auto scrollbar-none w-fit max-w-full"
             role="tablist"
             aria-label="Tool categories"
           >
@@ -470,21 +470,29 @@ export const HomePage: React.FC = () => {
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleCategorySelect(cat.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap cursor-pointer transition border ${
+                  className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
                     active
-                      ? 'bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#080B14] border-transparent font-semibold'
-                      : 'bg-white dark:bg-[#101522] text-[#475569] dark:text-[#AAB6CC] border-[#E2E8F0] dark:border-[#1F2A3E] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:border-[#CBD5E1] dark:hover:border-[#2E3A54]'
+                      ? 'text-white dark:text-[#080B14] font-semibold'
+                      : 'text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
                   }`}
                 >
+                  {active && (
+                    <motion.span
+                      layoutId="home-category-slide"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.7 }}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-xl bg-[#0F172A] dark:bg-[#F8FAFC] shadow-sm"
+                    />
+                  )}
                   {cat.id !== 'all' && (
                     <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        active ? 'bg-current opacity-80' : accent.dot
+                      className={`relative z-10 w-1.5 h-1.5 rounded-full ${
+                        active ? 'bg-current opacity-85' : accent.dot
                       }`}
                     />
                   )}
-                  <span>{cat.label}</span>
-                  <span className="opacity-65 tabular-nums">{cat.count}</span>
+                  <span className="relative z-10">{cat.label}</span>
+                  <span className="relative z-10 opacity-65 tabular-nums">{cat.count}</span>
                 </button>
               );
             })}
@@ -583,8 +591,16 @@ export const HomePage: React.FC = () => {
         {/* ================================================================= */}
         {/* 6. CONCISE PLATFORM BENEFITS (Honest, No Fake Stats)              */}
         {/* ================================================================= */}
-        <section className="rounded-3xl border border-[#E2E8F0] dark:border-[#1F2A3E] bg-white dark:bg-[#101522] p-6 sm:p-8 lg:p-10">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0] dark:divide-[#1F2A3E]">
+        <section className="relative overflow-hidden rounded-3xl tt-glass-card p-6 sm:p-8 lg:p-10">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-blue-500/10 dark:bg-blue-500/15 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-indigo-500/10 dark:bg-indigo-500/15 blur-3xl"
+          />
+          <div className="relative grid grid-cols-1 md:grid-cols-3 gap-8 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]/80 dark:divide-[#1F2A3E]">
             <div className="space-y-2.5 md:pr-6">
               <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                 <ShieldCheck className="w-4.5 h-4.5" />
@@ -636,7 +652,7 @@ export const HomePage: React.FC = () => {
             </p>
           </div>
 
-          <div className="divide-y divide-[#E2E8F0] dark:divide-[#1F2A3E] rounded-2xl border border-[#E2E8F0] dark:border-[#1F2A3E] bg-white dark:bg-[#101522] overflow-hidden">
+          <div className="divide-y divide-[#E2E8F0]/80 dark:divide-[#1F2A3E] rounded-2xl tt-glass-card overflow-hidden">
             {faqs.map((faq, idx) => {
               const isOpen = openFaqIndex === idx;
               return (

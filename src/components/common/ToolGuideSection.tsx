@@ -203,7 +203,7 @@ export const ToolGuideSection: React.FC<ToolGuideSectionProps> = ({
     if (theme.guideLayout === 'notebook') {
       return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-6 p-6 rounded-2xl bg-[#FFFDF8] dark:bg-[#17120B] border border-amber-200/80 dark:border-amber-500/20 space-y-5">
+          <div className="lg:col-span-6 p-6 rounded-2xl bg-[#FFFDF8]/78 dark:bg-[#17120B]/74 backdrop-blur-md border border-amber-200/80 dark:border-amber-500/25 shadow-[0_14px_34px_-22px_rgba(120,53,15,0.22)] space-y-5">
             <div className="space-y-1">
               <div className={`text-xs font-semibold ${theme.accentText}`}>
                 {theme.label} · Quick checklist
@@ -267,7 +267,7 @@ export const ToolGuideSection: React.FC<ToolGuideSectionProps> = ({
             {steps.map((step, idx) => (
               <div
                 key={step.step}
-                className="relative p-4 rounded-xl bg-white/90 dark:bg-[#0D1322] border border-slate-200/80 dark:border-[#1F2A3E] flex flex-col justify-between gap-3"
+                className="tt-glass-card relative p-4 rounded-xl flex flex-col justify-between gap-3"
               >
                 <div className="flex items-center justify-between text-[11px] font-mono">
                   <span className={`font-bold tabular-nums ${theme.accentText}`}>0{step.step}</span>
@@ -309,7 +309,7 @@ export const ToolGuideSection: React.FC<ToolGuideSectionProps> = ({
           {steps.map((step) => (
             <div
               key={step.step}
-              className="p-4 rounded-xl bg-white/90 dark:bg-[#0D1422] border border-slate-200/80 dark:border-[#1F2A3E] space-y-2"
+              className="tt-glass-card p-4 rounded-xl space-y-2"
             >
               <span className={`inline-block font-mono text-xs font-bold tabular-nums ${theme.accentText}`}>
                 Step 0{step.step}
@@ -337,7 +337,7 @@ export const ToolGuideSection: React.FC<ToolGuideSectionProps> = ({
 
       {/* 2. Collapsible Technical Specs & FAQ */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-        <div className="rounded-2xl bg-white/95 dark:bg-[#101522] border border-slate-200/80 dark:border-[#1F2A3E] overflow-hidden">
+        <div className="tt-glass-card rounded-2xl overflow-hidden">
           <button
             type="button"
             onClick={() => setSpecsOpen((v) => !v)}
@@ -412,7 +412,7 @@ export const ToolGuideSection: React.FC<ToolGuideSectionProps> = ({
         </div>
 
         {toolSeo && toolSeo.faq && toolSeo.faq.length > 0 ? (
-          <div className="rounded-2xl bg-white/95 dark:bg-[#101522] border border-slate-200/80 dark:border-[#1F2A3E] overflow-hidden">
+          <div className="tt-glass-card rounded-2xl overflow-hidden">
             <button
               type="button"
               onClick={() => setFaqOpen((v) => !v)}
@@ -451,7 +451,7 @@ export const ToolGuideSection: React.FC<ToolGuideSectionProps> = ({
             )}
           </div>
         ) : (
-          <div className="rounded-2xl bg-white/95 dark:bg-[#101522] border border-slate-200/80 dark:border-[#1F2A3E] p-4 flex items-center gap-3">
+          <div className="tt-glass-card rounded-2xl p-4 flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-900/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
               <ShieldCheck className="w-4 h-4" />
             </div>
@@ -489,7 +489,7 @@ export const ToolGuideSection: React.FC<ToolGuideSectionProps> = ({
                     e.preventDefault();
                     handleSelectRelatedTool(relTool.id);
                   }}
-                  className="group text-left p-4 rounded-2xl bg-white/95 dark:bg-[#101522] border border-slate-200/80 dark:border-[#1F2A3E] hover:border-slate-300 dark:hover:border-[#2E3A54] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between gap-3"
+                  className="tt-glass-card group text-left p-4 rounded-2xl hover:border-slate-300 dark:hover:border-[#2E3A54] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between gap-3"
                 >
                   <div className="flex items-start justify-between">
                     <div

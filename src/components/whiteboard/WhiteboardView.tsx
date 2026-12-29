@@ -275,12 +275,68 @@ export const WhiteboardView: React.FC = () => {
   );
 
   // -------------------------------------------------------------
-  // Smart Pen Color Contrast Based on Canvas Background
+  // Smart Pen Color Contrast Based on Canvas Background & Inserted Media
   // -------------------------------------------------------------
+  const isAutoContrastColorRef = useRef<boolean>(true);
+  useEffect(() => {
+    isAutoContrastColorRef.current = isAutoContrastColor;
+  }, [isAutoContrastColor]);
+
   const handleChangeStrokeColor = useCallback((color: string) => {
+    isAutoContrastColorRef.current = false;
     setIsAutoContrastColor(false);
     setCurrentStrokeColor(color);
   }, []);
+
+  const detectImageElementLight = useCallback((img: HTMLImageElement): boolean | null => {
+    try {
+      const sampleSize = 48;
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = sampleSize;
+      sampleCanvas.height = sampleSize;
+      const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+      if (!sampleCtx) return null;
+
+      sampleCtx.drawImage(img, 0, 0, sampleSize, sampleSize);
+      const { data } = sampleCtx.getImageData(0, 0, sampleSize, sampleSize);
+
+      let luminanceSum = 0;
+      let countedPixels = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 40) continue;
+        luminanceSum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        countedPixels++;
+      }
+
+      if (countedPixels === 0) return null;
+      return luminanceSum / countedPixels >= 140;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const applyAutoPenContrastForImage = useCallback(
+    (img: HTMLImageElement) => {
+      if (!isAutoContrastColorRef.current) return;
+      const isLight = detectImageElementLight(img);
+      if (isLight === null) return;
+      setCurrentStrokeColor(isLight ? '#0f172a' : '#ffffff');
+    },
+    [detectImageElementLight]
+  );
+
+  const applyAutoPenContrastForUrl = useCallback(
+    (url: string) => {
+      if (!isAutoContrastColorRef.current || !url) return;
+      const sampleImg = new Image();
+      sampleImg.crossOrigin = 'anonymous';
+      sampleImg.onload = () => {
+        applyAutoPenContrastForImage(sampleImg);
+      };
+      sampleImg.src = url;
+    },
+    [applyAutoPenContrastForImage]
+  );
 
   useEffect(() => {
     if (isAutoContrastColor) {
@@ -881,13 +937,17 @@ export const WhiteboardView: React.FC = () => {
 
         if (result.elements.length > 0) {
           setSelectedElementIds([result.elements[0].id]);
+          const firstPageUrl = result.elements[0].imageUrl;
+          if (firstPageUrl) {
+            applyAutoPenContrastForUrl(firstPageUrl);
+          }
         }
       } catch (err) {
         console.error('Failed to parse or render PDF:', err);
         setSaveStatus('error');
       }
     },
-    [board, recordHistory]
+    [board, recordHistory, applyAutoPenContrastForUrl]
   );
 
   const insertPastedText = useCallback(
@@ -1184,13 +1244,14 @@ export const WhiteboardView: React.FC = () => {
         handleAddElement(newEl);
         setSelectedElementIds([newEl.id]);
         setActiveTool('select');
+        applyAutoPenContrastForImage(img);
       };
       img.onerror = () => {
         console.error('Failed to decode inserted image data');
       };
       img.src = dataUrl;
     },
-    [board.viewport, board.elements.length, computeFittedImageSize, handleAddElement]
+    [board.viewport, board.elements.length, computeFittedImageSize, handleAddElement, applyAutoPenContrastForImage]
   );
 
   const handleImageFileDropped = useCallback(
@@ -1835,7 +1896,7 @@ export const WhiteboardView: React.FC = () => {
           onRedo={handleRedo}
           isPresentationMode={isPresentationMode}
           currentStrokeColor={currentStrokeColor}
-          onChangeStrokeColor={setCurrentStrokeColor}
+          onChangeStrokeColor={handleChangeStrokeColor}
           currentStrokeWidth={currentStrokeWidth}
           onChangeStrokeWidth={setCurrentStrokeWidth}
           currentPenStyle={currentPenStyle}

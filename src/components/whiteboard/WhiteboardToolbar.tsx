@@ -439,10 +439,21 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
     ? 'h-px w-6 bg-slate-300/70 dark:bg-white/10 my-0.5'
     : 'w-px h-6 bg-slate-300/70 dark:bg-white/10 mx-0.5';
 
-  const toolBtnClass = (active: boolean, activeStyle = 'bg-blue-600 text-white shadow-md shadow-blue-600/25') =>
-    `relative min-w-[38px] min-h-[38px] p-2 rounded-xl transition-all duration-150 cursor-pointer flex items-center justify-center active:scale-95 ${
+  const slideSpring = { type: 'spring' as const, stiffness: 420, damping: 32, mass: 0.72 };
+
+  const renderToolSlidePill = (toneClass = 'bg-blue-600 shadow-md shadow-blue-600/30') => (
+    <motion.span
+      layoutId="wb-active-tool-slide"
+      transition={slideSpring}
+      aria-hidden="true"
+      className={`absolute inset-0 rounded-xl ${toneClass}`}
+    />
+  );
+
+  const toolBtnClass = (active: boolean, activeText = 'text-white') =>
+    `relative min-w-[38px] min-h-[38px] p-2 rounded-xl transition-colors duration-150 cursor-pointer flex items-center justify-center active:scale-95 ${
       active
-        ? activeStyle
+        ? activeText
         : 'text-slate-600 dark:text-slate-300 hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] hover:text-[#0F172A] dark:hover:text-white'
     }`;
 
@@ -499,7 +510,8 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
               title="Select (V)"
               aria-label="Select"
             >
-              <MousePointer className="w-4 h-4" />
+              {activeTool === 'select' && renderToolSlidePill()}
+              <MousePointer className="w-4 h-4 relative z-10" />
             </button>
 
             <button
@@ -512,7 +524,8 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
               title="Hand / Pan (H)"
               aria-label="Pan"
             >
-              <Hand className="w-4 h-4" />
+              {activeTool === 'hand' && renderToolSlidePill()}
+              <Hand className="w-4 h-4 relative z-10" />
             </button>
 
             <div className={dividerClass} />
@@ -533,21 +546,24 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                     setMoreMenuOpen(false);
                     setEraserPopoverOpen(false);
                   }}
-                  className={`min-h-[38px] ${
+                  className={`relative min-h-[38px] ${
                     isVertical ? 'px-2 py-2.5 flex-col gap-1' : 'px-3 py-2 gap-2'
-                  } rounded-xl transition-all duration-150 cursor-pointer flex items-center justify-center font-semibold text-xs active:scale-95 ${
+                  } rounded-xl transition-colors duration-150 cursor-pointer flex items-center justify-center font-semibold text-xs active:scale-95 ${
                     isPenActive
-                      ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 ring-2 ring-blue-500/25'
-                      : 'bg-blue-50/90 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60 hover:bg-blue-100/90 dark:hover:bg-blue-900/50'
+                      ? 'text-white'
+                      : 'bg-blue-50/80 dark:bg-blue-950/45 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/50 hover:bg-blue-100/85 dark:hover:bg-blue-900/50'
                   }`}
                   title={isPenActive ? 'Click for quick pen colors & thickness' : 'Pen Tool (P) — One-click draw'}
                   aria-label="Pen"
                 >
-                  {activeTool === 'pencil' ? <Pencil className="w-4 h-4" /> : <PenTool className="w-4 h-4" />}
-                  {!isVertical && <span className="hidden sm:inline">Pen</span>}
+                  {isPenActive && renderToolSlidePill('bg-blue-600 shadow-md shadow-blue-600/35 ring-2 ring-blue-500/25')}
+                  <span className="relative z-10 flex items-center justify-center">
+                    {activeTool === 'pencil' ? <Pencil className="w-4 h-4" /> : <PenTool className="w-4 h-4" />}
+                  </span>
+                  {!isVertical && <span className="hidden sm:inline relative z-10">Pen</span>}
                   <span
-                    className={`w-2.5 h-2.5 rounded-full shrink-0 border ${
-                      isPenActive ? 'border-white/80' : 'border-slate-400/50'
+                    className={`relative z-10 w-2.5 h-2.5 rounded-full shrink-0 border ${
+                      isPenActive ? 'border-white/85' : 'border-slate-400/50'
                     }`}
                     style={{ backgroundColor: currentStrokeColor }}
                   />
@@ -565,24 +581,34 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                         Pen Style
                       </span>
                       <div className="grid grid-cols-2 gap-1.5">
-                        {PEN_STYLES.map((ps) => (
-                          <button
-                            key={ps.id}
-                            type="button"
-                            onClick={() => {
-                              onChangePenStyle(ps.id);
-                              onSelectTool(ps.id === 'pencil' ? 'pencil' : 'pen');
-                            }}
-                            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
-                              currentPenStyle === ps.id
-                                ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                                : 'border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-100 dark:hover:bg-[#171E2E] text-slate-700 dark:text-slate-200'
-                            }`}
-                          >
-                            {ps.icon}
-                            <span>{ps.label}</span>
-                          </button>
-                        ))}
+                        {PEN_STYLES.map((ps) => {
+                          const selected = currentPenStyle === ps.id;
+                          return (
+                            <button
+                              key={ps.id}
+                              type="button"
+                              onClick={() => {
+                                onChangePenStyle(ps.id);
+                                onSelectTool(ps.id === 'pencil' ? 'pencil' : 'pen');
+                              }}
+                              className={`relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors cursor-pointer ${
+                                selected
+                                  ? 'text-white border-transparent'
+                                  : 'border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-100 dark:hover:bg-[#171E2E] text-slate-700 dark:text-slate-200'
+                              }`}
+                            >
+                              {selected && (
+                                <motion.span
+                                  layoutId="wb-pen-style-slide"
+                                  transition={slideSpring}
+                                  className="absolute inset-0 rounded-xl bg-blue-600 shadow-sm"
+                                />
+                              )}
+                              <span className="relative z-10 flex items-center">{ps.icon}</span>
+                              <span className="relative z-10">{ps.label}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -723,14 +749,12 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                 onSelectTool('highlighter');
                 closeAllPopovers();
               }}
-              className={toolBtnClass(
-                activeTool === 'highlighter',
-                'bg-amber-400 text-slate-950 shadow-md shadow-amber-400/25'
-              )}
+              className={toolBtnClass(activeTool === 'highlighter', 'text-slate-950')}
               title="Highlighter"
               aria-label="Highlighter"
             >
-              <Highlighter className="w-4 h-4" />
+              {activeTool === 'highlighter' && renderToolSlidePill('bg-amber-400 shadow-md shadow-amber-400/30')}
+              <Highlighter className="w-4 h-4 relative z-10" />
             </button>
 
             {/* Eraser with quick size/mode popover */}
@@ -748,14 +772,12 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                   setMoreMenuOpen(false);
                   setPenPopoverOpen(false);
                 }}
-                className={toolBtnClass(
-                  activeTool === 'eraser',
-                  'bg-rose-600 text-white shadow-md shadow-rose-600/25'
-                )}
+                className={toolBtnClass(activeTool === 'eraser')}
                 title={activeTool === 'eraser' ? 'Click for eraser mode & size' : 'Eraser (E) — Protects images & PDFs'}
                 aria-label="Eraser"
               >
-                <Eraser className="w-4 h-4" />
+                {activeTool === 'eraser' && renderToolSlidePill('bg-rose-600 shadow-md shadow-rose-600/30')}
+                <Eraser className="w-4 h-4 relative z-10" />
               </button>
 
               {eraserPopoverOpen && (
@@ -833,7 +855,10 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                 title="Shapes (R)"
                 aria-label="Shapes"
               >
-                {isShapeTool ? getActiveToolIcon(activeTool) : <Square className="w-4 h-4" />}
+                {isShapeTool && renderToolSlidePill()}
+                <span className="relative z-10 flex items-center justify-center">
+                  {isShapeTool ? getActiveToolIcon(activeTool) : <Square className="w-4 h-4" />}
+                </span>
               </button>
 
               {shapesMenuOpen && (
@@ -873,7 +898,8 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
               title="Text (T)"
               aria-label="Text"
             >
-              <Type className="w-4 h-4" />
+              {activeTool === 'text' && renderToolSlidePill()}
+              <Type className="w-4 h-4 relative z-10" />
             </button>
 
             <button
@@ -886,7 +912,8 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
               title="Sticky Note (S)"
               aria-label="Sticky Note"
             >
-              <StickyNote className="w-4 h-4" />
+              {activeTool === 'sticky' && renderToolSlidePill()}
+              <StickyNote className="w-4 h-4 relative z-10" />
             </button>
 
             <button
@@ -899,7 +926,8 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
               title="Insert Image or PDF (I)"
               aria-label="Insert Image or PDF"
             >
-              <ImageIcon className="w-4 h-4" />
+              {activeTool === 'image' && renderToolSlidePill()}
+              <ImageIcon className="w-4 h-4 relative z-10" />
             </button>
 
             {/* More Tools Menu (Secondary Tools + Dock Position) */}
@@ -916,7 +944,10 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                 title="More Tools & Toolbar Position"
                 aria-label="More Tools"
               >
-                {isSecondaryTool ? getActiveToolIcon(activeTool) : <MoreHorizontal className="w-4 h-4" />}
+                {(moreMenuOpen || isSecondaryTool) && renderToolSlidePill()}
+                <span className="relative z-10 flex items-center justify-center">
+                  {isSecondaryTool ? getActiveToolIcon(activeTool) : <MoreHorizontal className="w-4 h-4" />}
+                </span>
               </button>
 
               {moreMenuOpen && (
