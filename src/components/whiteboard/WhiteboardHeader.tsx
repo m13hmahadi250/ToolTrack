@@ -411,8 +411,12 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
           {onToggleFocusMode && (
             <button
               onClick={onToggleFocusMode}
-              className="hidden sm:inline-flex p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
-              title={isFocusMode ? 'Exit Focus Mode' : 'Enter Focus Mode'}
+              className={`inline-flex p-1.5 rounded-xl transition cursor-pointer ${
+                isFocusMode
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-indigo-600 dark:hover:text-indigo-400'
+              }`}
+              title={isFocusMode ? 'Exit Focus Mode (Shift+F)' : 'Enter Focus Mode (Shift+F)'}
               aria-label={isFocusMode ? 'Exit Focus Mode' : 'Enter Focus Mode'}
             >
               {isFocusMode ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}

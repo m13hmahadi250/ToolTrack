@@ -33,6 +33,25 @@ const QUICK_SEARCH_HINTS = [
   'Combine documents',
 ];
 
+const ROTATING_HOME_PLACEHOLDERS = [
+  'Merge PDF pages',
+  'Compress photo to 200 KB',
+  'Write Python code',
+  'Draw on Whiteboard',
+  'Extract text with OCR',
+  'Format JSON',
+];
+
+function useShortcutLabel(): string {
+  const [label, setLabel] = useState('Ctrl+K');
+  useEffect(() => {
+    if (typeof navigator === 'undefined') return;
+    const platform = navigator.platform || navigator.userAgent || '';
+    setLabel(/Mac|iPhone|iPad|iPod/i.test(platform) ? '⌘K' : 'Ctrl+K');
+  }, []);
+  return label;
+}
+
 function readRecentSearches(): string[] {
   if (typeof window === 'undefined') return [];
   try {
@@ -554,10 +573,24 @@ export const GlobalToolSearch: React.FC<GlobalToolSearchProps> = ({
     [favoriteToolIds]
   );
 
+  const shortcutLabel = useShortcutLabel();
+  const [placeholderIdx, setPlaceholderIdx] = useState(0);
+
+  useEffect(() => {
+    if (variant !== 'home' || placeholder || isOpen || query) return;
+    if (typeof window === 'undefined') return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (media.matches) return;
+    const timer = window.setInterval(() => {
+      setPlaceholderIdx((prev) => (prev + 1) % ROTATING_HOME_PLACEHOLDERS.length);
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [variant, placeholder, isOpen, query]);
+
   const defaultPlaceholder =
     placeholder ||
     (variant === 'home'
-      ? 'Try “Reduce photo size”, “Write Python”, “200 KB photo”...'
+      ? `Search tools — e.g. ${ROTATING_HOME_PLACEHOLDERS[placeholderIdx]}`
       : 'Search tools...');
 
   useEffect(() => {
@@ -731,8 +764,8 @@ export const GlobalToolSearch: React.FC<GlobalToolSearchProps> = ({
           </button>
         ) : (
           isHome && (
-            <kbd className="hidden sm:inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-mono font-medium bg-[#F1F5F9] dark:bg-[#171E2E] text-[#475569] dark:text-[#AAB6CC] border border-[#E2E8F0] dark:border-[#1F2A3E] shrink-0 select-none">
-              ⌘K
+            <kbd className="hidden sm:inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-mono font-medium bg-[#F1F5F9] dark:bg-[#171E2E] text-[#475569] dark:text-[#AAB6CC] border border-[#E2E8F0] dark:border-[#1F2A3E] shrink-0 whitespace-nowrap select-none">
+              {shortcutLabel}
             </kbd>
           )
         )}

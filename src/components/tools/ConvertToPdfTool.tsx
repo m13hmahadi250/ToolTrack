@@ -11,14 +11,14 @@ import {
   Eye,
   AlertTriangle,
   Sparkles,
-  Layers,
-  Play
+  Layers
 } from 'lucide-react';
 import { FileUploader } from '../common/FileUploader';
 import { imagesToPdf } from '../../lib/imageUtils';
 import { excelToPdf, textToPdf } from '../../lib/docUtils';
-import { convertWordToPdf, runDocumentEngineTest, type WordToPdfResult } from '../../lib/wordToPdf';
+import { convertWordToPdf, type WordToPdfResult } from '../../lib/wordToPdf';
 import { useToolTrack } from '../../context/ToolTrackContext';
+import { TOOLS_LIST } from '../../data/toolsList';
 
 export const ConvertToPdfTool: React.FC = () => {
   const { activeToolId, addJob, updateJob, addRecentActivity } = useToolTrack();
@@ -47,10 +47,6 @@ export const ConvertToPdfTool: React.FC = () => {
   const [outputSize, setOutputSize] = useState<number | null>(null);
   const [wordResult, setWordResult] = useState<WordToPdfResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // Engine regression testing
-  const [testingEngine, setTestingEngine] = useState(false);
-  const [testReport, setTestReport] = useState<any | null>(null);
 
   const processingVersionRef = React.useRef(0);
   const hasConvertedOnceRef = React.useRef(false);
@@ -203,14 +199,40 @@ export const ConvertToPdfTool: React.FC = () => {
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
   };
 
+  const tabMeta: Record<'images' | 'word' | 'excel' | 'text', { title: string; desc: string }> = {
+    images: {
+      title: 'Images to PDF',
+      desc: 'Combine JPG, PNG, and WebP photos into a clean, print-ready PDF document.',
+    },
+    word: {
+      title: 'Word to PDF',
+      desc: 'Convert Word (.docx) files while preserving columns, tables, images, and layout.',
+    },
+    excel: {
+      title: 'Excel to PDF',
+      desc: 'Turn spreadsheets (.xlsx, .csv) into cleanly formatted PDF tables.',
+    },
+    text: {
+      title: 'Text to PDF',
+      desc: 'Typeset plain text, articles, or notes directly into a downloadable PDF.',
+    },
+  };
+  const currentToolInfo = TOOLS_LIST.find((t) => t.id === activeToolId);
+  const headingTitle = currentToolInfo && ['images-to-pdf', 'word-to-pdf', 'excel-to-pdf', 'text-to-pdf'].includes(currentToolInfo.id)
+    ? tabMeta[activeTab].title
+    : tabMeta[activeTab].title;
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-300">
       <div className="space-y-1.5 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-          Convert to PDF
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Convert to PDF Studio
+        </p>
+        <h1 className="tt-display-tool font-bold text-slate-900 dark:text-white tracking-tight">
+          {headingTitle}
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Transform images, Word documents, Excel spreadsheets, or plain text into clean PDF documents.
+          {tabMeta[activeTab].desc}
         </p>
       </div>
 
@@ -246,77 +268,20 @@ export const ConvertToPdfTool: React.FC = () => {
 
       {/* Word Document Engine Info Banner */}
       {activeTab === 'word' && (
-        <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 shadow-xs space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-xs sm:text-sm font-bold text-indigo-950 dark:text-indigo-200">
-                  True High-Fidelity Office Document Rendering Engine
-                </h3>
-                <p className="text-[11px] text-indigo-700/80 dark:text-indigo-300/80">
-                  Native LibreOffice Writer pipeline. Preserves multi-column sections, profile images, tables, headers, footers, and typography.
-                </p>
-              </div>
+        <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4" />
             </div>
-
-            <button
-              onClick={async () => {
-                setTestingEngine(true);
-                setTestReport(null);
-                try {
-                  const report = await runDocumentEngineTest();
-                  setTestReport(report);
-                } catch (e: unknown) {
-                  setTestReport({ status: 'fail', error: String(e) });
-                } finally {
-                  setTestingEngine(false);
-                }
-              }}
-              disabled={testingEngine}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-indigo-900 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-200 text-xs font-semibold hover:bg-indigo-50 transition cursor-pointer self-start sm:self-auto shrink-0"
-            >
-              {testingEngine ? (
-                <>
-                  <div className="w-3 h-3 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                  <span>Testing Engine...</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
-                  <span>Run Engine Regression Test</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Test report popup banner */}
-          {testReport && (
-            <div className={`p-3 rounded-xl border text-xs animate-in fade-in duration-150 ${
-              testReport.status === 'pass'
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
-                : 'bg-red-50 dark:bg-red-950/40 border-red-300 dark:border-red-800 text-red-800 dark:text-red-200'
-            }`}>
-              <div className="flex items-center justify-between">
-                <span className="font-bold">
-                  {testReport.status === 'pass' ? '✓ Regression Test Passed' : '✕ Regression Test Failed'}
-                </span>
-                <button
-                  onClick={() => setTestReport(null)}
-                  className="text-slate-400 hover:text-slate-700 dark:hover:text-white"
-                >
-                  ✕
-                </button>
-              </div>
-              <p className="mt-1 text-[11px]">
-                {testReport.status === 'pass'
-                  ? `Verified native export: ${testReport.engine}, test case: ${testReport.testCase}, output: ${testReport.generatedBytes} bytes, ${testReport.validation?.pageCount} page(s).`
-                  : `Error: ${testReport.error}`}
+            <div>
+              <h3 className="text-sm font-semibold text-indigo-950 dark:text-indigo-200">
+                High-Fidelity Office Document Rendering
+              </h3>
+              <p className="text-xs text-indigo-700/85 dark:text-indigo-300/85 mt-0.5">
+                Preserves multi-column sections, embedded images, tables, headers, footers, and typography.
               </p>
             </div>
-          )}
+          </div>
         </div>
       )}
 

@@ -477,16 +477,46 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
+  const calcTabMeta: Record<CalculatorTab, { title: string; desc: string }> = {
+    calc: {
+      title: 'Standard Calculator',
+      desc: 'Fast arithmetic with live equation preview and calculation history.',
+    },
+    unit: {
+      title: 'Unit Converter',
+      desc: 'Convert length, weight, temperature, area, volume, speed, time, and digital storage.',
+    },
+    percent: {
+      title: 'Percentage Calculator',
+      desc: 'Calculate percentages, discounts, increases, decreases, and ratios instantly.',
+    },
+    date: {
+      title: 'Date Calculator',
+      desc: 'Find exact days between dates or add and subtract days, weeks, and months.',
+    },
+    stopwatch: {
+      title: 'Stopwatch',
+      desc: 'Track elapsed time with lap recording and millisecond accuracy.',
+    },
+    timer: {
+      title: 'Countdown Timer',
+      desc: 'Set quick presets or custom countdown durations with audio alerts.',
+    },
+  };
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Calculators & Conversion
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            Calculators &amp; Conversion
+          </p>
+          <h1 className="tt-display-tool font-bold text-slate-900 dark:text-white tracking-tight">
+            {calcTabMeta[activeTab].title}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Standard calculator, 8-category unit conversions, percentages, days between dates & countdown timers.
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            {calcTabMeta[activeTab].desc}
           </p>
         </div>
       </div>

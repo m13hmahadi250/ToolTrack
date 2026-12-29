@@ -25,6 +25,7 @@ import { FileUploader } from '../common/FileUploader';
 import { loadPdfDocument, renderPageToImageDataUrl } from '../../lib/pdfRenderer';
 import { organizeAndModifyPdf, PagePlanItem } from '../../lib/pdfUtils';
 import { useToolTrack } from '../../context/ToolTrackContext';
+import { TOOLS_LIST } from '../../data/toolsList';
 
 interface PageItem {
   id: string;
@@ -34,7 +35,16 @@ interface PageItem {
 }
 
 export const OrganizePdfTool: React.FC = () => {
-  const { addJob, updateJob, addRecentActivity } = useToolTrack();
+  const { activeToolId, addJob, updateJob, addRecentActivity } = useToolTrack();
+  const activeToolMeta = TOOLS_LIST.find((t) => t.id === activeToolId);
+  const headingTitle =
+    activeToolMeta && activeToolMeta.category === 'organize'
+      ? activeToolMeta.name
+      : 'Organize & Reorder PDF';
+  const headingDesc =
+    activeToolMeta && activeToolMeta.category === 'organize'
+      ? activeToolMeta.description
+      : 'Reorder, duplicate, delete, rotate, reverse page sequences, insert blank sheets, or extract selected pages with live previews.';
 
   const [file, setFile] = useState<File | null>(null);
   const [pages, setPages] = useState<PageItem[]>([]);
@@ -390,11 +400,16 @@ export const OrganizePdfTool: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
         <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Organize & Reorder PDF
+          {headingTitle !== 'Organize & Reorder PDF' && (
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Organize &amp; Reorder PDF
+            </p>
+          )}
+          <h1 className="tt-display-tool font-bold text-slate-900 dark:text-white tracking-tight">
+            {headingTitle}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
-            Reorder, duplicate, delete, rotate, reverse page sequences, insert blank sheets, or extract selected pages with live previews.
+            {headingDesc}
           </p>
         </div>
 

@@ -228,7 +228,7 @@ export const HomePage: React.FC = () => {
                   ToolTrack · Local-first productivity workspace
                 </p>
 
-                <h1 className="tt-display-hero font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                <h1 className="tt-display-hero font-bold text-[#0F172A] dark:text-[#F8FAFC] text-balance">
                   Create. Convert. Code.
                   <span className="block text-transparent bg-clip-text bg-gradient-to-r from-[#2563EB] to-[#4F46E5] dark:from-[#60A5FA] dark:to-[#A5B4FC]">
                     All in one place.
@@ -242,11 +242,8 @@ export const HomePage: React.FC = () => {
 
               {/* Intelligent Search Bar */}
               <div className="space-y-2.5 max-w-xl">
-                <GlobalToolSearch
-                  variant="home"
-                  placeholder="Try “Reduce photo size”, “Write Python”, “200 KB photo”..."
-                />
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569] dark:text-[#AAB6CC] pl-0.5">
+                <GlobalToolSearch variant="home" />
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#475569] dark:text-[#AAB6CC] pl-0.5">
                   <span>Quick jump:</span>
                   {[
                     { id: 'merge-pdf', label: 'Merge PDF' },
@@ -271,7 +268,7 @@ export const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={scrollToDirectory}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm shadow-[0_10px_24px_-10px_rgba(37,99,235,0.65)] transition cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-[14px] sm:text-[15px] shadow-[0_10px_24px_-10px_rgba(37,99,235,0.65)] transition cursor-pointer whitespace-nowrap"
                 >
                   <span>Explore all tools</span>
                   <ArrowRight className="w-4 h-4" />
@@ -279,7 +276,7 @@ export const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveToolId('compiler')}
-                  className="tt-glass-control inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-[#0F172A] dark:text-[#F8FAFC] font-semibold text-sm cursor-pointer"
+                  className="tt-glass-control inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-[#0F172A] dark:text-[#F8FAFC] font-semibold text-[14px] sm:text-[15px] cursor-pointer whitespace-nowrap"
                 >
                   <Code2 className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
                   <span>Open Compiler</span>
@@ -287,7 +284,7 @@ export const HomePage: React.FC = () => {
               </div>
 
               {/* Honest Trust Line (no fake stats or pill soup) */}
-              <div className="pt-2 text-xs text-[#475569] dark:text-[#AAB6CC] flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+              <div className="pt-2 text-[13px] text-[#475569] dark:text-[#AAB6CC] flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
                 <span>Runs locally in your browser</span>
                 <span aria-hidden="true">·</span>
                 <span>No sign-up required</span>
@@ -343,7 +340,7 @@ export const HomePage: React.FC = () => {
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-3">
             {quickAccessTools.map((tool) => {
               const Icon = getIconComponent(tool.iconName);
               const accent = getToolAccent(tool.category, tool.id);
@@ -352,12 +349,12 @@ export const HomePage: React.FC = () => {
                   key={tool.id}
                   type="button"
                   onClick={() => setActiveToolId(tool.id)}
-                  className={`tt-glass-card group p-3 rounded-xl ${accent.hoverBorder} text-left flex items-center gap-2.5 transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer`}
+                  className={`tt-glass-card group p-3.5 rounded-xl ${accent.hoverBorder} text-left flex items-center gap-3 min-h-[60px] transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer`}
                 >
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${accent.iconBg} ${accent.iconText}`}>
+                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${accent.iconBg} ${accent.iconText}`}>
                     <Icon className="w-4 h-4" />
                   </div>
-                  <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition">
+                  <span className="text-[13px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] leading-snug line-clamp-2 group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition">
                     {tool.name}
                   </span>
                 </button>
@@ -470,7 +467,7 @@ export const HomePage: React.FC = () => {
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleCategorySelect(cat.id)}
-                  className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
                     active
                       ? 'text-white dark:text-[#080B14] font-semibold'
                       : 'text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
@@ -544,11 +541,11 @@ export const HomePage: React.FC = () => {
                         setActiveToolId(tool.id);
                       }
                     }}
-                    className={`group p-4 rounded-2xl bg-white dark:bg-[#101522] border border-[#E2E8F0] dark:border-[#1F2A3E] ${accent.hoverBorder} hover:shadow-sm transition-all duration-150 hover:-translate-y-0.5 text-left flex flex-col justify-between min-h-[144px] cursor-pointer`}
+                    className={`group p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#101522] border border-[#E2E8F0] dark:border-[#1F2A3E] ${accent.hoverBorder} hover:shadow-sm transition-all duration-150 hover:-translate-y-0.5 text-left flex flex-col justify-between min-h-[160px] cursor-pointer`}
                   >
-                    <div className="space-y-2.5">
+                    <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${accent.iconBg} ${accent.iconText}`}>
+                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${accent.iconBg} ${accent.iconText}`}>
                           <Icon className="w-4 h-4" />
                         </div>
                         <button
@@ -557,7 +554,7 @@ export const HomePage: React.FC = () => {
                             e.stopPropagation();
                             toggleFavoriteTool(tool.id);
                           }}
-                          className="p-1 rounded-md text-[#475569]/45 dark:text-[#AAB6CC]/45 hover:text-amber-500 transition cursor-pointer"
+                          className="p-1.5 rounded-md text-[#475569]/45 dark:text-[#AAB6CC]/45 hover:text-amber-500 transition cursor-pointer"
                           title={isFav ? 'Remove from favorites' : 'Pin to favorites'}
                           aria-label={isFav ? `Remove ${tool.name} from favorites` : `Add ${tool.name} to favorites`}
                         >
@@ -570,13 +567,13 @@ export const HomePage: React.FC = () => {
                       </div>
 
                       <div>
-                        <div className="text-[11px] font-medium text-[#475569] dark:text-[#AAB6CC] mb-0.5">
+                        <div className="text-xs font-medium text-[#475569] dark:text-[#AAB6CC] mb-1">
                           {getCategoryLabel(tool.category)}
                         </div>
-                        <h3 className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition leading-snug">
+                        <h3 className="font-semibold text-[15px] text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition leading-snug">
                           {tool.name}
                         </h3>
-                        <p className="text-xs text-[#475569] dark:text-[#AAB6CC] line-clamp-2 mt-1 leading-relaxed">
+                        <p className="text-[13px] text-[#475569] dark:text-[#AAB6CC] line-clamp-2 mt-1.5 leading-relaxed">
                           {tool.description}
                         </p>
                       </div>

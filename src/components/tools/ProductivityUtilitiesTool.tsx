@@ -192,16 +192,34 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
   const contrastWithWhite = (1 + 0.05) / (luminance + 0.05);
   const contrastWithBlack = (luminance + 0.05) / (0 + 0.05);
 
+  const utilityTabMeta: Record<ProductivityTab, { title: string; desc: string }> = {
+    'file-info': {
+      title: 'File Info Inspector',
+      desc: 'Inspect file metadata, MIME types, image dimensions, and compute SHA-256 checksums locally.',
+    },
+    'aspect-ratio': {
+      title: 'Aspect Ratio Calculator',
+      desc: 'Calculate responsive dimensions, scaling ratios, and common display presets.',
+    },
+    'color-converter': {
+      title: 'Color Converter',
+      desc: 'Convert between HEX, RGB, HSL, and CMYK with live WCAG contrast checks.',
+    },
+  };
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Productivity Utilities
+          </p>
+          <h1 className="tt-display-tool font-bold text-slate-900 dark:text-white tracking-tight">
+            {utilityTabMeta[activeTab].title}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Inspect file sizes and SHA checksums, calculate responsive aspect ratios, and convert color models.
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            {utilityTabMeta[activeTab].desc}
           </p>
         </div>
       </div>

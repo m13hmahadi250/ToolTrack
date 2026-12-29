@@ -1,5 +1,5 @@
 import React from 'react';
-import { ZoomIn, ZoomOut, Maximize2, ChevronLeft, ChevronRight, Layers, Maximize } from 'lucide-react';
+import { ZoomIn, ZoomOut, Maximize2, ChevronLeft, ChevronRight, Layers } from 'lucide-react';
 import { FrameItem } from '../../types/whiteboard';
 
 interface WhiteboardBottomBarProps {
@@ -105,23 +105,6 @@ export const WhiteboardBottomBar: React.FC<WhiteboardBottomBarProps> = ({
         >
           <Maximize2 className="w-4 h-4" />
         </button>
-
-        {onToggleFocusMode && (
-          <>
-            <div className="w-px h-4 bg-slate-300/70 dark:bg-white/15 mx-1" />
-            <button
-              onClick={onToggleFocusMode}
-              className={`p-1.5 rounded-xl transition cursor-pointer active:scale-95 ${
-                isFocusMode
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400'
-              }`}
-              title="Focus Mode — Distraction-free drawing (Shift + F / F11)"
-            >
-              <Maximize className="w-4 h-4" />
-            </button>
-          </>
-        )}
       </div>
     </aside>
   );

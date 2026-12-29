@@ -65,6 +65,12 @@ const QUICK_THICKNESSES = [
   { label: 'Marker', value: 14 },
 ];
 
+const FAVORITE_PEN_PRESETS: Array<{ label: string; color: string; width: number; style: PenStyle }> = [
+  { label: 'Black Fine', color: '#0f172a', width: 2, style: 'ballpoint' },
+  { label: 'Blue Note', color: '#2563eb', width: 3, style: 'fountain' },
+  { label: 'Red Mark', color: '#ef4444', width: 4, style: 'marker' },
+];
+
 const PEN_STYLES: Array<{ id: PenStyle; label: string; icon: React.ReactNode }> = [
   { id: 'fountain', label: 'Fountain', icon: <Feather className="w-3.5 h-3.5" /> },
   { id: 'ballpoint', label: 'Ballpoint', icon: <PenTool className="w-3.5 h-3.5" /> },
@@ -567,17 +573,65 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                     }`}
                     style={{ backgroundColor: currentStrokeColor }}
                   />
+                  {!isVertical && (
+                    <span className={`hidden md:inline relative z-10 text-[11px] font-mono tabular-nums ${isPenActive ? 'text-white/90' : 'text-slate-500 dark:text-slate-400'}`}>
+                      {currentStrokeWidth}px
+                    </span>
+                  )}
                 </button>
               </div>
 
               {penPopoverOpen && (
                 <div
-                  className={`absolute ${popoverPositionClass} w-64 p-3 rounded-2xl tt-glass-surface z-50 space-y-3 animate-popover text-[#0F172A] dark:text-[#F8FAFC]`}
+                  className={`absolute ${popoverPositionClass} w-72 p-3.5 rounded-2xl tt-glass-surface z-50 space-y-3 animate-popover text-[#0F172A] dark:text-[#F8FAFC]`}
                 >
+                  {/* One-Click Favorite Pen Presets */}
+                  {onChangeStrokeColor && onChangeStrokeWidth && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Quick Presets
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {FAVORITE_PEN_PRESETS.map((preset) => {
+                          const matched =
+                            currentStrokeColor.toLowerCase() === preset.color &&
+                            currentStrokeWidth === preset.width;
+                          return (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              onClick={() => {
+                                onSelectTool('pen');
+                                onChangeStrokeColor(preset.color);
+                                onChangeStrokeWidth(preset.width);
+                                onChangePenStyle?.(preset.style);
+                              }}
+                              className={`flex flex-col items-center gap-1 py-2 px-1.5 rounded-xl border text-[11px] font-medium transition cursor-pointer ${
+                                matched
+                                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                                  : 'border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-100 dark:hover:bg-[#171E2E] text-slate-700 dark:text-slate-200'
+                              }`}
+                            >
+                              <span
+                                className="rounded-full border border-white/60 dark:border-slate-600"
+                                style={{
+                                  backgroundColor: preset.color,
+                                  width: '18px',
+                                  height: `${Math.max(4, preset.width + 2)}px`,
+                                }}
+                              />
+                              <span className="leading-none whitespace-nowrap">{preset.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Pen Style */}
                   {onChangePenStyle && (
                     <div className="space-y-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Pen Style
                       </span>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -617,11 +671,11 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                   {onChangeStrokeColor && (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           Quick Colors
                         </span>
                         <label
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400 cursor-pointer hover:underline"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 cursor-pointer hover:underline"
                           title="Add custom favorite color"
                         >
                           <Plus className="w-3 h-3" />
@@ -673,7 +727,7 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                   {onChangeStrokeWidth && (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           Thickness
                         </span>
                         <span className="text-[11px] font-mono font-bold text-blue-600 dark:text-blue-400 tabular-nums">
@@ -714,7 +768,7 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                         <button
                           type="button"
                           onClick={onToggleBeautify}
-                          className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-semibold border transition cursor-pointer ${
+                          className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
                             isBeautifyEnabled
                               ? 'bg-indigo-600 text-white border-indigo-600'
                               : 'border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#171E2E]'
@@ -727,7 +781,7 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                         <button
                           type="button"
                           onClick={onToggleSmartShape}
-                          className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-semibold border transition cursor-pointer ${
+                          className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
                             isSmartShapeEnabled
                               ? 'bg-indigo-600 text-white border-indigo-600'
                               : 'border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#171E2E]'
@@ -812,7 +866,7 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                   )}
                   {onChangeEraserSize && (
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                      <div className="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                         <span>Size</span>
                         <span className="font-mono text-rose-500 tabular-nums">{eraserSize}px</span>
                       </div>
@@ -827,7 +881,7 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                       />
                     </div>
                   )}
-                  <p className="text-[10px] text-emerald-700 dark:text-emerald-400 leading-snug">
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-400 leading-snug">
                     Erases ink only — images &amp; PDFs stay protected.
                   </p>
                 </div>

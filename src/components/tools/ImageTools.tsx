@@ -485,14 +485,36 @@ export const ImageTools: React.FC = () => {
   const totalSavedBytes = Math.max(0, totalInputBytes - totalOutputBytes);
   const totalSavedPercent = totalInputBytes > 0 ? Math.round((totalSavedBytes / totalInputBytes) * 100) : 0;
 
+  const imageTabMeta: Record<'compress' | 'resize' | 'convert' | 'exif', { title: string; desc: string }> = {
+    compress: {
+      title: 'Image Compressor',
+      desc: 'Shrink JPG, PNG, and WebP photos in your browser while preserving visual clarity.',
+    },
+    resize: {
+      title: 'Image Resizer',
+      desc: 'Scale images to exact pixel dimensions or aspect ratios with instant previews.',
+    },
+    convert: {
+      title: 'Image Converter',
+      desc: 'Convert photos seamlessly between PNG, JPG, and WebP formats locally.',
+    },
+    exif: {
+      title: 'EXIF Metadata Remover',
+      desc: 'Strip hidden camera, GPS, and device metadata from your images for privacy.',
+    },
+  };
+
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-in fade-in duration-300">
       <div className="space-y-1.5 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
           Image Processing Studio
+        </p>
+        <h1 className="tt-display-tool font-bold text-slate-900 dark:text-white tracking-tight">
+          {imageTabMeta[activeTab].title}
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Fast, format-aware in-browser compression, resizing, conversion, and EXIF metadata stripping.
+          {imageTabMeta[activeTab].desc}
         </p>
       </div>
 

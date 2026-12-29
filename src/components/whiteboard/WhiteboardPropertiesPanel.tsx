@@ -1101,68 +1101,83 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
             </button>
           )}
 
-          {/* Smoothing Level Selector */}
-          {onChangeSmoothingMode && (
-            <div className="space-y-1">
-              <label className="text-[10px] font-semibold text-slate-500 block">Smoothing Level</label>
-              <div className="grid grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[10px]">
-                {(['off', 'low', 'medium', 'high'] as SmoothingMode[]).map((mode) => {
-                  const currentMode = singleElement ? singleElement.smoothingMode || 'smooth' : smoothingMode;
-                  const isActive =
-                    currentMode === mode ||
-                    (mode === 'low' && currentMode === 'natural') ||
-                    (mode === 'medium' && currentMode === 'smooth') ||
-                    (mode === 'high' && currentMode === 'beautify');
-                  return (
-                    <button
-                      key={mode}
-                      onClick={() => {
-                        if (hasSelection) {
-                          onUpdateSelected({ smoothingMode: mode });
-                        }
-                        onChangeSmoothingMode(mode);
-                      }}
-                      className={`py-1 px-1 rounded-lg font-medium transition cursor-pointer text-center capitalize ${
-                        isActive
-                          ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 font-bold shadow-2xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      {mode}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          {/* Expandable Advanced Ink Options (Smoothing & Cursor Style) */}
+          {(onChangeSmoothingMode || (onChangePenCursorChoice && !hasSelection)) && (
+            <details className="group pt-1 border-t border-slate-200/70 dark:border-slate-800/80">
+              <summary className="flex items-center justify-between py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer list-none select-none hover:text-slate-900 dark:hover:text-white">
+                <span>Advanced pen settings</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="space-y-2.5 pt-1.5 pb-0.5">
+                {/* Smoothing Level Selector */}
+                {onChangeSmoothingMode && (
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400 block">
+                      Smoothing Level
+                    </label>
+                    <div className="grid grid-cols-4 gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[11px]">
+                      {(['off', 'low', 'medium', 'high'] as SmoothingMode[]).map((mode) => {
+                        const currentMode = singleElement ? singleElement.smoothingMode || 'smooth' : smoothingMode;
+                        const isActive =
+                          currentMode === mode ||
+                          (mode === 'low' && currentMode === 'natural') ||
+                          (mode === 'medium' && currentMode === 'smooth') ||
+                          (mode === 'high' && currentMode === 'beautify');
+                        return (
+                          <button
+                            key={mode}
+                            onClick={() => {
+                              if (hasSelection) {
+                                onUpdateSelected({ smoothingMode: mode });
+                              }
+                              onChangeSmoothingMode(mode);
+                            }}
+                            className={`py-1 px-1 rounded-lg font-medium transition cursor-pointer text-center capitalize ${
+                              isActive
+                                ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 font-semibold shadow-2xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                            }`}
+                          >
+                            {mode}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
-          {/* Pen Cursor Style Selector */}
-          {onChangePenCursorChoice && !hasSelection && (
-            <div className="space-y-1">
-              <label className="text-[10px] font-semibold text-slate-500 block">Pen Cursor Style</label>
-              <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[10px]">
-                {[
-                  { id: 'auto', label: 'Auto' },
-                  { id: 'fountain', label: 'Fountain' },
-                  { id: 'ballpoint', label: 'Ballpoint' },
-                  { id: 'stylus', label: 'Stylus' },
-                  { id: 'pencil', label: 'Pencil' },
-                  { id: 'precision', label: 'Precision' },
-                ].map((cur) => (
-                  <button
-                    key={cur.id}
-                    onClick={() => onChangePenCursorChoice(cur.id as PenCursorChoice)}
-                    className={`py-1 px-1 rounded-lg font-medium transition cursor-pointer text-center ${
-                      penCursorChoice === cur.id
-                        ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 font-bold shadow-2xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    {cur.label}
-                  </button>
-                ))}
+                {/* Pen Cursor Style Selector */}
+                {onChangePenCursorChoice && !hasSelection && (
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400 block">
+                      Pen Cursor Style
+                    </label>
+                    <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[11px]">
+                      {[
+                        { id: 'auto', label: 'Auto' },
+                        { id: 'fountain', label: 'Fountain' },
+                        { id: 'ballpoint', label: 'Ballpoint' },
+                        { id: 'stylus', label: 'Stylus' },
+                        { id: 'pencil', label: 'Pencil' },
+                        { id: 'precision', label: 'Precision' },
+                      ].map((cur) => (
+                        <button
+                          key={cur.id}
+                          onClick={() => onChangePenCursorChoice(cur.id as PenCursorChoice)}
+                          className={`py-1 px-1 rounded-lg font-medium transition cursor-pointer text-center ${
+                            penCursorChoice === cur.id
+                              ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 font-semibold shadow-2xs'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          {cur.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
+            </details>
           )}
         </div>
       )}

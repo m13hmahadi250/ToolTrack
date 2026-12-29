@@ -1,4 +1,11 @@
 import './lib/pdfPolyfill';
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
+import '@fontsource/hind-siliguri/400.css';
+import '@fontsource/hind-siliguri/500.css';
+import '@fontsource/hind-siliguri/600.css';
+import '@fontsource/hind-siliguri/700.css';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';

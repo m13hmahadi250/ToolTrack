@@ -298,8 +298,34 @@ export function CompilerTool() {
   const [isDraggingSplit, setIsDraggingSplit] = useState<boolean>(false);
   const [maximizedPanel, setMaximizedPanel] = useState<MaximizedPanel>('none');
   const [wordWrap, setWordWrap] = useState<boolean>(false);
-  const [fontSize, setFontSize] = useState<number>(14);
-  const [editorTheme, setEditorTheme] = useState<'vs-dark' | 'light'>('vs-dark');
+  const [fontSize, setFontSize] = useState<number>(15);
+  const [editorThemePref, setEditorThemePref] = useState<'auto' | 'vs-dark' | 'light'>(() => {
+    try {
+      const saved = localStorage.getItem('tooltrack_compiler_editor_theme');
+      if (saved === 'auto' || saved === 'vs-dark' || saved === 'light') return saved;
+    } catch {}
+    return 'vs-dark';
+  });
+  const [siteIsDark, setSiteIsDark] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : true
+  );
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const sync = () => setSiteIsDark(document.documentElement.classList.contains('dark'));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+  const editorTheme: 'vs-dark' | 'light' =
+    editorThemePref === 'auto' ? (siteIsDark ? 'vs-dark' : 'light') : editorThemePref;
+  const updateEditorThemePref = (next: 'auto' | 'vs-dark' | 'light') => {
+    setEditorThemePref(next);
+    try {
+      localStorage.setItem('tooltrack_compiler_editor_theme', next);
+    } catch {}
+  };
+  const [showRunDetails, setShowRunDetails] = useState<boolean>(false);
 
   // Menus & Modals
   const [showExamplesMenu, setShowExamplesMenu] = useState<boolean>(false);
@@ -331,8 +357,8 @@ export function CompilerTool() {
   const [graphicsSession, setGraphicsSession] = useState<GraphicsSessionPayload | null>(null);
   const [isGraphicsCompiling, setIsGraphicsCompiling] = useState<boolean>(false);
 
-  // Convenient STDIN Dock & Quick Expected Output Comparison State
-  const [showInlineStdin, setShowInlineStdin] = useState<boolean>(true);
+  // Convenient STDIN Dock & Quick Expected Output Comparison State (collapsed by default to avoid duplicating STDIN tab)
+  const [showInlineStdin, setShowInlineStdin] = useState<boolean>(false);
   const [showQuickExpectedCompare, setShowQuickExpectedCompare] = useState<boolean>(false);
   const [quickExpectedOutput, setQuickExpectedOutput] = useState<string>('');
 
@@ -2613,7 +2639,7 @@ export function CompilerTool() {
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400">Font Size</span>
                   <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#080B14]">
-                    {[13, 14, 16, 18].map((sz) => (
+                    {[13, 14, 15, 16, 18].map((sz) => (
                       <button
                         key={sz}
                         onClick={() => setFontSize(sz)}
@@ -2639,16 +2665,33 @@ export function CompilerTool() {
                     {wordWrap ? 'On' : 'Off'}
                   </button>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Editor Theme</span>
-                  <button
-                    onClick={() =>
-                      setEditorTheme((t) => (t === 'vs-dark' ? 'light' : 'vs-dark'))
-                    }
-                    className="px-2.5 py-1 rounded-lg bg-[#080B14] border border-[#1F2A3E] text-slate-200 hover:bg-white/[0.06] cursor-pointer"
-                  >
-                    {editorTheme === 'vs-dark' ? 'Dark' : 'Light'}
-                  </button>
+                <div className="space-y-1.5">
+                  <span className="text-slate-400 block">Editor Theme</span>
+                  <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[#080B14]">
+                    {[
+                      { id: 'auto' as const, label: 'Auto' },
+                      { id: 'light' as const, label: 'Light' },
+                      { id: 'vs-dark' as const, label: 'Dark' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => updateEditorThemePref(opt.id)}
+                        className={`py-1 rounded-md text-[11px] font-medium cursor-pointer transition ${
+                          editorThemePref === opt.id
+                            ? 'bg-indigo-600 text-white font-semibold'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                        title={
+                          opt.id === 'auto'
+                            ? 'Follow Website Theme'
+                            : `${opt.label} editor theme`
+                        }
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div className="pt-2.5 border-t border-[#1F2A3E] flex flex-col gap-1">
                   <button
@@ -2934,7 +2977,8 @@ export function CompilerTool() {
                 onMount={handleEditorDidMount}
                 options={{
                   fontSize,
-                  fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+                  lineHeight: Math.round(fontSize * 1.65),
+                  fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', 'Fira Code', monospace",
                   fontLigatures: true,
                   minimap: { enabled: false },
                   scrollBeyondLastLine: false,
@@ -2975,43 +3019,43 @@ export function CompilerTool() {
         {maximizedPanel !== 'editor' && (
           <div className="flex-1 flex flex-col min-w-0 min-h-[280px] lg:min-h-0 bg-[#080B14] border-t lg:border-t-0 border-[#1F2A3E]">
             {/* Output Panel Header Tabs */}
-            <div className="h-10 px-2 bg-[#0B0F1A] border-b border-[#1F2A3E] flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-0.5 overflow-x-auto no-scrollbar h-full pt-1">
+            <div className="h-10 px-2 bg-[#0B0F1A] border-b border-[#1F2A3E] flex items-center justify-between gap-1.5 shrink-0">
+              <div className="flex items-center gap-0.5 min-w-0 flex-1 overflow-x-auto no-scrollbar h-full pt-1">
                 <button
                   onClick={() => setActiveTab('console')}
-                  className={`flex items-center gap-1.5 px-2.5 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap border-b-2 ${
+                  className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                     activeTab === 'console'
                       ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                       : 'text-slate-400 hover:text-slate-200 border-transparent'
                   }`}
                 >
-                  <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+                  <Terminal className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span>Console</span>
                 </button>
 
                 {(activeProject?.language !== 'python' || graphicsSession) && (
                   <button
                     onClick={() => setActiveTab('graphics')}
-                    className={`flex items-center gap-1.5 px-2.5 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap border-b-2 ${
+                    className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                       activeTab === 'graphics'
                         ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                         : 'text-slate-400 hover:text-slate-200 border-transparent'
                     }`}
                   >
-                    <Monitor className="w-3.5 h-3.5 text-cyan-400" />
+                    <Monitor className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                     <span>Graphics</span>
                   </button>
                 )}
 
                 <button
                   onClick={() => setActiveTab('testcases')}
-                  className={`flex items-center gap-1.5 px-2.5 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap border-b-2 ${
+                  className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                     activeTab === 'testcases'
                       ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                       : 'text-slate-400 hover:text-slate-200 border-transparent'
                   }`}
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                   <span>Tests</span>
                   <span className="font-mono text-[11px] text-slate-500 tabular-nums">
                     {testCases.length}
@@ -3020,7 +3064,7 @@ export function CompilerTool() {
 
                 <button
                   onClick={() => setActiveTab('stdin')}
-                  className={`flex items-center gap-1.5 px-2.5 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap border-b-2 ${
+                  className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                     activeTab === 'stdin'
                       ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                       : 'text-slate-400 hover:text-slate-200 border-transparent'
@@ -3032,13 +3076,13 @@ export function CompilerTool() {
                 {(activeProject?.language === 'python' || plots.length > 0) && (
                   <button
                     onClick={() => setActiveTab('plots')}
-                    className={`flex items-center gap-1.5 px-2.5 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap border-b-2 ${
+                    className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                       activeTab === 'plots'
                         ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                         : 'text-slate-400 hover:text-slate-200 border-transparent'
                     }`}
                   >
-                    <ImageIcon className="w-3.5 h-3.5 text-sky-400" />
+                    <ImageIcon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                     <span>Plots</span>
                     {plots.length > 0 && (
                       <span className="font-mono text-[11px] text-sky-400 tabular-nums">{plots.length}</span>
@@ -3049,13 +3093,13 @@ export function CompilerTool() {
                 {(activeProject?.language === 'python' || dataframes.length > 0) && (
                   <button
                     onClick={() => setActiveTab('dataframes')}
-                    className={`flex items-center gap-1.5 px-2.5 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap border-b-2 ${
+                    className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                       activeTab === 'dataframes'
                         ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                         : 'text-slate-400 hover:text-slate-200 border-transparent'
                     }`}
                   >
-                    <TableIcon className="w-3.5 h-3.5 text-amber-400" />
+                    <TableIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span>Tables</span>
                     {dataframes.length > 0 && (
                       <span className="font-mono text-[11px] text-amber-400 tabular-nums">
@@ -3067,22 +3111,52 @@ export function CompilerTool() {
               </div>
 
               {/* Console Utility Controls */}
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="relative flex items-center gap-0.5 shrink-0">
                 {executionTimeMs !== null && (
-                  <span
-                    title={
-                      compileTimeMs !== null && compileTimeMs > 0
-                        ? `Compile: ${compileTimeMs} ms · Execution: ${executionTimeMs} ms · Total: ${
-                            totalTimeMs ?? compileTimeMs + executionTimeMs
-                          } ms`
-                        : `Execution: ${executionTimeMs} ms`
-                    }
-                    className="text-[11px] font-mono tabular-nums text-slate-300 px-1.5"
+                  <button
+                    type="button"
+                    onClick={() => setShowRunDetails((v) => !v)}
+                    className={`px-1.5 py-0.5 rounded text-[11px] font-medium transition cursor-pointer whitespace-nowrap ${
+                      showRunDetails
+                        ? 'bg-indigo-600/25 text-indigo-300'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                    }`}
+                    title="Toggle execution timing & diagnostics"
                   >
-                    {compileTimeMs !== null && compileTimeMs > 0
-                      ? `${compileTimeMs}ms + ${executionTimeMs}ms`
-                      : `${executionTimeMs}ms`}
-                  </span>
+                    Details
+                  </button>
+                )}
+                {showRunDetails && executionTimeMs !== null && (
+                  <div className="absolute right-0 top-full mt-1.5 w-56 rounded-xl bg-[#101522] border border-[#1F2A3E] shadow-xl p-2.5 z-40 text-[11px] font-mono text-slate-300 space-y-1">
+                    {compileTimeMs !== null && compileTimeMs > 0 && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-400 font-sans">Compile</span>
+                        <span className="tabular-nums">{compileTimeMs} ms</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-slate-400 font-sans">Execution</span>
+                      <span className="tabular-nums">{executionTimeMs} ms</span>
+                    </div>
+                    {totalTimeMs !== null && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-400 font-sans">Total</span>
+                        <span className="tabular-nums">{totalTimeMs} ms</span>
+                      </div>
+                    )}
+                    {exitCode !== null && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-400 font-sans">Exit code</span>
+                        <span className="tabular-nums">{exitCode}</span>
+                      </div>
+                    )}
+                    {memoryKb !== null && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-400 font-sans">Memory</span>
+                        <span className="tabular-nums">{memoryKb} KB</span>
+                      </div>
+                    )}
+                  </div>
                 )}
                 <button
                   onClick={() => {

@@ -234,20 +234,20 @@ export function getUniqueToolBackgroundStyle(
     : `hsl(${spec.hueA} 42% 98.2%)`;
 
   const glowA = isDark
-    ? `hsla(${spec.hueA}, 72%, 56%, 0.14)`
-    : `hsla(${spec.hueA}, 82%, 56%, 0.095)`;
+    ? `hsla(${spec.hueA}, 68%, 54%, 0.11)`
+    : `hsla(${spec.hueA}, 76%, 56%, 0.068)`;
 
   const glowB = isDark
-    ? `hsla(${spec.hueB}, 68%, 54%, 0.10)`
-    : `hsla(${spec.hueB}, 76%, 54%, 0.068)`;
+    ? `hsla(${spec.hueB}, 64%, 52%, 0.075)`
+    : `hsla(${spec.hueB}, 72%, 54%, 0.048)`;
 
   const lineColor = isDark
-    ? `hsla(${spec.hueA}, 52%, 72%, 0.042)`
-    : `hsla(${spec.hueA}, 46%, 32%, 0.042)`;
+    ? `hsla(${spec.hueA}, 48%, 72%, 0.028)`
+    : `hsla(${spec.hueA}, 42%, 32%, 0.026)`;
 
   const lineColorStrong = isDark
-    ? `hsla(${spec.hueA}, 60%, 74%, 0.078)`
-    : `hsla(${spec.hueA}, 50%, 34%, 0.075)`;
+    ? `hsla(${spec.hueA}, 54%, 74%, 0.052)`
+    : `hsla(${spec.hueA}, 44%, 34%, 0.046)`;
 
   const pat = buildPattern(spec.pattern, lineColor, lineColorStrong, spec.step, spec.angle);
 
