@@ -388,17 +388,13 @@ export const OrganizePdfTool: React.FC = () => {
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <div className="inline-flex items-center gap-2 text-blue-600 dark:text-blue-400 text-xs font-bold uppercase tracking-wider mb-2">
-            <Layers className="w-3.5 h-3.5" />
-            <span>Interactive Visual Page Studio</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Organize & Reorder PDF
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
-            Reorder, duplicate, delete, rotate, reverse page sequences, insert blank sheets, or extract selected pages. Live visual preview with exact PDF geometry fidelity.
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
+            Reorder, duplicate, delete, rotate, reverse page sequences, insert blank sheets, or extract selected pages with live previews.
           </p>
         </div>
 
@@ -410,9 +406,9 @@ export const OrganizePdfTool: React.FC = () => {
               setThumbnails([]);
               setResultBlob(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-4 py-2 text-xs font-medium cursor-pointer"
           >
-            Change File
+            Change file
           </button>
         )}
       </div>
@@ -428,10 +424,10 @@ export const OrganizePdfTool: React.FC = () => {
       ) : (
         <div className="space-y-6">
           {/* Action Toolbar */}
-          <div className="p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+          <div className="tt-ws-toolbar p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3 sticky top-[76px] z-20">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-2 tabular-nums">
-                Selection ({selectedIndices.length}/{pages.length}):
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1 tabular-nums">
+                {selectedIndices.length}/{pages.length} selected
               </span>
 
               {selectedIndices.length === pages.length ? (
@@ -556,30 +552,30 @@ export const OrganizePdfTool: React.FC = () => {
                   <div
                     key={p.id}
                     onClick={() => toggleSelect(idx)}
-                    className={`relative group bg-white dark:bg-slate-900 rounded-xl border-2 transition-all p-3 flex flex-col items-center justify-between cursor-pointer ${
+                    className={`relative group bg-white dark:bg-[#101522] rounded-xl border transition-all p-2.5 flex flex-col items-center justify-between cursor-pointer ${
                       isSelected
-                        ? 'border-indigo-600 shadow-md shadow-indigo-500/10'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-700'
+                        ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-md'
+                        : 'border-slate-200 dark:border-[#1F2A3E] hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                   >
                     {/* Header Tag */}
-                    <div className="w-full flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums">
+                    <div className="w-full flex items-center justify-between mb-2 px-0.5">
+                      <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 tabular-nums">
                         Page {idx + 1}
                       </span>
                       {p.rotation !== 0 && (
-                        <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                        <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400 tabular-nums">
                           {p.rotation}°
                         </span>
                       )}
                     </div>
 
                     {/* Thumbnail Display */}
-                    <div className="w-full aspect-[1/1.4] bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden flex items-center justify-center relative shadow-inner">
+                    <div className="w-full aspect-[1/1.4] bg-slate-100 dark:bg-[#080B14] rounded-lg overflow-hidden flex items-center justify-center relative border border-slate-200/70 dark:border-[#1F2A3E]/80">
                       {p.isBlank ? (
                         <div className="text-center p-2 text-slate-400">
-                          <FilePlus className="w-8 h-8 mx-auto opacity-40 mb-1" />
-                          <span className="text-[10px] font-bold uppercase">Blank Sheet</span>
+                          <FilePlus className="w-7 h-7 mx-auto opacity-45 mb-1" />
+                          <span className="text-[11px] font-medium">Blank page</span>
                         </div>
                       ) : thumb ? (
                         <img
@@ -694,23 +690,23 @@ export const OrganizePdfTool: React.FC = () => {
           )}
 
           {/* Download & Completion Footer */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+          <div className="tt-ws-card p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <FileCheck className="w-5 h-5 text-emerald-500" />
-                <span>Ready to Download Organized PDF</span>
+              <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                <FileCheck className="w-4 h-4 text-emerald-500" />
+                <span>Ready to download organized PDF</span>
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap tabular-nums">
-                <span>Total Pages: {pages.length}</span>
+                <span>{pages.length} pages</span>
                 {resultSize !== null && (
                   <>
                     <span>·</span>
                     <span>
-                      Output: {(resultSize / (1024 * 1024)).toFixed(2)} MB ({resultSize.toLocaleString()} bytes)
+                      {(resultSize / (1024 * 1024)).toFixed(2)} MB
                     </span>
                     {file && (
-                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                        ({sizeRatio ? `${(sizeRatio * 100).toFixed(0)}% of original ${(file.size / (1024 * 1024)).toFixed(2)} MB` : ''})
+                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                        {sizeRatio ? `${(sizeRatio * 100).toFixed(0)}% of original` : ''}
                       </span>
                     )}
                   </>
@@ -721,14 +717,14 @@ export const OrganizePdfTool: React.FC = () => {
             <button
               onClick={handleDownload}
               disabled={processing || !resultBlob}
-              className="w-full sm:w-auto px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+              className="tt-ws-btn-primary w-full sm:w-auto px-7 py-3 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               {processing ? (
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <Download className="w-4 h-4" />
               )}
-              <span>Download Organized PDF</span>
+              <span>Download organized PDF</span>
             </button>
           </div>
         </div>

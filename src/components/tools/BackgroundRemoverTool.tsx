@@ -343,15 +343,15 @@ export const BackgroundRemoverTool: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Remove Image Background
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
-            Automatically detect subjects and extract genuine transparent PNGs with full alpha channel. Never flattens or bakes fake backgrounds.
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
+            Extract subjects into clean transparent PNGs with full alpha channel, interactive split preview, and manual brush refinement.
           </p>
         </div>
 
@@ -363,9 +363,9 @@ export const BackgroundRemoverTool: React.FC = () => {
               setOriginalImageData(null);
               setExportedBlob(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-3.5 py-2 text-xs"
           >
-            Upload Different Image
+            Upload different image
           </button>
         )}
       </div>
@@ -388,47 +388,47 @@ export const BackgroundRemoverTool: React.FC = () => {
           {/* Main Canvas View (3 Cols on Desktop) */}
           <div className="lg:col-span-3 space-y-4">
             {/* View Controls Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 text-xs">
+            <div className="tt-ws-toolbar rounded-2xl flex flex-wrap items-center justify-between gap-3 p-2.5 text-xs">
               {/* View Mode Buttons */}
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+              <div className="tt-ws-subpanel flex items-center gap-1 p-1">
                 <button
                   onClick={() => setViewMode('split')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 select-none ${
                     viewMode === 'split'
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/60'
+                      ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                   aria-pressed={viewMode === 'split'}
                   title="Interactive Before / After Split Slider"
                 >
                   <Columns className="w-3.5 h-3.5" />
-                  <span>Before / After Split</span>
+                  <span>Split</span>
                 </button>
                 <button
                   onClick={() => setViewMode('side-by-side')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 select-none ${
                     viewMode === 'side-by-side'
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/60'
+                      ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                   aria-pressed={viewMode === 'side-by-side'}
                   title="Side-by-Side Comparison View"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  <span>Side-by-Side</span>
+                  <span>Side-by-side</span>
                 </button>
                 <button
                   onClick={() => setViewMode('result')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 select-none ${
                     viewMode === 'result'
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/60'
+                      ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                   aria-pressed={viewMode === 'result'}
                   title="Isolated Result View"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Result Only</span>
+                  <span>Cutout</span>
                 </button>
               </div>
 
@@ -470,7 +470,7 @@ export const BackgroundRemoverTool: React.FC = () => {
             </div>
 
             {/* Interactive Canvas Viewport */}
-            <div className="relative min-h-[460px] max-h-[640px] overflow-auto rounded-3xl border-2 border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 flex items-center justify-center p-4">
+            <div className="tt-ws-preview relative min-h-[460px] max-h-[640px] overflow-auto flex items-center justify-center p-4">
               {errorMessage && !processing && (
                 <div className="absolute inset-x-6 top-6 z-20 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-start gap-3 backdrop-blur-md">
                   <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
@@ -608,7 +608,7 @@ export const BackgroundRemoverTool: React.FC = () => {
             </div>
 
             {/* Manual Refine Studio Bar */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="tt-ws-card p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Refine Tools:</span>

@@ -239,18 +239,14 @@ export const BatchImageProcessor: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 text-xs font-bold mb-2">
-            <Layers className="w-3.5 h-3.5" />
-            <span>High-Throughput Batch Engine</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Batch Image Processor
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
-            Process dozens of images simultaneously. Compress, resize, convert formats, watermark, or strip camera EXIF in one single operation with ZIP export.
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
+            Compress, resize, convert, watermark, or strip EXIF metadata from dozens of images at once with single-click ZIP export.
           </p>
         </div>
 
@@ -260,15 +256,15 @@ export const BatchImageProcessor: React.FC = () => {
               setItems([]);
               setZipBlob(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-3.5 py-2 text-xs"
           >
-            Clear Queue
+            Clear queue
           </button>
         )}
       </div>
 
       {items.length === 0 ? (
-        <div className="max-w-2xl mx-auto space-y-4">
+        <div className="max-w-2xl mx-auto">
           <FileUploader
             acceptedFormats={['.png', '.jpg', '.jpeg', '.webp', '.bmp']}
             multiple={true}
@@ -279,35 +275,35 @@ export const BatchImageProcessor: React.FC = () => {
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Operations & Settings Sidebar (1 Col) */}
-          <div className="space-y-6">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4 text-xs">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Batch Operation</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Operations & Settings Sidebar */}
+          <div className="lg:col-span-4 lg:sticky lg:top-[84px] space-y-4">
+            <div className="tt-ws-card p-5 space-y-4 text-xs">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white">Batch operation</h3>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {[
-                  { id: 'compress', label: 'Batch Compress', icon: Sliders, desc: 'Reduce file size with quality slider' },
-                  { id: 'resize', label: 'Batch Resize', icon: Move, desc: 'Scale dimensions by percentage' },
-                  { id: 'convert', label: 'Batch Convert', icon: RefreshCw, desc: 'Switch format to PNG, WEBP, or JPG' },
-                  { id: 'watermark', label: 'Batch Watermark', icon: Type, desc: 'Tile copyright text across all images' },
-                  { id: 'exif', label: 'Strip EXIF / Privacy', icon: ShieldCheck, desc: 'Remove camera and GPS tracking metadata' },
+                  { id: 'compress', label: 'Compress', icon: Sliders, desc: 'Reduce file size with quality slider' },
+                  { id: 'resize', label: 'Resize', icon: Move, desc: 'Scale dimensions by percentage' },
+                  { id: 'convert', label: 'Convert format', icon: RefreshCw, desc: 'Switch to PNG, WEBP, or JPG' },
+                  { id: 'watermark', label: 'Watermark', icon: Type, desc: 'Tile copyright text across all images' },
+                  { id: 'exif', label: 'Strip EXIF metadata', icon: ShieldCheck, desc: 'Remove camera and GPS tracking data' },
                 ].map((op) => {
                   const Icon = op.icon;
                   return (
                     <button
                       key={op.id}
                       onClick={() => setBatchAction(op.id as any)}
-                      className={`w-full p-3 rounded-xl border text-left transition cursor-pointer flex items-start gap-3 ${
+                      className={`w-full p-2.5 rounded-xl border text-left transition cursor-pointer flex items-start gap-2.5 ${
                         batchAction === op.id
-                          ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold'
-                          : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
+                          ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200'
+                          : 'border-slate-200 dark:border-[#1F2A3E] bg-white dark:bg-[#0B101B] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#141B2D]'
                       }`}
                     >
-                      <Icon className="w-4 h-4 shrink-0 mt-0.5 text-indigo-600 dark:text-indigo-400" />
+                      <Icon className="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
                       <div>
-                        <div>{op.label}</div>
-                        <div className="text-[11px] text-slate-500 font-normal mt-0.5">{op.desc}</div>
+                        <div className="font-semibold">{op.label}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{op.desc}</div>
                       </div>
                     </button>
                   );
@@ -316,10 +312,10 @@ export const BatchImageProcessor: React.FC = () => {
 
               {/* Action-specific controls */}
               {batchAction === 'compress' && (
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center justify-between font-bold mb-1">
-                    <span>Quality Level:</span>
-                    <span className="font-mono">{Math.round(quality * 100)}%</span>
+                <div className="pt-3 border-t border-slate-200/80 dark:border-[#1F2A3E] space-y-2">
+                  <div className="flex items-center justify-between font-medium text-slate-700 dark:text-slate-300">
+                    <span>Quality level</span>
+                    <span className="font-mono tabular-nums">{Math.round(quality * 100)}%</span>
                   </div>
                   <input
                     type="range"
@@ -328,16 +324,16 @@ export const BatchImageProcessor: React.FC = () => {
                     step="0.05"
                     value={quality}
                     onChange={(e) => setQuality(Number(e.target.value))}
-                    className="w-full accent-indigo-600 cursor-pointer"
+                    className="w-full accent-blue-600 cursor-pointer"
                   />
                 </div>
               )}
 
               {batchAction === 'resize' && (
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center justify-between font-bold mb-1">
-                    <span>Scaling Percentage:</span>
-                    <span className="font-mono">{resizePercent}%</span>
+                <div className="pt-3 border-t border-slate-200/80 dark:border-[#1F2A3E] space-y-2">
+                  <div className="flex items-center justify-between font-medium text-slate-700 dark:text-slate-300">
+                    <span>Scale percentage</span>
+                    <span className="font-mono tabular-nums">{resizePercent}%</span>
                   </div>
                   <input
                     type="range"
@@ -346,82 +342,82 @@ export const BatchImageProcessor: React.FC = () => {
                     step="5"
                     value={resizePercent}
                     onChange={(e) => setResizePercent(Number(e.target.value))}
-                    className="w-full accent-indigo-600 cursor-pointer"
+                    className="w-full accent-blue-600 cursor-pointer"
                   />
                 </div>
               )}
 
               {batchAction === 'convert' && (
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <label className="font-bold block mb-1">Target Format:</label>
+                <div className="pt-3 border-t border-slate-200/80 dark:border-[#1F2A3E] space-y-1.5">
+                  <label className="font-medium text-slate-700 dark:text-slate-300 block">Target format</label>
                   <select
                     value={targetFormat}
                     onChange={(e) => setTargetFormat(e.target.value as any)}
-                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                    className="tt-ws-input w-full px-3 py-2 text-xs font-medium"
                   >
-                    <option value="image/webp">WEBP (Compact Modern Web)</option>
-                    <option value="image/png">PNG (Lossless & Alpha)</option>
-                    <option value="image/jpeg">JPG (Standard Photo)</option>
+                    <option value="image/webp">WEBP (compact modern web)</option>
+                    <option value="image/png">PNG (lossless & alpha)</option>
+                    <option value="image/jpeg">JPG (standard photo)</option>
                   </select>
                 </div>
               )}
 
               {batchAction === 'watermark' && (
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <label className="font-bold block mb-1">Watermark Text:</label>
+                <div className="pt-3 border-t border-slate-200/80 dark:border-[#1F2A3E] space-y-1.5">
+                  <label className="font-medium text-slate-700 dark:text-slate-300 block">Watermark text</label>
                   <input
                     type="text"
                     value={watermarkText}
                     onChange={(e) => setWatermarkText(e.target.value)}
-                    placeholder="Enter watermark text (e.g. COPYRIGHT, DRAFT)..."
-                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 placeholder-slate-400 font-bold"
+                    placeholder="e.g. COPYRIGHT, DRAFT"
+                    className="tt-ws-input w-full px-3 py-2 text-xs"
                   />
                 </div>
               )}
-            </div>
 
-            <button
-              onClick={runBatchProcessing}
-              disabled={processing}
-              className="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw className={`w-5 h-5 ${processing ? 'animate-spin' : ''}`} />
-              <span>Process All {items.length} Files</span>
-            </button>
+              <button
+                onClick={runBatchProcessing}
+                disabled={processing}
+                className="tt-ws-btn-primary w-full py-3 px-4 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <RefreshCw className={`w-4 h-4 ${processing ? 'animate-spin' : ''}`} />
+                <span className="tabular-nums">Process {items.length} file{items.length === 1 ? '' : 's'}</span>
+              </button>
+            </div>
           </div>
 
-          {/* Files Table (2 Cols) */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                  Batch Queue ({items.length} Files)
+          {/* Files Queue */}
+          <div className="lg:col-span-8 space-y-4">
+            <div className="tt-ws-card p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-[#1F2A3E]">
+                <h3 className="font-semibold text-sm text-slate-900 dark:text-white tabular-nums">
+                  Queue ({items.length} file{items.length === 1 ? '' : 's'})
                 </h3>
 
                 {zipBlob && (
                   <button
                     onClick={() => downloadFile(zipBlob, `batch-${batchAction}-results.zip`)}
-                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <Archive className="w-3.5 h-3.5" />
-                    <span>Download All (ZIP)</span>
+                    <span>Download all (ZIP)</span>
                   </button>
                 )}
               </div>
 
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+              <div className="divide-y divide-slate-200/70 dark:divide-[#1F2A3E] text-xs">
                 {items.map((it) => (
                   <div key={it.id} className="py-3 flex items-center justify-between gap-4">
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="font-bold text-slate-900 dark:text-white truncate">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="font-medium text-slate-900 dark:text-white truncate">
                         {it.file.name}
                       </div>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                        <span>Original: {(it.originalSize / 1024).toFixed(1)} KB</span>
+                      <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                        <span>{(it.originalSize / 1024).toFixed(1)} KB</span>
                         {it.outputSize && (
                           <>
                             <span>→</span>
-                            <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                               {(it.outputSize / 1024).toFixed(1)} KB
                             </span>
                           </>
@@ -432,38 +428,38 @@ export const BatchImageProcessor: React.FC = () => {
                     <div className="flex items-center gap-3 shrink-0">
                       {it.status === 'completed' && (
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1 text-emerald-600 font-bold text-xs">
+                          <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium text-xs">
                             <CheckCircle2 className="w-4 h-4" />
                             <span>Done</span>
                           </span>
                           {it.outputBlob && it.outputName && (
                             <button
                               onClick={() => downloadFile(it.outputBlob!, it.outputName!)}
-                              className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 cursor-pointer"
-                              title="Download Individual File"
+                              className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition cursor-pointer"
+                              title="Download file"
                             >
-                              <Download className="w-4 h-4" />
+                              <Download className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </div>
                       )}
 
                       {it.status === 'processing' && (
-                        <span className="inline-flex items-center gap-1 text-indigo-600 font-bold text-xs">
+                        <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-medium text-xs">
                           <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          <span>Processing...</span>
+                          <span>Processing</span>
                         </span>
                       )}
 
                       {it.status === 'failed' && (
-                        <span className="inline-flex items-center gap-1 text-rose-600 font-bold text-xs">
+                        <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-medium text-xs">
                           <AlertCircle className="w-4 h-4" />
                           <span>Failed</span>
                         </span>
                       )}
 
                       {it.status === 'waiting' && (
-                        <span className="text-slate-400 font-semibold text-xs">Waiting</span>
+                        <span className="text-slate-400 font-medium text-xs">Queued</span>
                       )}
                     </div>
                   </div>

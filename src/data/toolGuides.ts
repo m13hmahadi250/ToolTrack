@@ -1329,7 +1329,7 @@ export const TOOL_GUIDES: Record<string, ToolGuideData> = {
       supportedFormats: 'Python (.py), C (.c), C++ (.cpp), CSV (.csv), JSON (.json), Text (.txt)',
       outputFormat: 'STDOUT / STDERR Terminal Output, PNG Plots, CSV Tables, Source Archives (.zip)',
       maxLimit: 'Multi-file projects & local datasets up to 50MB',
-      processingType: 'Pyodide 0.26.2 WebAssembly (Python 3.12) & Clang/LLVM WebAssembly (C17/C++20)',
+      processingType: 'Pyodide v0.26.4 WebAssembly (Python 3.12) & Clang/LLVM WebAssembly (C17/C++20)',
       privacyNote: '100% Client-Side execution. Source code, datasets, and cached runtimes remain in your local browser storage.',
     },
     goodToKnow: [

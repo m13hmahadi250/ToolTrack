@@ -613,6 +613,15 @@ export class WhiteboardRenderer {
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
+
+      if (el.flipH || el.flipV) {
+        const cx = el.x + el.width / 2;
+        const cy = el.y + el.height / 2;
+        ctx.translate(cx, cy);
+        ctx.scale(el.flipH ? -1 : 1, el.flipV ? -1 : 1);
+        ctx.translate(-cx, -cy);
+      }
+
       ctx.drawImage(img, el.x, el.y, el.width, el.height);
 
       // Subtle border if configured

@@ -192,17 +192,13 @@ export const BackgroundChangerTool: React.FC = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 text-xs font-bold mb-2">
-            <Palette className="w-3.5 h-3.5" />
-            <span>Design Studio • Instant Backdrop Switcher</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Image Background Changer
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
-            Replace the background of any image with vibrant gradients, studio solid colors, or custom backdrops. Reposition and scale subjects with ease.
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
+            Replace the background of any image with studio gradients, solid colors, or custom backdrops. Reposition and scale subjects directly on the canvas.
           </p>
         </div>
 
@@ -212,9 +208,9 @@ export const BackgroundChangerTool: React.FC = () => {
               setFile(null);
               setSubjectImageData(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-4 py-2 text-xs font-medium cursor-pointer"
           >
-            Select Different Image
+            Select different image
           </button>
         )}
       </div>
@@ -236,15 +232,15 @@ export const BackgroundChangerTool: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Canvas Viewport (3 cols) */}
           <div className="lg:col-span-3 space-y-4">
-            <div className="relative min-h-[460px] max-h-[640px] overflow-auto rounded-3xl border-2 border-slate-200 dark:border-slate-800 bg-slate-900 flex items-center justify-center p-4">
+            <div className="tt-ws-preview tt-checkerboard relative min-h-[440px] max-h-[620px] overflow-auto flex items-center justify-center p-4">
               {processing && (
-                <div className="absolute inset-0 z-30 bg-slate-900/75 backdrop-blur-xs flex flex-col items-center justify-center text-white space-y-3">
-                  <RefreshCw className="w-8 h-8 text-purple-400 animate-spin" />
-                  <p className="font-bold text-sm">{progressMsg}</p>
+                <div className="absolute inset-0 z-30 bg-[#080B14]/80 flex flex-col items-center justify-center text-white space-y-3">
+                  <RefreshCw className="w-7 h-7 text-blue-400 animate-spin" />
+                  <p className="font-medium text-sm">{progressMsg}</p>
                 </div>
               )}
 
-              <div className="checkerboard-bg rounded-2xl shadow-2xl overflow-hidden border border-slate-700 select-none">
+              <div className="rounded-xl shadow-2xl overflow-hidden border border-slate-300/60 dark:border-[#1F2A3E] select-none">
                 <canvas
                   ref={canvasRef}
                   onMouseDown={handleMouseDown}
@@ -257,9 +253,9 @@ export const BackgroundChangerTool: React.FC = () => {
             </div>
 
             {/* Transform Bar */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
+            <div className="tt-ws-card p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
               <div className="flex items-center gap-3">
-                <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                <span className="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                   <Move className="w-3.5 h-3.5 text-purple-600" />
                   <span>Subject Scale:</span>
                 </span>
@@ -291,11 +287,11 @@ export const BackgroundChangerTool: React.FC = () => {
           </div>
 
           {/* Right Control Sidebar */}
-          <div className="space-y-6">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <Layers className="w-4 h-4 text-purple-600" />
-                <span>Choose Backdrop</span>
+          <div className="space-y-5">
+            <div className="tt-ws-card p-5 space-y-4">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <Layers className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span>Choose backdrop</span>
               </h3>
 
               {/* Mode switch */}
@@ -421,34 +417,34 @@ export const BackgroundChangerTool: React.FC = () => {
             </div>
 
             {/* Export box */}
-            <div className="p-5 rounded-2xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 space-y-4">
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">
-                Export Composite
+            <div className="tt-ws-card p-5 space-y-4">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white">
+                Export composite
               </h3>
 
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    Format:
+                  <label className="font-medium text-slate-600 dark:text-slate-400 block mb-1.5">
+                    Format
                   </label>
                   <select
                     value={exportFormat}
                     onChange={(e) => setExportFormat(e.target.value as any)}
-                    className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                    className="tt-ws-input w-full p-2.5 text-xs font-medium"
                   >
-                    <option value="image/png">PNG (Lossless High Quality)</option>
-                    <option value="image/jpeg">JPG (Standard Photo)</option>
-                    <option value="image/webp">WEBP (Compact Web)</option>
+                    <option value="image/png">PNG (Lossless)</option>
+                    <option value="image/jpeg">JPG (Photo)</option>
+                    <option value="image/webp">WebP (Compact)</option>
                   </select>
                 </div>
 
                 <button
                   onClick={handleExport}
                   disabled={downloading || !subjectImageData}
-                  className="w-full py-3.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-extrabold shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="tt-ws-btn-primary w-full py-3 px-4 font-semibold flex items-center justify-center gap-2 cursor-pointer text-sm"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Download Image</span>
+                  <span>Download image</span>
                 </button>
               </div>
             </div>

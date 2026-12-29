@@ -105,6 +105,10 @@ export interface WhiteboardElement {
   imageUrl?: string;
   naturalWidth?: number;
   naturalHeight?: number;
+  flipH?: boolean;
+  flipV?: boolean;
+  aspectLocked?: boolean;
+  isBackground?: boolean;
 
   // Sticky Note specific
   stickyColor?: string;

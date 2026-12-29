@@ -96,6 +96,27 @@ const SYNONYM_MAP: Record<string, string[]> = {
   matplotlib: ['python plotting', 'python compiler', 'compiler'],
   plot: ['python plotting', 'matplotlib', 'compiler'],
   plotting: ['python plotting', 'matplotlib', 'compiler'],
+  write: ['compiler', 'markdown editor', 'text'],
+  run: ['compiler', 'python', 'code runner'],
+  draw: ['whiteboard', 'canvas', 'sketchboard', 'drawing'],
+  drawing: ['whiteboard', 'canvas', 'sketchboard'],
+  sketch: ['whiteboard', 'canvas', 'drawing'],
+  board: ['whiteboard', 'canvas'],
+  canvas: ['whiteboard', 'drawing'],
+  diagram: ['whiteboard', 'flowchart'],
+  document: ['pdf', 'word', 'merge'],
+  documents: ['pdf', 'merge pdf', 'word'],
+  file: ['pdf', 'file info'],
+  files: ['pdf', 'merge pdf'],
+  kb: ['image submission compressor', 'image compressor', 'target kb'],
+  '200kb': ['image submission compressor', '200 kb', 'target kb'],
+  '100kb': ['image submission compressor', '100 kb', 'target kb'],
+  '500kb': ['image submission compressor', '500 kb', 'target kb'],
+  portal: ['image submission compressor', 'pdf submission compressor', 'online submission'],
+  submission: ['image submission compressor', 'pdf submission compressor', 'assignment pdf maker'],
+  exam: ['image submission compressor', 'assignment pdf maker'],
+  visa: ['image submission compressor'],
+  passport: ['image submission compressor'],
 };
 
 // Levenshtein distance for fuzzy matching
@@ -360,6 +381,46 @@ export function searchTools(query: string, maxResults = 10): SearchResult[] {
       if (tool.id === 'normalize-pdf-page-size') score += 700;
       if (tool.id === 'image-resizer') score += 600;
       if (tool.id === 'image-cropper') score += 400;
+    }
+
+    // Natural-language purpose boosts
+    // "reduce photo size" / "compress photo" / "shrink image"
+    if (
+      (normalized.includes('reduce') || normalized.includes('shrink') || normalized.includes('smaller') || normalized.includes('compress')) &&
+      (normalized.includes('photo') || normalized.includes('image') || normalized.includes('picture') || normalized.includes('pic'))
+    ) {
+      if (tool.id === 'image-compressor') score += 1600;
+      if (tool.id === 'image-submission-compressor') score += 900;
+    }
+
+    // "200 KB photo" / "100 kb image" / "target kb" / "online submission"
+    if (
+      /\b(\d+\s*kb|target\s*kb|portal|submission|admission|passport|visa)\b/.test(normalized) &&
+      (normalized.includes('photo') || normalized.includes('image') || normalized.includes('picture') || normalized.includes('kb') || !normalized.includes('pdf'))
+    ) {
+      if (tool.id === 'image-submission-compressor') score += 2200;
+      if (tool.id === 'pdf-submission-compressor' && normalized.includes('pdf')) score += 2400;
+    }
+
+    // "write python" / "run python" / "code c++"
+    if (
+      (normalized.includes('write') || normalized.includes('run') || normalized.includes('learn') || normalized.includes('practice') || normalized.includes('code')) &&
+      (normalized.includes('python') || normalized.includes('c++') || normalized.includes('cpp') || /\bc\b/.test(normalized) || normalized.includes('code'))
+    ) {
+      if (tool.id === 'compiler') score += 2000;
+    }
+
+    // "draw something" / "sketch" / "whiteboard"
+    if (/\b(draw|drawing|sketch|paint|doodle|whiteboard|flowchart|diagram|mind\s*map|brainstorm)\b/.test(normalized)) {
+      if (tool.id === 'whiteboard') score += 2200;
+    }
+
+    // "combine documents" / "merge documents" / "join pdfs"
+    if (
+      /\b(combine|merge|join|bind|stitch)\b/.test(normalized) &&
+      /\b(doc|docs|document|documents|pdf|pdfs|file|files)\b/.test(normalized)
+    ) {
+      if (tool.id === 'merge-pdf') score += 2200;
     }
 
     // Popular tool slight bonus

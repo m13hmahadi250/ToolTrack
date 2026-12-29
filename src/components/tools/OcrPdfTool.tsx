@@ -105,13 +105,13 @@ export const OcrPdfTool: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
-      <div className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+    <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in duration-300">
+      <div className="space-y-1.5 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
           Optical Character Recognition (OCR)
         </h1>
-        <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400">
-          Recognize scanned documents and raster images into searchable text. Native Tesseract WebAssembly engine supporting English, Bengali, and Arabic.
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Recognize scanned documents and raster images into searchable text in your browser. Supports English, Bengali, and Arabic.
         </p>
       </div>
 
@@ -121,46 +121,51 @@ export const OcrPdfTool: React.FC = () => {
           multiple={false}
           onFilesSelected={handleFilesSelected}
           title="Select scanned PDF or image for OCR"
-          description="High-precision OCR processed in your browser"
+          description="High-precision OCR processed locally in your browser"
         />
       ) : (
-        <div className="space-y-6">
-          <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <span className="font-bold text-sm text-slate-900 dark:text-white truncate max-w-md">
-                {file.name}
-              </span>
+        <div className="space-y-5">
+          <div className="tt-ws-card p-5 space-y-5">
+            <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
+              <div className="min-w-0">
+                <span className="font-semibold text-sm text-slate-900 dark:text-white truncate block">
+                  {file.name}
+                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                  {(file.size / 1024).toFixed(1)} KB
+                </span>
+              </div>
               <button
                 onClick={() => {
                   setFile(null);
                   setExtractedText('');
                   setSearchablePdfBlob(null);
                 }}
-                className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                className="tt-ws-btn-secondary shrink-0 px-3 py-1.5 text-xs"
               >
-                Change File
+                Change file
               </button>
             </div>
 
             {/* Language Selector */}
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Document Language</span>
+            <div className="space-y-2.5">
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                <span>Document language</span>
               </label>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {OCR_LANGUAGES.map((langItem) => (
                   <button
                     key={langItem.id}
                     onClick={() => setLanguage(langItem.id)}
                     className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                       language === langItem.id
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
-                        : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
+                        : 'border-slate-200 dark:border-[#1F2A3E] bg-white dark:bg-[#0B101B] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#141B2D]'
                     }`}
                   >
-                    <div className="text-xs font-bold">{langItem.name}</div>
+                    <div className="text-xs font-semibold">{langItem.name}</div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{langItem.nativeName}</div>
                   </button>
                 ))}
@@ -168,7 +173,7 @@ export const OcrPdfTool: React.FC = () => {
             </div>
 
             {errorMessage && (
-              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/70 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
                 <span>{errorMessage}</span>
               </div>
@@ -177,14 +182,16 @@ export const OcrPdfTool: React.FC = () => {
 
           {/* Progress Banner */}
           {processing && (
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <div className="tt-ws-card p-5 space-y-3">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
                 <span>{statusMessage || 'Recognizing text...'}</span>
-                <span>{Math.round(progress * 100)}%</span>
+                <span className="tabular-nums font-semibold text-blue-600 dark:text-blue-400">
+                  {Math.round(progress * 100)}%
+                </span>
               </div>
-              <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
+              <div className="w-full bg-slate-200 dark:bg-[#1F2A3E] rounded-full h-1.5 overflow-hidden">
                 <div
-                  className="bg-indigo-600 h-2 rounded-full transition-all duration-300"
+                  className="bg-blue-600 h-1.5 rounded-full transition-all duration-300"
                   style={{ width: `${Math.round(progress * 100)}%` }}
                 ></div>
               </div>
@@ -193,16 +200,16 @@ export const OcrPdfTool: React.FC = () => {
 
           {/* Extracted Text Result Box */}
           {extractedText && (
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4 animate-in fade-in duration-200">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="tt-ws-card p-5 space-y-4 animate-in fade-in duration-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  <span className="font-bold text-sm text-slate-900 dark:text-white">
-                    OCR Recognition Successful
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span className="font-semibold text-sm text-slate-900 dark:text-white">
+                    Recognition complete
                   </span>
                   {confidence !== undefined && (
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
-                      {confidence}% Confidence
+                    <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      · {confidence}% confidence
                     </span>
                   )}
                 </div>
@@ -210,19 +217,19 @@ export const OcrPdfTool: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={downloadText}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+                    className="tt-ws-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>Download .TXT</span>
+                    <span>Download .txt</span>
                   </button>
 
                   {searchablePdfBlob && (
                     <button
                       onClick={downloadPdf}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer"
+                      className="tt-ws-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Download Searchable PDF</span>
+                      <span>Download searchable PDF</span>
                     </button>
                   )}
                 </div>
@@ -230,32 +237,32 @@ export const OcrPdfTool: React.FC = () => {
 
               <textarea
                 readOnly
-                rows={10}
+                rows={11}
                 value={extractedText}
-                className="w-full p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-mono leading-relaxed"
+                className="tt-ws-input w-full p-4 font-mono text-xs leading-relaxed"
               ></textarea>
             </div>
           )}
 
-          {/* Action button */}
+          {/* Action bar */}
           {!extractedText && !processing && (
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+            <div className="tt-ws-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h4 className="font-bold text-base text-slate-900 dark:text-white">
+                <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
                   Ready to run OCR
                 </h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Language model: {language.toUpperCase()}
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                  Language pack: {language.toUpperCase()}
                 </p>
               </div>
 
               <button
                 onClick={handleStartOcr}
                 disabled={processing}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition cursor-pointer"
+                className="tt-ws-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm"
               >
                 <ScanText className="w-4 h-4" />
-                <span>Start Text Recognition</span>
+                <span>Start text recognition</span>
               </button>
             </div>
           )}

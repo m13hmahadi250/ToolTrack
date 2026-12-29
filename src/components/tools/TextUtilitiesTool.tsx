@@ -355,15 +355,12 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-6">
       {/* Header & Subtitle */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <Type className="w-5 h-5" />
-            </div>
-            <span>Text Studio & Utilities</span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+            Text Studio & Utilities
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Count words, transform cases, remove duplicates, check text diffs, format markdown & clean strings locally.
           </p>
         </div>
@@ -372,7 +369,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
         <div className="flex items-center gap-2">
           <button
             onClick={() => handleCopy(activeTab === 'markdown' ? markdownText : text)}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+            className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Copied!' : 'Copy Text'}</span>
@@ -385,7 +382,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
                 activeTab === 'markdown' ? markdownText : text
               )
             }
-            className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 shadow-xs"
+            className="tt-ws-btn-primary px-3.5 py-1.5 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Download</span>
@@ -394,7 +391,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/60 scrollbar-none">
+      <div className="tt-ws-subpanel flex items-center gap-1 overflow-x-auto p-1 scrollbar-none">
         {[
           { id: 'counter', label: 'Word & Stat Counter', icon: FileText },
           { id: 'case', label: 'Case Converter', icon: Type },
@@ -411,8 +408,8 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
               onClick={() => setActiveTab(tab.id as TextUtilityTab)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                 isActive
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-700/50'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/70 dark:border-[#1F2A3E]'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -426,58 +423,56 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
       {activeTab === 'counter' && (
         <div className="space-y-6">
           {/* Key Metrics Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Words</div>
-              <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">{stats.words}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="tt-ws-card p-4">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Words</div>
+              <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">{stats.words}</div>
             </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Characters</div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{stats.characters}</div>
+            <div className="tt-ws-card p-4">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Characters</div>
+              <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.characters}</div>
             </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">No Spaces</div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{stats.charsNoSpaces}</div>
+            <div className="tt-ws-card p-4">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">No Spaces</div>
+              <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.charsNoSpaces}</div>
             </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Lines</div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{stats.lines}</div>
+            <div className="tt-ws-card p-4">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Lines</div>
+              <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.lines}</div>
             </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
-                <Clock className="w-3 h-3 text-indigo-500" />
+            <div className="tt-ws-card p-4">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                <Clock className="w-3 h-3 text-blue-500" />
                 <span>Reading Time</span>
               </div>
-              <div className="text-base font-bold text-slate-900 dark:text-white mt-2">{stats.readingTime}</div>
+              <div className="text-base font-semibold text-slate-900 dark:text-white mt-2 tabular-nums">{stats.readingTime}</div>
             </div>
-            <div className="p-4 rounded-xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+            <div className="tt-ws-card p-4">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1">
                 <BookOpen className="w-3 h-3 text-emerald-500" />
                 <span>Speaking Time</span>
               </div>
-              <div className="text-base font-bold text-slate-900 dark:text-white mt-2">{stats.speakingTime}</div>
+              <div className="text-base font-semibold text-slate-900 dark:text-white mt-2 tabular-nums">{stats.speakingTime}</div>
             </div>
           </div>
 
           {/* Text Area */}
-          <div className="relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 overflow-hidden shadow-xs">
-            <div className="p-3 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-600 dark:text-slate-300">Input Text</span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setText('')}
-                  className="text-slate-400 hover:text-red-500 transition cursor-pointer flex items-center gap-1"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Clear</span>
-                </button>
-              </div>
+          <div className="tt-ws-card relative overflow-hidden">
+            <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0B101B] border-b border-slate-200 dark:border-[#1F2A3E] flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-700 dark:text-slate-300">Input Text</span>
+              <button
+                onClick={() => setText('')}
+                className="text-slate-500 hover:text-rose-500 transition cursor-pointer flex items-center gap-1"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Clear</span>
+              </button>
             </div>
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Paste or type text here to analyze..."
-              rows={10}
+              rows={11}
               className="w-full p-4 bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none resize-y font-sans leading-relaxed"
             />
           </div>
@@ -486,7 +481,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
 
       {/* TAB 2: Text Case Converter */}
       {activeTab === 'case' && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           <div className="flex flex-wrap gap-2">
             {[
               { id: 'upper', label: 'UPPERCASE' },
@@ -502,18 +497,18 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
               <button
                 key={btn.id}
                 onClick={() => applyCaseTransform(btn.id as any)}
-                className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer shadow-2xs"
+                className="tt-ws-btn-secondary px-3.5 py-2 text-xs font-semibold hover:border-blue-500/60 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
               >
                 {btn.label}
               </button>
             ))}
           </div>
 
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 overflow-hidden shadow-xs">
+          <div className="tt-ws-card overflow-hidden">
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              rows={10}
+              rows={11}
               placeholder="Enter text to convert case..."
               className="w-full p-4 bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none resize-y leading-relaxed"
             />
@@ -523,38 +518,38 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
 
       {/* TAB 3: Cleaner & Find/Replace */}
       {activeTab === 'cleaner' && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Quick Cleaning Buttons */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
-            <div className="text-xs font-bold text-slate-700 dark:text-slate-300">Quick Line & Space Tools</div>
+          <div className="tt-ws-card p-4 space-y-3">
+            <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Quick Line & Space Tools</div>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => applyCleaning('dedup')}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer"
+                className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Remove Duplicate Lines
               </button>
               <button
                 onClick={() => applyCleaning('sort-asc')}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer"
+                className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Sort Lines (A → Z)
               </button>
               <button
                 onClick={() => applyCleaning('sort-desc')}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer"
+                className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Sort Lines (Z → A)
               </button>
               <button
                 onClick={() => applyCleaning('spaces')}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer"
+                className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Remove Extra Spaces & Trim
               </button>
               <button
                 onClick={() => applyCleaning('empty')}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer"
+                className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Remove Empty Lines
               </button>
@@ -562,11 +557,11 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
           </div>
 
           {/* Find and Replace Box */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
-            <div className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+          <div className="tt-ws-card p-4 space-y-3">
+            <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
               <span>Find and Replace</span>
               {replaceMessage && (
-                <span className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold animate-pulse">
+                <span className="text-xs text-blue-600 dark:text-blue-400 font-semibold">
                   {replaceMessage}
                 </span>
               )}
@@ -574,24 +569,24 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={findText}
                   onChange={(e) => setFindText(e.target.value)}
                   placeholder="Find..."
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                  className="tt-ws-input w-full pl-9 pr-3 py-2 text-xs"
                 />
               </div>
 
               <div className="relative">
-                <Replace className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <Replace className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={replaceText}
                   onChange={(e) => setReplaceText(e.target.value)}
                   placeholder="Replace with..."
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                  className="tt-ws-input w-full pl-9 pr-3 py-2 text-xs"
                 />
               </div>
             </div>
@@ -603,7 +598,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
                     type="checkbox"
                     checked={matchCase}
                     onChange={(e) => setMatchCase(e.target.checked)}
-                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="rounded accent-blue-600"
                   />
                   <span>Match Case</span>
                 </label>
@@ -612,7 +607,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
                     type="checkbox"
                     checked={useRegex}
                     onChange={(e) => setUseRegex(e.target.checked)}
-                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="rounded accent-blue-600"
                   />
                   <span>Use RegEx</span>
                 </label>
@@ -621,13 +616,13 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleFindReplace(false)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer"
+                  className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
                 >
                   Replace First
                 </button>
                 <button
                   onClick={() => handleFindReplace(true)}
-                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer"
+                  className="tt-ws-btn-primary px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                 >
                   Replace All
                 </button>
@@ -636,7 +631,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
           </div>
 
           {/* Text Area */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 overflow-hidden shadow-xs">
+          <div className="tt-ws-card overflow-hidden">
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -650,39 +645,39 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
 
       {/* TAB 4: Text Difference Checker */}
       {activeTab === 'diff' && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <div className="text-xs font-bold text-slate-700 dark:text-slate-300">Original Text</div>
+              <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Original Text</div>
               <textarea
                 value={diffOriginal}
                 onChange={(e) => setDiffOriginal(e.target.value)}
                 rows={8}
                 placeholder="Paste original text here..."
-                className="w-full p-3 bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 resize-y"
+                className="tt-ws-input w-full p-3 text-xs font-mono resize-y"
               />
             </div>
 
             <div className="space-y-2">
-              <div className="text-xs font-bold text-slate-700 dark:text-slate-300">Modified Text</div>
+              <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Modified Text</div>
               <textarea
                 value={diffModified}
                 onChange={(e) => setDiffModified(e.target.value)}
                 rows={8}
                 placeholder="Paste modified text here..."
-                className="w-full p-3 bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:border-indigo-500 resize-y"
+                className="tt-ws-input w-full p-3 text-xs font-mono resize-y"
               />
             </div>
           </div>
 
           {/* Diff Output Viewer */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 overflow-hidden shadow-xs space-y-2 p-4">
-            <div className="text-xs font-bold text-slate-700 dark:text-slate-300 border-b border-slate-100 dark:border-slate-800 pb-2 flex items-center justify-between">
+          <div className="tt-ws-card overflow-hidden p-4 space-y-2">
+            <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-100 dark:border-[#1F2A3E] pb-2 flex items-center justify-between">
               <span>Comparison Results (Line by Line)</span>
-              <span className="text-[11px] font-normal text-slate-500">
-                <span className="text-emerald-600 font-semibold">+ Added</span> ·{' '}
-                <span className="text-rose-600 font-semibold">- Removed</span> ·{' '}
-                <span className="text-amber-600 font-semibold">~ Changed</span>
+              <span className="text-[11px] font-medium text-slate-500">
+                <span className="text-emerald-600 dark:text-emerald-400">+ Added</span> ·{' '}
+                <span className="text-rose-600 dark:text-rose-400">- Removed</span> ·{' '}
+                <span className="text-amber-600 dark:text-amber-400">~ Changed</span>
               </span>
             </div>
 
@@ -691,7 +686,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
                 if (item.type === 'same') {
                   return (
                     <div key={idx} className="flex items-start gap-3 px-2 py-1 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40 rounded">
-                      <span className="text-[10px] text-slate-400 select-none w-6 text-right shrink-0">{item.lineNum}</span>
+                      <span className="text-[10px] text-slate-400 select-none w-6 text-right shrink-0 tabular-nums">{item.lineNum}</span>
                       <span className="text-slate-400 select-none w-4 text-center"> </span>
                       <span className="break-all">{item.lineA}</span>
                     </div>
@@ -699,7 +694,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
                 } else if (item.type === 'added') {
                   return (
                     <div key={idx} className="flex items-start gap-3 px-2 py-1 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 rounded border-l-2 border-emerald-500">
-                      <span className="text-[10px] text-emerald-500 select-none w-6 text-right shrink-0">{item.lineNum}</span>
+                      <span className="text-[10px] text-emerald-500 select-none w-6 text-right shrink-0 tabular-nums">{item.lineNum}</span>
                       <span className="font-bold select-none w-4 text-center">+</span>
                       <span className="break-all">{item.lineB}</span>
                     </div>
@@ -707,7 +702,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
                 } else if (item.type === 'removed') {
                   return (
                     <div key={idx} className="flex items-start gap-3 px-2 py-1 bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 rounded border-l-2 border-rose-500">
-                      <span className="text-[10px] text-rose-500 select-none w-6 text-right shrink-0">{item.lineNum}</span>
+                      <span className="text-[10px] text-rose-500 select-none w-6 text-right shrink-0 tabular-nums">{item.lineNum}</span>
                       <span className="font-bold select-none w-4 text-center">-</span>
                       <span className="break-all">{item.lineA}</span>
                     </div>
@@ -716,12 +711,12 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
                   return (
                     <div key={idx} className="space-y-0.5">
                       <div className="flex items-start gap-3 px-2 py-1 bg-rose-50/70 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 rounded">
-                        <span className="text-[10px] text-rose-500 select-none w-6 text-right shrink-0">{item.lineNum}</span>
+                        <span className="text-[10px] text-rose-500 select-none w-6 text-right shrink-0 tabular-nums">{item.lineNum}</span>
                         <span className="font-bold select-none w-4 text-center">-</span>
                         <span className="break-all">{item.lineA}</span>
                       </div>
                       <div className="flex items-start gap-3 px-2 py-1 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 rounded">
-                        <span className="text-[10px] text-emerald-500 select-none w-6 text-right shrink-0">{item.lineNum}</span>
+                        <span className="text-[10px] text-emerald-500 select-none w-6 text-right shrink-0 tabular-nums">{item.lineNum}</span>
                         <span className="font-bold select-none w-4 text-center">+</span>
                         <span className="break-all">{item.lineB}</span>
                       </div>
@@ -737,12 +732,12 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
       {/* TAB 5: Markdown Editor & Live Preview */}
       {activeTab === 'markdown' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-semibold">
+          <div className="flex items-center justify-between gap-3">
+            <div className="tt-ws-subpanel flex items-center gap-1 p-1 text-xs font-semibold">
               <button
                 onClick={() => setMarkdownViewMode('split')}
                 className={`px-3 py-1 rounded-md transition cursor-pointer ${
-                  markdownViewMode === 'split' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400'
+                  markdownViewMode === 'split' ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
                 Split View
@@ -750,7 +745,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
               <button
                 onClick={() => setMarkdownViewMode('edit')}
                 className={`px-3 py-1 rounded-md transition cursor-pointer ${
-                  markdownViewMode === 'edit' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400'
+                  markdownViewMode === 'edit' ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
                 Editor Only
@@ -758,7 +753,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
               <button
                 onClick={() => setMarkdownViewMode('preview')}
                 className={`px-3 py-1 rounded-md transition cursor-pointer ${
-                  markdownViewMode === 'preview' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs' : 'text-slate-600 dark:text-slate-400'
+                  markdownViewMode === 'preview' ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
                 Preview Only
@@ -775,7 +770,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
               />
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition cursor-pointer"
+                className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Open .md File
               </button>
@@ -784,8 +779,8 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
 
           <div className={`grid gap-4 ${markdownViewMode === 'split' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
             {(markdownViewMode === 'split' || markdownViewMode === 'edit') && (
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 overflow-hidden shadow-xs">
-                <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">
+              <div className="tt-ws-card overflow-hidden">
+                <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0B101B] border-b border-slate-200 dark:border-[#1F2A3E] text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Markdown Source
                 </div>
                 <textarea
@@ -799,8 +794,8 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
             )}
 
             {(markdownViewMode === 'split' || markdownViewMode === 'preview') && (
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 overflow-hidden shadow-xs flex flex-col">
-                <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">
+              <div className="tt-ws-card overflow-hidden flex flex-col">
+                <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0B101B] border-b border-slate-200 dark:border-[#1F2A3E] text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Formatted Live Preview
                 </div>
                 <div
@@ -816,9 +811,9 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
       {/* TAB 6: URL Slug Generator */}
       {activeTab === 'slug' && (
         <div className="space-y-6">
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="tt-ws-card p-6 space-y-4">
             <div className="space-y-1">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Convert Any Title into a Clean URL Slug</h3>
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white">Convert Any Title into a Clean URL Slug</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Strips special characters, accents, and punctuation, replacing spaces with dashes for clean SEO URLs.
               </p>
@@ -826,29 +821,29 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Original Title / String</label>
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">Original Title / String</label>
                 <input
                   type="text"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder="e.g. 10 Essential Productivity Tools for 2026!"
-                  className="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                  className="tt-ws-input w-full p-3 text-sm"
                 />
               </div>
 
-              <div className="pt-2">
+              <div className="pt-1">
                 <button
                   onClick={() => applyCleaning('slug')}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
+                  className="tt-ws-btn-primary px-4 py-2 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Generate URL Slug</span>
                 </button>
               </div>
 
-              <div className="pt-3">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Generated Slug</label>
-                <div className="p-3 bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between font-mono text-sm text-indigo-600 dark:text-indigo-400">
+              <div className="pt-2">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300 block mb-1">Generated Slug</label>
+                <div className="tt-ws-subpanel p-3 flex items-center justify-between font-mono text-sm text-blue-600 dark:text-blue-400">
                   <span className="truncate mr-2">
                     {text
                       .trim()
@@ -869,7 +864,7 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
                         .replace(/^-+|-+$/g, '');
                       handleCopy(slug);
                     }}
-                    className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-indigo-600 transition cursor-pointer shrink-0"
+                    className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer shrink-0"
                     title="Copy Slug"
                   >
                     <Copy className="w-4 h-4" />

@@ -174,12 +174,24 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
             fileInputRef.current?.click();
           }
         }}
-        className={`relative group cursor-pointer border-2 border-dashed rounded-2xl p-8 sm:p-12 text-center transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none ${
+        className={`tt-dropzone relative group cursor-pointer overflow-hidden rounded-3xl p-8 sm:p-11 text-center transition-all duration-200 border focus-visible:ring-2 focus-visible:outline-none ${
           isDragging
-            ? 'border-[#2563EB] bg-[#EAF1FF]/80 dark:bg-[#172338]/90 scale-[1.01]'
-            : 'border-[#DCE3EF] dark:border-[#1E2D47] hover:border-[#2563EB] dark:hover:border-[#3B82F6] bg-white dark:bg-[#111C2E] hover:bg-[#F5F8FF]/80 dark:hover:bg-[#172338]/80'
+            ? 'border-[var(--tt-cat-accent,#2563EB)] bg-[var(--tt-cat-soft,rgba(37,99,235,0.08))] shadow-xl scale-[1.008]'
+            : 'border-slate-200/90 dark:border-[#1F2A3E] bg-white/95 dark:bg-[#101522] hover:border-[var(--tt-cat-border,rgba(59,130,246,0.5))] hover:shadow-lg hover:shadow-slate-900/5 dark:hover:shadow-black/30'
         }`}
       >
+        {/* Subtle inner dashed frame */}
+        <div
+          className={`pointer-events-none absolute inset-3 rounded-2xl border border-dashed transition-colors duration-200 ${
+            isDragging
+              ? 'border-[var(--tt-cat-accent,#2563EB)]'
+              : 'border-slate-300/80 dark:border-[#293752] group-hover:border-[var(--tt-cat-border,rgba(59,130,246,0.45))]'
+          }`}
+        />
+
+        {/* Subtle dot ambience */}
+        <div className="pointer-events-none absolute inset-0 tt-canvas-dots opacity-40 dark:opacity-30" />
+
         <input
           ref={fileInputRef}
           type="file"
@@ -190,84 +202,82 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
           aria-hidden="true"
         />
 
-        <div className="flex flex-col items-center justify-center space-y-4">
+        <div className="relative z-10 flex flex-col items-center justify-center space-y-4">
           <div
-            className={`w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-300 ${
+            className={`tt-dropzone-icon w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-250 border ${
               isDragging
-                ? 'bg-[#2563EB] text-white shadow-xl shadow-[#2563EB]/40 scale-110 ring-4 ring-[#2563EB]/30'
-                : 'bg-[#EAF1FF] dark:bg-[#172338] text-[#2563EB] dark:text-[#3B82F6] group-hover:scale-105 group-hover:bg-[#2563EB] group-hover:text-white dark:group-hover:bg-[#2563EB] dark:group-hover:text-white'
+                ? 'bg-[var(--tt-cat-accent,#2563EB)] border-white/30 text-white shadow-xl scale-110'
+                : 'bg-[var(--tt-cat-soft,rgba(37,99,235,0.08))] border-[var(--tt-cat-border,rgba(37,99,235,0.28))] text-[var(--tt-cat-accent,#2563EB)] group-hover:scale-105 group-hover:bg-[var(--tt-cat-accent,#2563EB)] group-hover:text-white group-hover:border-transparent group-hover:shadow-lg'
             }`}
           >
             {validating ? (
-              <div className="w-8 h-8 border-3 border-[#2563EB] border-t-transparent rounded-full animate-spin"></div>
+              <div className="w-6 h-6 border-2 border-current border-t-transparent rounded-full animate-spin" />
             ) : (
-              <UploadCloud className={`w-8 h-8 transition-transform duration-300 ${isDragging ? '-translate-y-1' : ''}`} />
+              <UploadCloud className={`w-6 h-6 transition-transform duration-200 ${isDragging ? '-translate-y-0.5' : ''}`} />
             )}
           </div>
 
           <div className="space-y-1.5 max-w-md">
-            <h3 className="text-base sm:text-lg font-bold text-[#101828] dark:text-[#F2F4F7] tracking-tight">
-              {isDragging ? 'Drop your file right here' : title}
+            <h3 className="text-base sm:text-[17px] font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
+              {isDragging ? 'Release to open file' : title}
             </h3>
-            <p className="text-xs sm:text-sm text-[#344054] dark:text-[#B8C4D6]">
-              <span className="font-semibold text-[#2563EB] dark:text-[#3B82F6] underline underline-offset-2">
-                Click to browse files
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-[#AAB6CC]">
+              <span className="font-semibold text-[var(--tt-cat-accent,#2563EB)] underline underline-offset-4 decoration-[var(--tt-cat-border,rgba(59,130,246,0.5))]">
+                Choose from device
               </span>{' '}
-              or drag &amp; drop from your device
+              or drag &amp; drop
             </p>
             {description && description !== 'or browse from your device' && (
-              <p className="text-xs text-[#667085] dark:text-[#94A3B8] leading-relaxed">
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed pt-0.5">
                 {description}
               </p>
             )}
-            <div className="pt-0.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#667085] dark:text-[#8292A9]">
-                <span>or paste with</span>
-                <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-[#EAF1FF] dark:bg-[#172338] border border-[#DCE3EF] dark:border-[#1E2D47] rounded text-[#344054] dark:text-[#B8C4D6]">
-                  Ctrl + V
-                </kbd>
-              </span>
-            </div>
           </div>
 
-          {/* Formats badges */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2">
+          {/* Formats + Paste Shortcut */}
+          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
             {acceptedFormats.map((fmt) => (
               <span
                 key={fmt}
-                className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#EAF1FF] dark:bg-[#172338] text-[#101828] dark:text-[#F2F4F7] border border-[#DCE3EF] dark:border-[#1E2D47]"
+                className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#171E2E] text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-[#24314A]"
               >
                 {fmt.replace('.', '')}
               </span>
             ))}
-            <span className="text-[11px] font-medium text-[#667085] dark:text-[#8292A9] px-1">
-              (Up to 100 MB{multiple ? `, max ${maxFiles} files` : ''})
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 pl-1 tabular-nums">
+              Max 100 MB{multiple ? ` · ${maxFiles} files` : ''}
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-[#1F2A3E]">
+              <span>Paste</span>
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-slate-100 dark:bg-[#171E2E] border border-slate-200 dark:border-[#24314A] rounded text-slate-600 dark:text-slate-300">
+                Ctrl+V
+              </kbd>
             </span>
           </div>
         </div>
       </div>
 
-      {/* Security notice banner */}
-      <div className="mt-3 flex items-center justify-center gap-2 text-xs font-medium text-[#344054] dark:text-[#B8C4D6]">
-        <Shield className="w-3.5 h-3.5 text-[#15803D] dark:text-emerald-400 shrink-0" />
-        <span>Processed locally in your browser or via zero-retention ephemeral streams. Complete privacy guaranteed.</span>
+      {/* Honest privacy notice */}
+      <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 text-center">
+        <Shield className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+        <span>Most tools run locally in your browser; server-assisted routes process transiently without permanent storage.</span>
       </div>
 
       {/* Error Banner */}
       {errorMessage && (
-        <div className="mt-4 p-4 rounded-2xl bg-rose-50/95 dark:bg-rose-950/80 border border-rose-200 dark:border-rose-900/60 shadow-sm flex items-start justify-between gap-3.5 text-rose-900 dark:text-rose-200 text-xs sm:text-sm animate-in fade-in duration-150">
-          <div className="flex items-start gap-3">
-            <div className="w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
-              <AlertCircle className="w-4 h-4" />
+        <div className="mt-3.5 p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 flex items-start justify-between gap-3 text-rose-900 dark:text-rose-200 text-xs sm:text-sm animate-fade-slide-up">
+          <div className="flex items-start gap-2.5">
+            <div className="w-6 h-6 rounded-lg bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+              <AlertCircle className="w-3.5 h-3.5" />
             </div>
             <div className="space-y-0.5">
-              <p className="font-bold text-xs uppercase tracking-wide text-rose-800 dark:text-rose-300">Upload Issue</p>
-              <p className="font-medium text-rose-700 dark:text-rose-200 text-xs sm:text-sm leading-relaxed">{errorMessage}</p>
+              <p className="font-bold text-xs uppercase tracking-wider text-rose-800 dark:text-rose-300">Upload Issue</p>
+              <p className="font-medium text-rose-700 dark:text-rose-200 text-xs leading-relaxed">{errorMessage}</p>
             </div>
           </div>
           <button
             onClick={() => setErrorMessage(null)}
-            className="text-rose-500 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-200 p-1.5 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/50 cursor-pointer transition shrink-0"
+            className="text-rose-500 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-200 p-1 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/50 cursor-pointer transition shrink-0"
             aria-label="Dismiss error"
             title="Dismiss message"
           >
@@ -278,14 +288,14 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
 
       {/* Warning Banner */}
       {warningMessage && (
-        <div className="mt-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/80 border border-amber-300 dark:border-amber-800 flex items-start justify-between gap-3 text-amber-900 dark:text-amber-200 text-xs sm:text-sm animate-in fade-in duration-150">
+        <div className="mt-3.5 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 flex items-start justify-between gap-3 text-amber-900 dark:text-amber-200 text-xs sm:text-sm animate-fade-slide-up">
           <div className="flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
             <span className="font-medium">{warningMessage}</span>
           </div>
           <button
             onClick={() => setWarningMessage(null)}
-            className="text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-200 p-0.5 cursor-pointer"
+            className="text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-200 p-1 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/50 cursor-pointer transition"
             aria-label="Dismiss warning"
           >
             <X className="w-4 h-4" />

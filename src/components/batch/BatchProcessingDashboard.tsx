@@ -203,42 +203,32 @@ export const BatchProcessingDashboard: React.FC<BatchProcessingDashboardProps> =
   };
 
   return (
-    <div className="w-full h-full flex flex-col bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 select-none">
+    <div className="w-full h-full flex flex-col bg-white dark:bg-[#0B101B] text-slate-800 dark:text-slate-100 select-none">
       {/* 1. Header Bar */}
-      <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 bg-slate-50/50 dark:bg-slate-900/50">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
-            <Layers className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-                Batch Processing Dashboard
-              </h2>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
-                PRO ENGINE
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Real-time multi-file pipeline monitor, status controllers, and batch archiver
-            </p>
-          </div>
+      <div className="p-4 sm:p-6 border-b border-slate-200 dark:border-[#1F2A3E] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 bg-slate-50/70 dark:bg-[#080B14]">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+            Batch Processing Dashboard
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Real-time multi-file pipeline monitor, status controllers, and batch archiver
+          </p>
         </div>
 
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <button
             onClick={addDemoBatch}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer border border-slate-200 dark:border-slate-700"
+            className="tt-ws-btn-secondary flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer"
             title="Populate test batch jobs to test pause, retry, and zip download"
           >
-            <PlusCircle className="w-3.5 h-3.5 text-indigo-500" />
+            <PlusCircle className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             <span>Simulate Batch</span>
           </button>
 
           {onClose && (
             <button
               onClick={onClose}
-              className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               aria-label="Close Dashboard"
             >
               <X className="w-5 h-5" />
@@ -248,51 +238,51 @@ export const BatchProcessingDashboard: React.FC<BatchProcessingDashboardProps> =
       </div>
 
       {/* 2. Key Metrics Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 p-4 sm:px-6 bg-slate-100/50 dark:bg-slate-950/40 border-b border-slate-200 dark:border-slate-800 shrink-0">
-        <div className="p-3 rounded-xl bg-white dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-          <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 p-4 sm:px-6 bg-slate-50/50 dark:bg-[#080B14]/60 border-b border-slate-200 dark:border-[#1F2A3E] shrink-0">
+        <div className="tt-ws-card p-3">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Total Tasks
           </span>
-          <div className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+          <div className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">
             {jobs.length}
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-white dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-          <span className="text-[10px] uppercase font-bold tracking-wider text-indigo-500">
+        <div className="tt-ws-card p-3">
+          <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
             In Progress
           </span>
-          <div className="text-lg sm:text-xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5 flex items-center gap-1.5">
+          <div className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 mt-0.5 flex items-center gap-1.5 tabular-nums">
             <span>{activeJobs.length + pausedJobs.length}</span>
             {activeJobs.length > 0 && (
-              <span className="w-2 h-2 rounded-full bg-indigo-500 animate-ping" />
+              <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
             )}
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-white dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-          <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500">
+        <div className="tt-ws-card p-3">
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Queued
           </span>
-          <div className="text-lg sm:text-xl font-extrabold text-slate-700 dark:text-slate-300 mt-0.5">
+          <div className="text-lg sm:text-xl font-bold text-slate-700 dark:text-slate-300 mt-0.5 tabular-nums">
             {waitingJobs.length}
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-white dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-          <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-500">
+        <div className="tt-ws-card p-3">
+          <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
             Completed
           </span>
-          <div className="text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">
+          <div className="text-lg sm:text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
             {completedJobs.length}
           </div>
         </div>
 
-        <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-white dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
-          <span className="text-[10px] uppercase font-bold tracking-wider text-rose-500">
+        <div className="col-span-2 sm:col-span-1 tt-ws-card p-3">
+          <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
             Failed / Cancelled
           </span>
-          <div className="text-lg sm:text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">
+          <div className="text-lg sm:text-xl font-bold text-rose-600 dark:text-rose-400 mt-0.5 tabular-nums">
             {failedJobs.length}
           </div>
         </div>
@@ -323,12 +313,12 @@ export const BatchProcessingDashboard: React.FC<BatchProcessingDashboardProps> =
           </div>
 
           {/* Status Tabs */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 shrink-0 overflow-x-auto text-xs font-semibold">
+          <div className="tt-ws-subpanel flex items-center gap-1 p-1 shrink-0 overflow-x-auto text-xs font-semibold tabular-nums">
             <button
               onClick={() => setSelectedStatusTab('all')}
               className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
                 selectedStatusTab === 'all'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -338,7 +328,7 @@ export const BatchProcessingDashboard: React.FC<BatchProcessingDashboardProps> =
               onClick={() => setSelectedStatusTab('active')}
               className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
                 selectedStatusTab === 'active'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -348,7 +338,7 @@ export const BatchProcessingDashboard: React.FC<BatchProcessingDashboardProps> =
               onClick={() => setSelectedStatusTab('waiting')}
               className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
                 selectedStatusTab === 'waiting'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -358,7 +348,7 @@ export const BatchProcessingDashboard: React.FC<BatchProcessingDashboardProps> =
               onClick={() => setSelectedStatusTab('completed')}
               className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
                 selectedStatusTab === 'completed'
-                  ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
+                  ? 'bg-white dark:bg-[#101522] text-emerald-600 dark:text-emerald-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -368,7 +358,7 @@ export const BatchProcessingDashboard: React.FC<BatchProcessingDashboardProps> =
               onClick={() => setSelectedStatusTab('failed')}
               className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
                 selectedStatusTab === 'failed'
-                  ? 'bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 shadow-xs'
+                  ? 'bg-white dark:bg-[#101522] text-rose-600 dark:text-rose-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -725,8 +715,8 @@ export const BatchProcessingDashboard: React.FC<BatchProcessingDashboardProps> =
       </div>
 
       {/* 5. Sticky Footer: Batch ZIP Archiver & Final Summary */}
-      <div className="p-4 sm:px-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="text-xs text-slate-500 dark:text-slate-400 text-center sm:text-left">
+      <div className="p-4 sm:px-6 border-t border-slate-200 dark:border-[#1F2A3E] bg-slate-50 dark:bg-[#080B14] shrink-0 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="text-xs text-slate-500 dark:text-slate-400 text-center sm:text-left tabular-nums">
           <span className="font-semibold text-slate-700 dark:text-slate-300">
             {completedJobs.length} of {jobs.length} tasks ready
           </span>
@@ -739,7 +729,7 @@ export const BatchProcessingDashboard: React.FC<BatchProcessingDashboardProps> =
           {jobs.length > 0 && (
             <button
               onClick={clearAllJobs}
-              className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="px-3 py-2 rounded-lg text-xs font-semibold text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             >
               Clear All
             </button>
@@ -748,7 +738,7 @@ export const BatchProcessingDashboard: React.FC<BatchProcessingDashboardProps> =
           <button
             onClick={handleDownloadAllZip}
             disabled={completedJobs.length === 0 || isZipping}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:hover:bg-indigo-600 text-white text-xs font-bold transition shadow-md shadow-indigo-600/20 cursor-pointer"
+            className="tt-ws-btn-primary flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 disabled:opacity-40 text-xs font-semibold cursor-pointer tabular-nums"
           >
             {isZipping ? (
               <>

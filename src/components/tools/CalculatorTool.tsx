@@ -480,22 +480,19 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <Calculator className="w-5 h-5" />
-            </div>
-            <span>Calculators & Conversion</span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+            Calculators & Conversion
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Standard calculator, 8-category unit conversions, percentages, days between dates & countdown timers.
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/60 scrollbar-none">
+      <div className="tt-ws-subpanel flex items-center gap-1 overflow-x-auto p-1 scrollbar-none">
         {[
           { id: 'calc', label: 'Calculator', icon: Calculator },
           { id: 'unit', label: 'Unit Converter', icon: ArrowRightLeft },
@@ -512,8 +509,8 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
               onClick={() => setActiveTab(tab.id as CalculatorTab)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                 isActive
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-700/50'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/70 dark:border-[#1F2A3E]'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -527,40 +524,40 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
       {activeTab === 'calc' && (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start max-w-2xl mx-auto">
           {/* Keypad */}
-          <div className="md:col-span-8 p-5 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-md space-y-4">
+          <div className="tt-ws-card md:col-span-8 p-5 space-y-4">
             {/* Display */}
-            <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-900 text-right space-y-1">
-              <div className="text-xs font-mono text-slate-400 h-5 overflow-hidden">
+            <div className="tt-ws-subpanel p-4 text-right space-y-1">
+              <div className="text-xs font-mono text-slate-400 h-5 overflow-hidden tabular-nums">
                 {calcEquation || ' '}
               </div>
-              <div className="text-3xl sm:text-4xl font-mono font-bold text-slate-900 dark:text-white truncate">
+              <div className="text-3xl sm:text-4xl font-mono font-bold text-slate-900 dark:text-white truncate tabular-nums">
                 {calcDisplay}
               </div>
             </div>
 
             {/* Grid */}
-            <div className="grid grid-cols-4 gap-2 text-sm font-semibold">
+            <div className="grid grid-cols-4 gap-2 text-sm font-semibold tabular-nums">
               <button
                 onClick={handleCalcClear}
-                className="p-3.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-750 text-rose-600 dark:text-rose-400 transition cursor-pointer"
+                className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-rose-600 dark:text-rose-400 transition cursor-pointer"
               >
                 C
               </button>
               <button
                 onClick={handleCalcToggleSign}
-                className="p-3.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-300 transition cursor-pointer"
+                className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition cursor-pointer"
               >
                 ±
               </button>
               <button
                 onClick={handleCalcPercent}
-                className="p-3.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-300 transition cursor-pointer"
+                className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition cursor-pointer"
               >
                 %
               </button>
               <button
                 onClick={() => handleCalcOperator('÷')}
-                className="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white transition cursor-pointer"
+                className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white transition cursor-pointer"
               >
                 ÷
               </button>
@@ -569,14 +566,14 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
                 <button
                   key={n}
                   onClick={() => handleCalcNumber(n)}
-                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-white transition cursor-pointer text-base"
+                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101B] border border-slate-200/70 dark:border-[#1F2A3E] hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-900 dark:text-white transition cursor-pointer text-base"
                 >
                   {n}
                 </button>
               ))}
               <button
                 onClick={() => handleCalcOperator('×')}
-                className="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white transition cursor-pointer"
+                className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white transition cursor-pointer"
               >
                 ×
               </button>
@@ -585,14 +582,14 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
                 <button
                   key={n}
                   onClick={() => handleCalcNumber(n)}
-                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-white transition cursor-pointer text-base"
+                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101B] border border-slate-200/70 dark:border-[#1F2A3E] hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-900 dark:text-white transition cursor-pointer text-base"
                 >
                   {n}
                 </button>
               ))}
               <button
                 onClick={() => handleCalcOperator('-')}
-                className="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white transition cursor-pointer text-lg"
+                className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white transition cursor-pointer text-lg"
               >
                 −
               </button>
@@ -601,33 +598,33 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
                 <button
                   key={n}
                   onClick={() => handleCalcNumber(n)}
-                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-white transition cursor-pointer text-base"
+                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101B] border border-slate-200/70 dark:border-[#1F2A3E] hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-900 dark:text-white transition cursor-pointer text-base"
                 >
                   {n}
                 </button>
               ))}
               <button
                 onClick={() => handleCalcOperator('+')}
-                className="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white transition cursor-pointer text-lg"
+                className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-600 hover:text-white transition cursor-pointer text-lg"
               >
                 +
               </button>
 
               <button
                 onClick={() => handleCalcNumber('0')}
-                className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-white transition cursor-pointer text-base col-span-2"
+                className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101B] border border-slate-200/70 dark:border-[#1F2A3E] hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-900 dark:text-white transition cursor-pointer text-base col-span-2"
               >
                 0
               </button>
               <button
                 onClick={handleCalcDecimal}
-                className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-white transition cursor-pointer text-base font-bold"
+                className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B101B] border border-slate-200/70 dark:border-[#1F2A3E] hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-900 dark:text-white transition cursor-pointer text-base font-bold"
               >
                 .
               </button>
               <button
                 onClick={handleCalcEquals}
-                className="p-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer text-lg shadow-sm"
+                className="tt-ws-btn-primary p-3.5 text-lg cursor-pointer"
               >
                 =
               </button>
@@ -635,16 +632,16 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
           </div>
 
           {/* History Tape Column */}
-          <div className="md:col-span-4 p-5 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
+          <div className="tt-ws-card md:col-span-4 p-5 space-y-3">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
               <span className="flex items-center gap-1.5">
-                <History className="w-3.5 h-3.5 text-indigo-500" />
+                <History className="w-3.5 h-3.5 text-blue-500" />
                 <span>History</span>
               </span>
               {calcHistory.length > 0 && (
                 <button
                   onClick={() => setCalcHistory([])}
-                  className="text-slate-400 hover:text-red-500 text-[11px] cursor-pointer"
+                  className="text-slate-400 hover:text-rose-500 text-[11px] cursor-pointer"
                 >
                   Clear
                 </button>
@@ -662,7 +659,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
                       const res = entry.split('=')[1]?.trim();
                       if (res) setCalcDisplay(res);
                     }}
-                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 font-mono text-xs text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 cursor-pointer transition text-right"
+                    className="tt-ws-subpanel p-2 font-mono text-xs text-slate-700 dark:text-slate-300 hover:border-blue-500/50 cursor-pointer transition text-right tabular-nums"
                   >
                     {entry}
                   </div>
@@ -676,10 +673,10 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
       {/* TAB 2: UNIT CONVERTER */}
       {activeTab === 'unit' && (
         <div className="max-w-2xl mx-auto space-y-6">
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-6 shadow-xs">
+          <div className="tt-ws-card p-6 space-y-6">
             {/* Category Select */}
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                 Conversion Category
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -689,8 +686,8 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
                     onClick={() => setUnitCategory(key as UnitCategory)}
                     className={`py-2 px-3 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                       unitCategory === key
-                        ? 'bg-indigo-50 dark:bg-indigo-950/70 border-indigo-500 text-indigo-700 dark:text-indigo-300 font-bold'
-                        : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                        ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-600 text-blue-700 dark:text-blue-300'
+                        : 'bg-slate-50 dark:bg-[#0B101B] border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                   >
                     {cat.label}
@@ -1036,16 +1033,16 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
       {/* TAB 5: STOPWATCH */}
       {activeTab === 'stopwatch' && (
         <div className="max-w-md mx-auto space-y-6 text-center">
-          <div className="p-8 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
-            <div className="text-5xl font-mono font-black text-slate-900 dark:text-white tracking-wider">
+          <div className="tt-ws-card p-8 space-y-6">
+            <div className="text-5xl font-mono font-bold text-slate-900 dark:text-white tracking-wider tabular-nums">
               {formatSwTime(swTime)}
             </div>
 
             <div className="flex items-center justify-center gap-3">
               <button
                 onClick={() => setSwRunning(!swRunning)}
-                className={`px-6 py-3 rounded-2xl font-bold text-sm text-white transition flex items-center gap-2 cursor-pointer shadow-sm ${
-                  swRunning ? 'bg-amber-600 hover:bg-amber-700' : 'bg-indigo-600 hover:bg-indigo-700'
+                className={`px-6 py-3 rounded-xl font-semibold text-sm text-white transition flex items-center gap-2 cursor-pointer ${
+                  swRunning ? 'bg-amber-600 hover:bg-amber-700' : 'bg-blue-600 hover:bg-blue-700'
                 }`}
               >
                 {swRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -1061,7 +1058,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
                     setSwLaps([]);
                   }
                 }}
-                className="px-5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm transition cursor-pointer"
+                className="tt-ws-btn-secondary px-5 py-3 text-sm font-semibold cursor-pointer"
               >
                 {swRunning ? 'Lap' : 'Reset'}
               </button>
@@ -1069,11 +1066,11 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
 
             {/* Lap Times Tape */}
             {swLaps.length > 0 && (
-              <div className="space-y-1.5 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs font-mono max-h-48 overflow-y-auto pr-1">
+              <div className="space-y-1.5 pt-4 border-t border-slate-100 dark:border-[#1F2A3E] text-xs font-mono max-h-48 overflow-y-auto pr-1 tabular-nums">
                 {swLaps.map((lap, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400">
+                  <div key={idx} className="tt-ws-subpanel flex items-center justify-between p-2 text-slate-600 dark:text-slate-400">
                     <span>Lap {swLaps.length - idx}</span>
-                    <span className="font-bold text-slate-900 dark:text-white">{formatSwTime(lap)}</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{formatSwTime(lap)}</span>
                   </div>
                 ))}
               </div>
@@ -1085,9 +1082,9 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
       {/* TAB 6: COUNTDOWN TIMER */}
       {activeTab === 'timer' && (
         <div className="max-w-md mx-auto space-y-6 text-center">
-          <div className="p-8 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-6 shadow-sm">
+          <div className="tt-ws-card p-8 space-y-6">
             {/* Display */}
-            <div className="text-6xl font-mono font-black text-indigo-600 dark:text-indigo-400 tracking-wider">
+            <div className="text-6xl font-mono font-bold text-blue-600 dark:text-blue-400 tracking-wider tabular-nums">
               {formatTimerTime(timerRemaining)}
             </div>
 
@@ -1107,10 +1104,10 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
                       setTimerInitialSeconds(p.sec);
                       setTimerRemaining(p.sec);
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer tabular-nums ${
                       timerInitialSeconds === p.sec
-                        ? 'bg-indigo-50 dark:bg-indigo-950/70 border-indigo-400 text-indigo-700 dark:text-indigo-300'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-600 text-blue-700 dark:text-blue-300'
+                        : 'border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     {p.label}
@@ -1123,8 +1120,8 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
             <div className="flex items-center justify-center gap-3">
               <button
                 onClick={() => setTimerRunning(!timerRunning)}
-                className={`px-6 py-3 rounded-2xl font-bold text-sm text-white transition flex items-center gap-2 cursor-pointer shadow-sm ${
-                  timerRunning ? 'bg-amber-600 hover:bg-amber-700' : 'bg-indigo-600 hover:bg-indigo-700'
+                className={`px-6 py-3 rounded-xl font-semibold text-sm text-white transition flex items-center gap-2 cursor-pointer ${
+                  timerRunning ? 'bg-amber-600 hover:bg-amber-700' : 'bg-blue-600 hover:bg-blue-700'
                 }`}
               >
                 {timerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -1136,7 +1133,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
                   setTimerRunning(false);
                   setTimerRemaining(timerInitialSeconds);
                 }}
-                className="px-5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm transition cursor-pointer"
+                className="tt-ws-btn-secondary px-5 py-3 text-sm font-semibold cursor-pointer"
               >
                 Reset
               </button>

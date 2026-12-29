@@ -169,23 +169,19 @@ export const PdfCompareTool: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-300">
-      <div className="space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 text-xs font-bold">
-          <GitCompare className="w-3.5 h-3.5" />
-          <span>Visual & Structural Document Diff</span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      <div className="space-y-1.5">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
           Compare Two PDF Documents
         </h1>
-        <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400">
-          Inspect visual page alterations, added/removed text passages, dimension deviations, and pixel discrepancies side by side.
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Inspect visual page alterations, added or removed text passages, dimension deviations, and pixel discrepancies side by side.
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Document 1 */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-          <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center justify-between">
+        <div className="tt-ws-card p-5 space-y-3">
+          <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center justify-between">
             <span>Document 1 (Original)</span>
             {pages1.length > 0 && <span className="text-xs text-indigo-600 font-bold">{pages1.length} Pages</span>}
           </h3>
@@ -219,8 +215,8 @@ export const PdfCompareTool: React.FC = () => {
         </div>
 
         {/* Document 2 */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-          <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center justify-between">
+        <div className="tt-ws-card p-5 space-y-3">
+          <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center justify-between">
             <span>Document 2 (Modified)</span>
             {pages2.length > 0 && <span className="text-xs text-indigo-600 font-bold">{pages2.length} Pages</span>}
           </h3>
@@ -269,7 +265,7 @@ export const PdfCompareTool: React.FC = () => {
           <button
             onClick={handleCompare}
             disabled={analyzing}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition cursor-pointer"
+            className="tt-ws-btn-primary inline-flex items-center gap-2 px-6 py-3 font-semibold text-sm cursor-pointer"
           >
             {analyzing ? (
               <>
@@ -338,7 +334,7 @@ export const PdfCompareTool: React.FC = () => {
           </div>
 
           {/* View Mode Tabs & Page Selector */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+          <div className="tt-ws-toolbar p-3.5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sticky top-[76px] z-20">
             <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
               <button
                 onClick={() => setViewMode('side-by-side')}

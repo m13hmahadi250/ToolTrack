@@ -158,18 +158,14 @@ export const ImageSubmissionCompressor: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 text-xs font-bold mb-2">
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>Target KB Compressor • Form & Portal Submissions</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Image Size for Online Submission
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
-            Meet strict online upload requirements (100 KB, 200 KB, 500 KB, 1 MB) for college admissions, exams, visa applications, and student IDs without losing face/photo clarity.
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
+            Meet strict online upload limits (100 KB, 200 KB, 500 KB, 1 MB) for admissions, exams, visa forms, and student IDs without losing clarity.
           </p>
         </div>
 
@@ -179,15 +175,15 @@ export const ImageSubmissionCompressor: React.FC = () => {
               setFile(null);
               setResult(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-3.5 py-2 text-xs"
           >
-            Select Another Image
+            Select another image
           </button>
         )}
       </div>
 
       {!file ? (
-        <div className="max-w-2xl mx-auto space-y-4">
+        <div className="max-w-2xl mx-auto">
           <FileUploader
             acceptedFormats={['.png', '.jpg', '.jpeg', '.webp']}
             multiple={false}
@@ -198,14 +194,14 @@ export const ImageSubmissionCompressor: React.FC = () => {
           />
         </div>
       ) : (
-        <div className="max-w-xl mx-auto space-y-6">
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div className="max-w-xl mx-auto space-y-5">
+          <div className="tt-ws-card p-6 space-y-6">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-200/80 dark:border-[#1F2A3E]">
               <div className="min-w-0">
-                <h3 className="font-bold text-base text-slate-900 dark:text-white truncate">
+                <h3 className="font-semibold text-sm text-slate-900 dark:text-white truncate">
                   {file.name}
                 </h3>
-                <span className="text-xs text-slate-500 font-mono">
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                   Original: {(file.size / 1024).toFixed(1)} KB ({details?.width} × {details?.height} px)
                 </span>
               </div>
@@ -213,11 +209,11 @@ export const ImageSubmissionCompressor: React.FC = () => {
 
             {/* Target KB Presets */}
             <div className="space-y-3">
-              <label className="font-bold text-xs text-slate-800 dark:text-slate-200 block">
-                Target Maximum Size:
+              <label className="font-medium text-xs text-slate-700 dark:text-slate-300 block">
+                Target maximum size
               </label>
 
-              <div className="grid grid-cols-4 gap-2 text-xs font-bold">
+              <div className="grid grid-cols-4 gap-2 text-xs font-semibold tabular-nums">
                 {[100, 200, 500, 1000].map((kb) => (
                   <button
                     key={kb}
@@ -225,10 +221,10 @@ export const ImageSubmissionCompressor: React.FC = () => {
                       setTargetKb(kb);
                       setCustomKb('');
                     }}
-                    className={`py-3 rounded-xl border text-center transition cursor-pointer ${
+                    className={`py-2.5 rounded-xl border text-center transition cursor-pointer ${
                       targetKb === kb && !customKb
-                        ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 shadow-xs'
-                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+                        ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
+                        : 'border-slate-200 dark:border-[#1F2A3E] bg-white dark:bg-[#0B101B] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#141B2D]'
                     }`}
                   >
                     {kb >= 1000 ? `${kb / 1000} MB` : `${kb} KB`}
@@ -236,14 +232,14 @@ export const ImageSubmissionCompressor: React.FC = () => {
                 ))}
               </div>
 
-              <div className="pt-2 flex items-center gap-2 text-xs">
-                <span className="text-slate-500">Custom Target (KB):</span>
+              <div className="pt-1 flex items-center gap-2.5 text-xs">
+                <span className="text-slate-500 dark:text-slate-400">Custom target (KB)</span>
                 <input
                   type="number"
                   placeholder="e.g. 150"
                   value={customKb}
                   onChange={(e) => setCustomKb(e.target.value)}
-                  className="w-28 p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                  className="tt-ws-input w-28 px-3 py-1.5 font-mono tabular-nums"
                 />
               </div>
             </div>
@@ -251,66 +247,127 @@ export const ImageSubmissionCompressor: React.FC = () => {
             <button
               onClick={handleCompress}
               disabled={processing}
-              className="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="tt-ws-btn-primary w-full py-3 px-5 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              <Minimize2 className="w-5 h-5" />
-              <span>Compress Image to Target Size</span>
+              <Minimize2 className="w-4 h-4" />
+              <span>Compress image to target size</span>
             </button>
 
             {processing && (
-              <div className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center gap-3 text-indigo-700 dark:text-indigo-300 animate-in fade-in duration-200">
-                <div className="w-4 h-4 border-2 border-indigo-600 dark:border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
-                <span className="font-bold text-xs">Optimizing original image to target size (debounced)...</span>
+              <div className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/35 border border-blue-200/80 dark:border-blue-800/60 flex items-center justify-center gap-2.5 text-blue-700 dark:text-blue-300 animate-in fade-in duration-200">
+                <div className="w-4 h-4 border-2 border-blue-600 dark:border-blue-400 border-t-transparent rounded-full animate-spin"></div>
+                <span className="font-medium text-xs">Optimizing image to target size...</span>
               </div>
             )}
 
             {/* Results */}
-            {result && !processing && (
-              <div className="p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 space-y-4 animate-in fade-in">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                    <div>
-                      <span className="font-extrabold text-sm text-emerald-900 dark:text-emerald-200 block">
-                        Target Met Successfully
+            {result && !processing && (() => {
+              const targetMet = result.outputSize <= result.targetKbUsed * 1024;
+              return (
+                <div
+                  className={`p-5 rounded-xl border space-y-4 animate-in fade-in ${
+                    targetMet
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/35 border-emerald-200/90 dark:border-emerald-800/70'
+                      : 'bg-amber-50/70 dark:bg-amber-950/35 border-amber-300/80 dark:border-amber-800/70'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <CheckCircle2
+                        className={`w-5 h-5 shrink-0 ${
+                          targetMet ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                        }`}
+                      />
+                      <div>
+                        <span
+                          className={`font-semibold text-sm block ${
+                            targetMet
+                              ? 'text-emerald-900 dark:text-emerald-200'
+                              : 'text-amber-900 dark:text-amber-200'
+                          }`}
+                        >
+                          {targetMet
+                            ? 'Target met successfully'
+                            : 'Target size not reached'}
+                        </span>
+                        <span
+                          className={`text-xs font-mono tabular-nums ${
+                            targetMet
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : 'text-amber-800 dark:text-amber-300'
+                          }`}
+                        >
+                          {targetMet
+                            ? `Within ≤ ${result.targetKbUsed} KB · ${result.width}×${result.height}px`
+                            : `Closest result: ${(result.outputSize / 1024).toFixed(1)} KB vs ${result.targetKbUsed} KB · ${result.width}×${result.height}px`}
+                        </span>
+                      </div>
+                    </div>
+                    {result.savedPercent > 0 && (
+                      <span
+                        className={`font-mono font-semibold text-xs tabular-nums ${
+                          targetMet
+                            ? 'text-emerald-700 dark:text-emerald-300'
+                            : 'text-amber-800 dark:text-amber-300'
+                        }`}
+                      >
+                        −{result.savedPercent}%
                       </span>
-                      <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-mono">
-                        Target limit: ≤ {result.targetKbUsed} KB • {result.width}×{result.height}px
+                    )}
+                  </div>
+
+                  {!targetMet && (
+                    <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                      This image could not be compressed under {result.targetKbUsed} KB without severe quality loss. Try increasing the limit slightly or resizing the image dimensions first.
+                    </p>
+                  )}
+
+                  <div className={`flex items-center justify-between font-mono text-xs tabular-nums pt-2 border-t ${targetMet ? 'border-emerald-200/70 dark:border-emerald-800/60' : 'border-amber-200/70 dark:border-amber-800/60'}`}>
+                    <div>
+                      <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-sans">Original</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        {(result.originalSize / 1024).toFixed(1)} KB
+                      </span>
+                    </div>
+                    <ArrowRight
+                      className={`w-4 h-4 ${
+                        targetMet ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                      }`}
+                    />
+                    <div className="text-right">
+                      <span
+                        className={`block text-[11px] font-sans font-medium ${
+                          targetMet ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'
+                        }`}
+                      >
+                        Compressed result
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          targetMet
+                            ? 'text-emerald-800 dark:text-emerald-200'
+                            : 'text-amber-800 dark:text-amber-200'
+                        }`}
+                      >
+                        {(result.outputSize / 1024).toFixed(1)} KB
                       </span>
                     </div>
                   </div>
-                  {result.savedPercent > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-200 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-100 font-bold text-xs">
-                      -{result.savedPercent}%
-                    </span>
-                  )}
-                </div>
 
-                <div className="flex items-center justify-between font-mono text-xs">
-                  <div>
-                    <span className="text-slate-500 block text-[10px] uppercase font-sans">Original</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                      {(result.originalSize / 1024).toFixed(1)} KB
-                    </span>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-emerald-600" />
-                  <div>
-                    <span className="text-emerald-600 block text-[10px] uppercase font-sans font-bold">Compressed Result</span>
-                    <span className="font-extrabold text-emerald-700 dark:text-emerald-300">
-                      {(result.outputSize / 1024).toFixed(1)} KB
-                    </span>
-                  </div>
+                  <button
+                    onClick={downloadImage}
+                    className={`w-full py-2.5 px-4 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition ${
+                      targetMet
+                        ? 'bg-emerald-600 hover:bg-emerald-700'
+                        : 'bg-amber-600 hover:bg-amber-700'
+                    }`}
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>{targetMet ? 'Download submission image' : 'Download best result'}</span>
+                  </button>
                 </div>
-
-                <button
-                  onClick={downloadImage}
-                  className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-md flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download Submission Image</span>
-                </button>
-              </div>
-            )}
+              );
+            })()}
           </div>
         </div>
       )}

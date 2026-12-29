@@ -29,9 +29,13 @@ import {
   ChevronUp,
   Undo2,
   Redo2,
+  MoreHorizontal,
+  PanelBottom,
+  PanelTop,
+  PanelLeft,
   Feather,
-  Wand2,
-  Shapes,
+  Plus,
+  Check,
 } from 'lucide-react';
 import {
   WhiteboardTool,
@@ -39,6 +43,34 @@ import {
   SmoothingMode,
   PenCursorChoice,
 } from '../../types/whiteboard';
+
+type DockPosition = 'bottom' | 'top' | 'left';
+
+const DOCK_STORAGE_KEY = 'tooltrack_whiteboard_toolbar_dock';
+const FAV_COLORS_KEY = 'tooltrack_wb_favorite_colors';
+
+const DEFAULT_FAV_COLORS = [
+  '#0f172a',
+  '#2563eb',
+  '#ef4444',
+  '#10b981',
+  '#f59e0b',
+  '#8b5cf6',
+];
+
+const QUICK_THICKNESSES = [
+  { label: 'Fine', value: 2 },
+  { label: 'Medium', value: 4 },
+  { label: 'Bold', value: 8 },
+  { label: 'Marker', value: 14 },
+];
+
+const PEN_STYLES: Array<{ id: PenStyle; label: string; icon: React.ReactNode }> = [
+  { id: 'fountain', label: 'Fountain', icon: <Feather className="w-3.5 h-3.5" /> },
+  { id: 'ballpoint', label: 'Ballpoint', icon: <PenTool className="w-3.5 h-3.5" /> },
+  { id: 'pencil', label: 'Pencil', icon: <Pencil className="w-3.5 h-3.5" /> },
+  { id: 'marker', label: 'Marker', icon: <Highlighter className="w-3.5 h-3.5" /> },
+];
 
 const getActiveToolIcon = (tool: WhiteboardTool) => {
   switch (tool) {
@@ -104,6 +136,8 @@ interface WhiteboardToolbarProps {
   onUndo: () => void;
   onRedo: () => void;
   isPresentationMode?: boolean;
+  currentStrokeColor?: string;
+  onChangeStrokeColor?: (color: string) => void;
   currentStrokeWidth?: number;
   onChangeStrokeWidth?: (w: number) => void;
   currentPenStyle?: PenStyle;
@@ -116,13 +150,38 @@ interface WhiteboardToolbarProps {
   onToggleBeautify?: () => void;
   isSmartShapeEnabled?: boolean;
   onToggleSmartShape?: () => void;
-  // Eraser properties
   eraserSize?: number;
   onChangeEraserSize?: (size: number) => void;
   eraserMode?: 'precision' | 'stroke';
   onChangeEraserMode?: (mode: 'precision' | 'stroke') => void;
   isDrawingActive?: boolean;
 }
+
+const SHAPE_TOOLS: Array<{ id: WhiteboardTool; label: string; icon: React.ReactNode }> = [
+  { id: 'rectangle', label: 'Rectangle (R)', icon: <Square className="w-4 h-4" /> },
+  { id: 'circle', label: 'Circle (O)', icon: <Circle className="w-4 h-4" /> },
+  { id: 'rounded_rectangle', label: 'Rounded Rect', icon: <Sparkles className="w-4 h-4" /> },
+  { id: 'diamond', label: 'Diamond', icon: <Diamond className="w-4 h-4" /> },
+  { id: 'triangle', label: 'Triangle', icon: <Triangle className="w-4 h-4" /> },
+  { id: 'polygon', label: 'Hexagon', icon: <Hexagon className="w-4 h-4" /> },
+  { id: 'star', label: 'Star', icon: <Star className="w-4 h-4" /> },
+  { id: 'line', label: 'Line (L)', icon: <Minus className="w-4 h-4" /> },
+  { id: 'arrow', label: 'Arrow (A)', icon: <ArrowRight className="w-4 h-4" /> },
+  { id: 'double_arrow', label: 'Double Arrow', icon: <MoveHorizontal className="w-4 h-4" /> },
+];
+
+const SECONDARY_TOOLS: Array<{
+  id: WhiteboardTool;
+  label: string;
+  shortcut?: string;
+  icon: React.ReactNode;
+}> = [
+  { id: 'lasso', label: 'Lasso Select', shortcut: 'Q', icon: <LassoSelect className="w-4 h-4" /> },
+  { id: 'connector', label: 'Connector', shortcut: 'C', icon: <GitCommit className="w-4 h-4" /> },
+  { id: 'frame', label: 'Frame / Slide', shortcut: 'F', icon: <Maximize className="w-4 h-4" /> },
+  { id: 'laser', label: 'Laser Pointer', icon: <Flame className="w-4 h-4 text-rose-500" /> },
+  { id: 'measure', label: 'Measure Ruler', icon: <Ruler className="w-4 h-4" /> },
+];
 
 export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
   activeTool,
@@ -133,14 +192,12 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
   onUndo,
   onRedo,
   isPresentationMode = false,
-  currentStrokeWidth = 3,
+  currentStrokeColor = '#3b82f6',
+  onChangeStrokeColor,
+  currentStrokeWidth = 4,
   onChangeStrokeWidth,
   currentPenStyle = 'fountain',
   onChangePenStyle,
-  penCursorChoice = 'auto',
-  onChangePenCursorChoice,
-  smoothingMode = 'smooth',
-  onChangeSmoothingMode,
   isBeautifyEnabled = false,
   onToggleBeautify,
   isSmartShapeEnabled = false,
@@ -152,14 +209,34 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
   isDrawingActive = false,
 }) => {
   const [shapesMenuOpen, setShapesMenuOpen] = useState(false);
-  const [drawMenuOpen, setDrawMenuOpen] = useState(false);
-  const [eraserMenuOpen, setEraserMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [penPopoverOpen, setPenPopoverOpen] = useState(false);
+  const [eraserPopoverOpen, setEraserPopoverOpen] = useState(false);
+
+  const [favoriteColors, setFavoriteColors] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(FAV_COLORS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed.slice(0, 8);
+      }
+    } catch {}
+    return DEFAULT_FAV_COLORS;
+  });
+
   const [isMinimized, setIsMinimized] = useState<boolean>(() => {
     try {
       return localStorage.getItem('tooltrack_whiteboard_toolbar_minimized') === 'true';
     } catch {
       return false;
     }
+  });
+  const [dockPosition, setDockPosition] = useState<DockPosition>(() => {
+    try {
+      const saved = localStorage.getItem(DOCK_STORAGE_KEY);
+      if (saved === 'top' || saved === 'left' || saved === 'bottom') return saved;
+    } catch {}
+    return 'bottom';
   });
 
   const lastToggleTimeRef = useRef(0);
@@ -176,24 +253,45 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
     });
   };
 
+  const changeDockPosition = (next: DockPosition) => {
+    setDockPosition(next);
+    try {
+      localStorage.setItem(DOCK_STORAGE_KEY, next);
+    } catch {}
+  };
+
+  const addFavoriteColor = (color: string) => {
+    const normalized = color.toLowerCase();
+    setFavoriteColors((prev) => {
+      if (prev.map((c) => c.toLowerCase()).includes(normalized)) return prev;
+      const next = [...prev.slice(-7), color];
+      try {
+        localStorage.setItem(FAV_COLORS_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const closeAllPopovers = () => {
+    setShapesMenuOpen(false);
+    setMoreMenuOpen(false);
+    setPenPopoverOpen(false);
+    setEraserPopoverOpen(false);
+  };
+
   const shapesMenuRef = useRef<HTMLDivElement>(null);
-  const drawMenuRef = useRef<HTMLDivElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const penMenuRef = useRef<HTMLDivElement>(null);
   const eraserMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close menus on outside click reliably
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node | null;
       if (!target) return;
-      if (shapesMenuRef.current && !shapesMenuRef.current.contains(target)) {
-        setShapesMenuOpen(false);
-      }
-      if (drawMenuRef.current && !drawMenuRef.current.contains(target)) {
-        setDrawMenuOpen(false);
-      }
-      if (eraserMenuRef.current && !eraserMenuRef.current.contains(target)) {
-        setEraserMenuOpen(false);
-      }
+      if (shapesMenuRef.current && !shapesMenuRef.current.contains(target)) setShapesMenuOpen(false);
+      if (moreMenuRef.current && !moreMenuRef.current.contains(target)) setMoreMenuOpen(false);
+      if (penMenuRef.current && !penMenuRef.current.contains(target)) setPenPopoverOpen(false);
+      if (eraserMenuRef.current && !eraserMenuRef.current.contains(target)) setEraserPopoverOpen(false);
     };
     document.addEventListener('mousedown', handleOutsideClick);
     document.addEventListener('touchstart', handleOutsideClick, { passive: true });
@@ -203,23 +301,15 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
     };
   }, []);
 
-  // Keyboard shortcut: 'M' or 'm' toggles toolbar minimize/expand
+  // Keyboard shortcut: 'M' toggles toolbar minimize/expand
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'm' || e.key === 'M') {
         const tag = (e.target as HTMLElement)?.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) {
-          return;
-        }
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) return;
         if (!e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
-          setIsMinimized((p) => {
-            const next = !p;
-            try {
-              localStorage.setItem('tooltrack_whiteboard_toolbar_minimized', String(next));
-            } catch {}
-            return next;
-          });
+          toggleMinimized();
         }
       }
     };
@@ -227,57 +317,50 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const isShapeTool = [
-    'rectangle',
-    'rounded_rectangle',
-    'circle',
-    'diamond',
-    'triangle',
-    'polygon',
-    'star',
-    'line',
-    'arrow',
-    'double_arrow',
-  ].includes(activeTool);
+  const isPenActive = activeTool === 'pen' || activeTool === 'pencil';
+  const isShapeTool = SHAPE_TOOLS.some((s) => s.id === activeTool);
+  const isSecondaryTool = SECONDARY_TOOLS.some((s) => s.id === activeTool);
+  const isVertical = dockPosition === 'left';
 
-  const isFreehandTool = ['pencil', 'pen', 'highlighter'].includes(activeTool);
-
-  // In presentation mode, only show laser, pen, eraser, hand and select
   if (isPresentationMode) {
     return (
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-slate-900/90 dark:bg-slate-900/95 backdrop-blur-md border border-slate-700/80 shadow-2xl text-white">
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-2.5 py-2 rounded-2xl tt-wb-glass text-[#0F172A] dark:text-[#F8FAFC]">
         <button
           onClick={() => onSelectTool('laser')}
-          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
             activeTool === 'laser'
-              ? 'bg-red-500/20 text-red-400 border border-red-500/40 shadow-inner'
-              : 'hover:bg-slate-800 text-slate-300'
+              ? 'bg-rose-500 text-white shadow-md shadow-rose-500/30'
+              : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200'
           }`}
           title="Laser Pointer"
         >
-          <Flame className="w-4 h-4 text-red-400 animate-pulse" />
+          <Flame className="w-4 h-4" />
           <span>Laser</span>
         </button>
 
         <button
           onClick={() => onSelectTool('pen')}
-          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
             activeTool === 'pen'
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'hover:bg-slate-800 text-slate-300'
+              ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+              : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200'
           }`}
-          title="Annotate Pen"
+          title="Annotate Pen (P)"
         >
           <PenTool className="w-4 h-4" />
           <span>Pen</span>
+          <span
+            className="w-2.5 h-2.5 rounded-full border border-white/60 shrink-0"
+            style={{ backgroundColor: currentStrokeColor }}
+          />
         </button>
 
         <button
           onClick={() => onSelectTool('eraser')}
-          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
             activeTool === 'eraser'
-              ? 'bg-rose-600 text-white shadow-md'
-              : 'hover:bg-slate-800 text-slate-300'
+              ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30'
+              : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200'
           }`}
           title="Eraser (E)"
         >
@@ -288,7 +371,9 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
         <button
           onClick={() => onSelectTool('select')}
           className={`p-2 rounded-xl transition cursor-pointer ${
-            activeTool === 'select' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'
+            activeTool === 'select'
+              ? 'bg-blue-600 text-white'
+              : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300'
           }`}
           title="Select (V)"
         >
@@ -298,19 +383,21 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
         <button
           onClick={() => onSelectTool('hand')}
           className={`p-2 rounded-xl transition cursor-pointer ${
-            activeTool === 'hand' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'
+            activeTool === 'hand'
+              ? 'bg-blue-600 text-white'
+              : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300'
           }`}
           title="Pan (H)"
         >
           <Hand className="w-4 h-4" />
         </button>
 
-        <div className="w-px h-5 bg-slate-700 mx-1" />
+        <div className="w-px h-5 bg-slate-300/60 dark:bg-white/15 mx-0.5" />
 
         <button
           onClick={onUndo}
           disabled={!canUndo}
-          className="p-2 rounded-xl hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent text-slate-300 cursor-pointer"
+          className="p-2 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
           title="Undo (Ctrl+Z)"
         >
           <Undo2 className="w-4 h-4" />
@@ -318,7 +405,7 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
         <button
           onClick={onRedo}
           disabled={!canRedo}
-          className="p-2 rounded-xl hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent text-slate-300 cursor-pointer"
+          className="p-2 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
           title="Redo (Ctrl+Shift+Z)"
         >
           <Redo2 className="w-4 h-4" />
@@ -327,484 +414,638 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
     );
   }
 
+  const asidePositionClass =
+    dockPosition === 'top'
+      ? 'top-[62px] sm:top-[68px] left-1/2 -translate-x-1/2'
+      : dockPosition === 'left'
+      ? 'left-3 top-1/2 -translate-y-1/2'
+      : 'bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2';
+
+  const popoverPositionClass =
+    dockPosition === 'top'
+      ? 'top-full mt-3 left-0'
+      : dockPosition === 'left'
+      ? 'left-full ml-3 top-0'
+      : 'bottom-full mb-3 left-0';
+
+  const popoverRightClass =
+    dockPosition === 'top'
+      ? 'top-full mt-3 right-0'
+      : dockPosition === 'left'
+      ? 'left-full ml-3 bottom-0'
+      : 'bottom-full mb-3 right-0';
+
+  const dividerClass = isVertical
+    ? 'h-px w-6 bg-slate-300/70 dark:bg-white/10 my-0.5'
+    : 'w-px h-6 bg-slate-300/70 dark:bg-white/10 mx-0.5';
+
+  const toolBtnClass = (active: boolean, activeStyle = 'bg-blue-600 text-white shadow-md shadow-blue-600/25') =>
+    `relative min-w-[38px] min-h-[38px] p-2 rounded-xl transition-all duration-150 cursor-pointer flex items-center justify-center active:scale-95 ${
+      active
+        ? activeStyle
+        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] hover:text-[#0F172A] dark:hover:text-white'
+    }`;
+
   return (
     <motion.aside
       layout
-      transition={{
-        layout: { duration: 0.28, ease: [0.16, 1, 0.3, 1] },
-      }}
+      transition={{ layout: { duration: 0.24, ease: [0.16, 1, 0.3, 1] } }}
       aria-label="Whiteboard Toolbar"
-      className={`fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[98vw] overflow-visible transition-opacity duration-200 ${
-        isDrawingActive
-          ? 'opacity-0 translate-y-6 pointer-events-none'
-          : 'opacity-100 translate-y-0'
+      className={`fixed z-40 max-w-[96vw] max-h-[90vh] overflow-visible transition-opacity duration-200 ${asidePositionClass} ${
+        isDrawingActive ? 'opacity-15 pointer-events-none' : 'opacity-100'
       }`}
     >
       <AnimatePresence mode="wait" initial={false}>
         {isMinimized ? (
           <motion.button
             key="toolbar-minimized"
-            initial={{ opacity: 0, y: 12, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.95 }}
-            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.94 }}
+            transition={{ duration: 0.18 }}
             type="button"
             onClick={toggleMinimized}
-            className="flex items-center gap-1.5 px-2 py-1.5 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800/90 shadow-lg text-slate-700 dark:text-slate-200 hover:border-indigo-500/70 hover:shadow-indigo-500/10 active:scale-95 cursor-pointer group select-none"
-            title={`Expand Toolbar (M) • Active: ${activeTool.replace('_', ' ')}`}
+            className="flex items-center gap-2 px-3 py-2 rounded-2xl tt-wb-glass text-[#0F172A] dark:text-[#F8FAFC] hover:border-blue-500/50 active:scale-95 cursor-pointer select-none"
+            title={`Expand Toolbar (M) · Active: ${activeTool.replace('_', ' ')}`}
             aria-label="Expand Toolbar"
           >
-            <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-2xs [&>svg]:w-3 [&>svg]:h-3">
+            <span className="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
               {getActiveToolIcon(activeTool)}
             </span>
-            <ChevronUp className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-transform group-hover:-translate-y-0.5 mr-0.5" />
+            <span className="text-xs font-semibold capitalize hidden sm:inline">
+              {activeTool.replace('_', ' ')}
+            </span>
+            <ChevronUp className={`w-3.5 h-3.5 text-slate-500 dark:text-slate-400 ${dockPosition === 'top' ? 'rotate-180' : ''}`} />
           </motion.button>
         ) : (
           <motion.div
             key="toolbar-expanded"
-            initial={{ opacity: 0, y: 14, scale: 0.98 }}
+            initial={{ opacity: 0, y: 6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 14, scale: 0.98 }}
-            transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-            className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800/90 shadow-2xl text-slate-800 dark:text-slate-100 relative"
+            exit={{ opacity: 0, y: 6, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className={`flex ${
+              isVertical ? 'flex-col py-2 px-1.5' : 'flex-row px-2 sm:px-2.5 py-1.5'
+            } items-center gap-1 rounded-2xl tt-wb-glass text-[#0F172A] dark:text-[#F8FAFC] relative`}
           >
-        {/* 1. Selection & Pan */}
-        <button
-          onClick={() => onSelectTool('select')}
-          className={`p-2 rounded-xl transition cursor-pointer relative group ${
-            activeTool === 'select'
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Select (V)"
-        >
-          <MousePointer className="w-4 h-4" />
-          <span className="sr-only">Select</span>
-        </button>
-
-        <button
-          onClick={() => onSelectTool('lasso')}
-          className={`p-2 rounded-xl transition cursor-pointer relative group ${
-            activeTool === 'lasso'
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Lasso Selection (Q) – Freehand loop select"
-        >
-          <LassoSelect className="w-4 h-4" />
-          <span className="sr-only">Lasso</span>
-        </button>
-
-        <button
-          onClick={() => onSelectTool('hand')}
-          className={`p-2 rounded-xl transition cursor-pointer relative group ${
-            activeTool === 'hand'
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Hand / Pan (H)"
-        >
-          <Hand className="w-4 h-4" />
-          <span className="sr-only">Hand</span>
-        </button>
-
-        <div className="w-px h-5 bg-slate-200 dark:bg-slate-800 mx-0.5" />
-
-        {/* 2. Freehand / Draw Tool (Single authoritative settings panel is on the left) */}
-        <button
-          type="button"
-          onClick={() => {
-            if (!isFreehandTool) {
-              onSelectTool('pen');
-            }
-            setDrawMenuOpen(false);
-            setEraserMenuOpen(false);
-            setShapesMenuOpen(false);
-          }}
-          className={`p-2 rounded-xl transition cursor-pointer ${
-            isFreehandTool
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Pen & Ink Drawing Tools (P)"
-        >
-          {activeTool === 'pencil' && <Pencil className="w-4 h-4" />}
-          {activeTool === 'pen' && <PenTool className="w-4 h-4" />}
-          {activeTool === 'highlighter' && <Highlighter className="w-4 h-4" />}
-          {!isFreehandTool && <PenTool className="w-4 h-4" />}
-          <span className="sr-only">Pen</span>
-        </button>
-
-        {/* 2.5 Dedicated Eraser Tool */}
-        <button
-          type="button"
-          onClick={() => {
-            onSelectTool('eraser');
-            setDrawMenuOpen(false);
-            setEraserMenuOpen(false);
-            setShapesMenuOpen(false);
-          }}
-          className={`p-2 rounded-xl transition cursor-pointer ${
-            activeTool === 'eraser'
-              ? 'bg-rose-600 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Eraser (E) – Erase ink & annotations (Images & PDFs protected)"
-        >
-          <Eraser className="w-4 h-4" />
-          <span className="sr-only">Eraser</span>
-        </button>
-
-        <div className="w-px h-5 bg-slate-200 dark:bg-slate-800 mx-0.5" />
-
-        {/* 3. Shapes & Connectors Dropdown */}
-        <div className="relative" ref={shapesMenuRef}>
-          <div className="flex items-center">
+            {/* Select & Pan */}
             <button
               type="button"
               onClick={() => {
-                if (isShapeTool) {
-                  setShapesMenuOpen((p) => !p);
-                } else {
-                  onSelectTool('rectangle');
-                  setShapesMenuOpen(true);
-                }
-                setDrawMenuOpen(false);
+                onSelectTool('select');
+                closeAllPopovers();
               }}
-              className={`p-2 rounded-l-xl transition cursor-pointer ${
-                isShapeTool
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-              }`}
-              title="Geometric Shapes (R)"
+              className={toolBtnClass(activeTool === 'select')}
+              title="Select (V)"
+              aria-label="Select"
             >
-              {activeTool === 'rectangle' && <Square className="w-4 h-4" />}
-              {activeTool === 'rounded_rectangle' && <Sparkles className="w-4 h-4" />}
-              {activeTool === 'circle' && <Circle className="w-4 h-4" />}
-              {activeTool === 'diamond' && <Diamond className="w-4 h-4" />}
-              {activeTool === 'triangle' && <Triangle className="w-4 h-4" />}
-              {activeTool === 'polygon' && <Hexagon className="w-4 h-4" />}
-              {activeTool === 'star' && <Star className="w-4 h-4" />}
-              {activeTool === 'line' && <Minus className="w-4 h-4" />}
-              {activeTool === 'arrow' && <ArrowRight className="w-4 h-4" />}
-              {activeTool === 'double_arrow' && <MoveHorizontal className="w-4 h-4" />}
-              {!isShapeTool && <Square className="w-4 h-4" />}
+              <MousePointer className="w-4 h-4" />
             </button>
+
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShapesMenuOpen((p) => !p);
-                setDrawMenuOpen(false);
+              onClick={() => {
+                onSelectTool('hand');
+                closeAllPopovers();
               }}
-              className={`p-1.5 px-1 rounded-r-xl transition cursor-pointer flex items-center justify-center ${
-                isShapeTool
-                  ? 'bg-indigo-600 text-white hover:bg-indigo-700 border-l border-indigo-500/40'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-              } ${shapesMenuOpen ? 'ring-2 ring-indigo-500/50' : ''}`}
-              title="More Shapes"
+              className={toolBtnClass(activeTool === 'hand')}
+              title="Hand / Pan (H)"
+              aria-label="Pan"
             >
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${shapesMenuOpen ? 'rotate-180' : ''}`} />
+              <Hand className="w-4 h-4" />
             </button>
-          </div>
 
-          {/* Shapes Submenu */}
-          {shapesMenuOpen && (
-            <div className="absolute bottom-full mb-3 left-0 p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl grid grid-cols-5 gap-1.5 w-[235px] z-50 text-slate-800 dark:text-slate-100 animate-popover">
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectTool('rectangle');
-                  setShapesMenuOpen(false);
-                }}
-                className={`p-2 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                  activeTool === 'rectangle'
-                    ? 'bg-indigo-600 text-white'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-                title="Rectangle (R)"
-              >
-                <Square className="w-4 h-4" />
-              </button>
+            <div className={dividerClass} />
 
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectTool('circle');
-                  setShapesMenuOpen(false);
-                }}
-                className={`p-2 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                  activeTool === 'circle'
-                    ? 'bg-indigo-600 text-white'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-                title="Circle (O)"
-              >
-                <Circle className="w-4 h-4" />
-              </button>
+            {/* Prominent One-Click Pen Pill + Quick Color/Thickness Popover (Goodnotes-inspired) */}
+            <div className="relative" ref={penMenuRef}>
+              <div className={`flex items-center ${isVertical ? 'flex-col gap-0.5' : 'gap-0.5'}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isPenActive) {
+                      setPenPopoverOpen((p) => !p);
+                    } else {
+                      onSelectTool('pen');
+                      setPenPopoverOpen(false);
+                    }
+                    setShapesMenuOpen(false);
+                    setMoreMenuOpen(false);
+                    setEraserPopoverOpen(false);
+                  }}
+                  className={`min-h-[38px] ${
+                    isVertical ? 'px-2 py-2.5 flex-col gap-1' : 'px-3 py-2 gap-2'
+                  } rounded-xl transition-all duration-150 cursor-pointer flex items-center justify-center font-semibold text-xs active:scale-95 ${
+                    isPenActive
+                      ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 ring-2 ring-blue-500/25'
+                      : 'bg-blue-50/90 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/60 hover:bg-blue-100/90 dark:hover:bg-blue-900/50'
+                  }`}
+                  title={isPenActive ? 'Click for quick pen colors & thickness' : 'Pen Tool (P) — One-click draw'}
+                  aria-label="Pen"
+                >
+                  {activeTool === 'pencil' ? <Pencil className="w-4 h-4" /> : <PenTool className="w-4 h-4" />}
+                  {!isVertical && <span className="hidden sm:inline">Pen</span>}
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 border ${
+                      isPenActive ? 'border-white/80' : 'border-slate-400/50'
+                    }`}
+                    style={{ backgroundColor: currentStrokeColor }}
+                  />
+                </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectTool('rounded_rectangle');
-                  setShapesMenuOpen(false);
-                }}
-                className={`p-2 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                  activeTool === 'rounded_rectangle'
-                    ? 'bg-indigo-600 text-white'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-                title="Rounded Rectangle"
-              >
-                <Sparkles className="w-4 h-4" />
-              </button>
+              {penPopoverOpen && (
+                <div
+                  className={`absolute ${popoverPositionClass} w-64 p-3 rounded-2xl tt-glass-surface z-50 space-y-3 animate-popover text-[#0F172A] dark:text-[#F8FAFC]`}
+                >
+                  {/* Pen Style */}
+                  {onChangePenStyle && (
+                    <div className="space-y-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Pen Style
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {PEN_STYLES.map((ps) => (
+                          <button
+                            key={ps.id}
+                            type="button"
+                            onClick={() => {
+                              onChangePenStyle(ps.id);
+                              onSelectTool(ps.id === 'pencil' ? 'pencil' : 'pen');
+                            }}
+                            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
+                              currentPenStyle === ps.id
+                                ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                                : 'border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-100 dark:hover:bg-[#171E2E] text-slate-700 dark:text-slate-200'
+                            }`}
+                          >
+                            {ps.icon}
+                            <span>{ps.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectTool('diamond');
-                  setShapesMenuOpen(false);
-                }}
-                className={`p-2 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                  activeTool === 'diamond'
-                    ? 'bg-indigo-600 text-white'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-                title="Diamond"
-              >
-                <Diamond className="w-4 h-4" />
-              </button>
+                  {/* Quick Ink Favorites */}
+                  {onChangeStrokeColor && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          Quick Colors
+                        </span>
+                        <label
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 dark:text-blue-400 cursor-pointer hover:underline"
+                          title="Add custom favorite color"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add</span>
+                          <input
+                            type="color"
+                            value={currentStrokeColor.startsWith('#') ? currentStrokeColor : '#2563eb'}
+                            onChange={(e) => {
+                              onChangeStrokeColor(e.target.value);
+                              addFavoriteColor(e.target.value);
+                            }}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {favoriteColors.map((col) => {
+                          const selected = currentStrokeColor.toLowerCase() === col.toLowerCase();
+                          return (
+                            <button
+                              key={col}
+                              type="button"
+                              onClick={() => onChangeStrokeColor(col)}
+                              className={`w-6 h-6 rounded-full border transition cursor-pointer flex items-center justify-center ${
+                                selected
+                                  ? 'ring-2 ring-blue-500 ring-offset-1 ring-offset-white dark:ring-offset-[#101522] scale-110 border-white'
+                                  : 'border-black/15 dark:border-white/20 hover:scale-105'
+                              }`}
+                              style={{ backgroundColor: col }}
+                              title={col}
+                            >
+                              {selected && (
+                                <Check
+                                  className={`w-3 h-3 ${
+                                    ['#ffffff', '#fef08a', '#f59e0b'].includes(col.toLowerCase())
+                                      ? 'text-slate-900'
+                                      : 'text-white'
+                                  }`}
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectTool('triangle');
-                  setShapesMenuOpen(false);
-                }}
-                className={`p-2 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                  activeTool === 'triangle'
-                    ? 'bg-indigo-600 text-white'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-                title="Triangle"
-              >
-                <Triangle className="w-4 h-4" />
-              </button>
+                  {/* Quick Thickness */}
+                  {onChangeStrokeWidth && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          Thickness
+                        </span>
+                        <span className="text-[11px] font-mono font-bold text-blue-600 dark:text-blue-400 tabular-nums">
+                          {currentStrokeWidth}px
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1">
+                        {QUICK_THICKNESSES.map((t) => (
+                          <button
+                            key={t.value}
+                            type="button"
+                            onClick={() => onChangeStrokeWidth(t.value)}
+                            className={`h-8 rounded-lg border flex flex-col items-center justify-center transition cursor-pointer ${
+                              currentStrokeWidth === t.value
+                                ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/60'
+                                : 'border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-100 dark:hover:bg-[#171E2E]'
+                            }`}
+                            title={`${t.label} (${t.value}px)`}
+                          >
+                            <span
+                              className="rounded-full"
+                              style={{
+                                width: `${Math.min(18, t.value + 4)}px`,
+                                height: `${Math.min(12, Math.max(2, t.value * 0.8))}px`,
+                                backgroundColor: currentStrokeColor,
+                              }}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectTool('polygon');
-                  setShapesMenuOpen(false);
-                }}
-                className={`p-2 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                  activeTool === 'polygon'
-                    ? 'bg-indigo-600 text-white'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-                title="Hexagon"
-              >
-                <Hexagon className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectTool('star');
-                  setShapesMenuOpen(false);
-                }}
-                className={`p-2 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                  activeTool === 'star'
-                    ? 'bg-indigo-600 text-white'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-                title="Star"
-              >
-                <Star className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectTool('line');
-                  setShapesMenuOpen(false);
-                }}
-                className={`p-2 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                  activeTool === 'line'
-                    ? 'bg-indigo-600 text-white'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-                title="Straight Line (L)"
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectTool('arrow');
-                  setShapesMenuOpen(false);
-                }}
-                className={`p-2 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                  activeTool === 'arrow'
-                    ? 'bg-indigo-600 text-white'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-                title="Arrow (A)"
-              >
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectTool('double_arrow');
-                  setShapesMenuOpen(false);
-                }}
-                className={`p-2 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                  activeTool === 'double_arrow'
-                    ? 'bg-indigo-600 text-white'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-                title="Double Arrow"
-              >
-                <MoveHorizontal className="w-4 h-4" />
-              </button>
+                  {/* Ink Assistants */}
+                  {(onToggleBeautify || onToggleSmartShape) && (
+                    <div className="flex items-center gap-1.5 pt-2 border-t border-slate-200/80 dark:border-[#1F2A3E]">
+                      {onToggleBeautify && (
+                        <button
+                          type="button"
+                          onClick={onToggleBeautify}
+                          className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-semibold border transition cursor-pointer ${
+                            isBeautifyEnabled
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#171E2E]'
+                          }`}
+                        >
+                          Beautify Ink
+                        </button>
+                      )}
+                      {onToggleSmartShape && (
+                        <button
+                          type="button"
+                          onClick={onToggleSmartShape}
+                          className={`flex-1 py-1.5 px-2 rounded-lg text-[10px] font-semibold border transition cursor-pointer ${
+                            isSmartShapeEnabled
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#171E2E]'
+                          }`}
+                        >
+                          Smart Shapes
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-          )}
-        </div>
 
-        <div className="w-px h-5 bg-slate-200 dark:bg-slate-800 mx-0.5" />
+            {/* Highlighter */}
+            <button
+              type="button"
+              onClick={() => {
+                onSelectTool('highlighter');
+                closeAllPopovers();
+              }}
+              className={toolBtnClass(
+                activeTool === 'highlighter',
+                'bg-amber-400 text-slate-950 shadow-md shadow-amber-400/25'
+              )}
+              title="Highlighter"
+              aria-label="Highlighter"
+            >
+              <Highlighter className="w-4 h-4" />
+            </button>
 
-        {/* 4. Text Tool */}
-        <button
-          onClick={() => onSelectTool('text')}
-          className={`p-2 rounded-xl transition cursor-pointer ${
-            activeTool === 'text'
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Text Editor (T)"
-        >
-          <Type className="w-4 h-4" />
-        </button>
+            {/* Eraser with quick size/mode popover */}
+            <div className="relative" ref={eraserMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeTool === 'eraser') {
+                    setEraserPopoverOpen((p) => !p);
+                  } else {
+                    onSelectTool('eraser');
+                    setEraserPopoverOpen(false);
+                  }
+                  setShapesMenuOpen(false);
+                  setMoreMenuOpen(false);
+                  setPenPopoverOpen(false);
+                }}
+                className={toolBtnClass(
+                  activeTool === 'eraser',
+                  'bg-rose-600 text-white shadow-md shadow-rose-600/25'
+                )}
+                title={activeTool === 'eraser' ? 'Click for eraser mode & size' : 'Eraser (E) — Protects images & PDFs'}
+                aria-label="Eraser"
+              >
+                <Eraser className="w-4 h-4" />
+              </button>
 
-        {/* 5. Sticky Note */}
-        <button
-          onClick={() => onSelectTool('sticky')}
-          className={`p-2 rounded-xl transition cursor-pointer ${
-            activeTool === 'sticky'
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Sticky Note (S)"
-        >
-          <StickyNote className="w-4 h-4" />
-        </button>
+              {eraserPopoverOpen && (
+                <div
+                  className={`absolute ${popoverPositionClass} w-56 p-3 rounded-2xl tt-glass-surface z-50 space-y-2.5 animate-popover text-[#0F172A] dark:text-[#F8FAFC]`}
+                >
+                  {onChangeEraserMode && (
+                    <div className="grid grid-cols-2 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onChangeEraserMode('precision')}
+                        className={`py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                          eraserMode === 'precision'
+                            ? 'bg-rose-600 text-white border-rose-600'
+                            : 'border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        Precision
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onChangeEraserMode('stroke')}
+                        className={`py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                          eraserMode === 'stroke'
+                            ? 'bg-rose-600 text-white border-rose-600'
+                            : 'border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        Stroke
+                      </button>
+                    </div>
+                  )}
+                  {onChangeEraserSize && (
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                        <span>Size</span>
+                        <span className="font-mono text-rose-500 tabular-nums">{eraserSize}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={8}
+                        max={72}
+                        step={2}
+                        value={eraserSize}
+                        onChange={(e) => onChangeEraserSize(parseInt(e.target.value, 10))}
+                        className="w-full accent-rose-600 cursor-pointer"
+                      />
+                    </div>
+                  )}
+                  <p className="text-[10px] text-emerald-700 dark:text-emerald-400 leading-snug">
+                    Erases ink only — images &amp; PDFs stay protected.
+                  </p>
+                </div>
+              )}
+            </div>
 
-        {/* 6. Dynamic Connector */}
-        <button
-          onClick={() => onSelectTool('connector')}
-          className={`p-2 rounded-xl transition cursor-pointer ${
-            activeTool === 'connector'
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Shape Connector (C)"
-        >
-          <GitCommit className="w-4 h-4" />
-        </button>
+            <div className={dividerClass} />
 
-        {/* 7. Image & PDF Upload / Paste */}
-        <button
-          onClick={onUploadImageClick}
-          className={`p-2 rounded-xl transition cursor-pointer ${
-            activeTool === 'image'
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Add / Paste Image or PDF Document (I)"
-        >
-          <ImageIcon className="w-4 h-4" />
-        </button>
+            {/* Shapes Dropdown */}
+            <div className="relative" ref={shapesMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isShapeTool) {
+                    setShapesMenuOpen((p) => !p);
+                  } else {
+                    onSelectTool('rectangle');
+                    setShapesMenuOpen(true);
+                  }
+                  setMoreMenuOpen(false);
+                  setPenPopoverOpen(false);
+                  setEraserPopoverOpen(false);
+                }}
+                className={toolBtnClass(isShapeTool)}
+                title="Shapes (R)"
+                aria-label="Shapes"
+              >
+                {isShapeTool ? getActiveToolIcon(activeTool) : <Square className="w-4 h-4" />}
+              </button>
 
-        {/* 8. Frame (Presentation Slide Container) */}
-        <button
-          onClick={() => onSelectTool('frame')}
-          className={`p-2 rounded-xl transition cursor-pointer ${
-            activeTool === 'frame'
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Frame / Section (F)"
-        >
-          <Maximize className="w-4 h-4" />
-        </button>
+              {shapesMenuOpen && (
+                <div
+                  className={`absolute ${popoverPositionClass} p-2 rounded-2xl tt-glass-surface grid grid-cols-5 gap-1.5 w-[236px] z-50 text-[#0F172A] dark:text-[#F8FAFC] animate-popover`}
+                >
+                  {SHAPE_TOOLS.map((shape) => (
+                    <button
+                      key={shape.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectTool(shape.id);
+                        setShapesMenuOpen(false);
+                      }}
+                      className={`p-2 rounded-xl flex items-center justify-center transition cursor-pointer ${
+                        activeTool === shape.id
+                          ? 'bg-blue-600 text-white shadow-sm'
+                          : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300'
+                      }`}
+                      title={shape.label}
+                    >
+                      {shape.icon}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-        <div className="w-px h-5 bg-slate-200 dark:bg-slate-800 mx-0.5" />
+            {/* Core Creation Tools */}
+            <button
+              type="button"
+              onClick={() => {
+                onSelectTool('text');
+                closeAllPopovers();
+              }}
+              className={toolBtnClass(activeTool === 'text')}
+              title="Text (T)"
+              aria-label="Text"
+            >
+              <Type className="w-4 h-4" />
+            </button>
 
-        {/* 9. Laser Pointer */}
-        <button
-          onClick={() => onSelectTool('laser')}
-          className={`p-2 rounded-xl transition cursor-pointer ${
-            activeTool === 'laser'
-              ? 'bg-red-500 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Laser Pointer"
-        >
-          <Flame className="w-4 h-4 text-red-500 group-hover:text-red-400" />
-        </button>
+            <button
+              type="button"
+              onClick={() => {
+                onSelectTool('sticky');
+                closeAllPopovers();
+              }}
+              className={toolBtnClass(activeTool === 'sticky')}
+              title="Sticky Note (S)"
+              aria-label="Sticky Note"
+            >
+              <StickyNote className="w-4 h-4" />
+            </button>
 
-        {/* 10. Ruler / Measurement */}
-        <button
-          onClick={() => onSelectTool('measure')}
-          className={`p-2 rounded-xl transition cursor-pointer ${
-            activeTool === 'measure'
-              ? 'bg-indigo-600 text-white shadow-md'
-              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-          }`}
-          title="Ruler / Measure Distance"
-        >
-          <Ruler className="w-4 h-4" />
-        </button>
+            <button
+              type="button"
+              onClick={() => {
+                closeAllPopovers();
+                onUploadImageClick();
+              }}
+              className={toolBtnClass(activeTool === 'image')}
+              title="Insert Image or PDF (I)"
+              aria-label="Insert Image or PDF"
+            >
+              <ImageIcon className="w-4 h-4" />
+            </button>
 
-        <div className="w-px h-5 bg-slate-200 dark:bg-slate-800 mx-0.5" />
+            {/* More Tools Menu (Secondary Tools + Dock Position) */}
+            <div className="relative" ref={moreMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreMenuOpen((p) => !p);
+                  setShapesMenuOpen(false);
+                  setPenPopoverOpen(false);
+                  setEraserPopoverOpen(false);
+                }}
+                className={toolBtnClass(moreMenuOpen || isSecondaryTool)}
+                title="More Tools & Toolbar Position"
+                aria-label="More Tools"
+              >
+                {isSecondaryTool ? getActiveToolIcon(activeTool) : <MoreHorizontal className="w-4 h-4" />}
+              </button>
 
-        {/* 11. Undo / Redo */}
-        <button
-          onClick={onUndo}
-          disabled={!canUndo}
-          className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent text-slate-700 dark:text-slate-300 transition cursor-pointer"
-          title="Undo (Ctrl+Z)"
-        >
-          <Undo2 className="w-4 h-4" />
-        </button>
+              {moreMenuOpen && (
+                <div
+                  className={`absolute ${popoverRightClass} w-56 p-2 rounded-2xl tt-glass-surface z-50 text-[#0F172A] dark:text-[#F8FAFC] space-y-1 animate-popover`}
+                >
+                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Additional Tools
+                  </div>
+                  {SECONDARY_TOOLS.map((tool) => (
+                    <button
+                      key={tool.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectTool(tool.id);
+                        setMoreMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition cursor-pointer ${
+                        activeTool === tool.id
+                          ? 'bg-blue-600 text-white'
+                          : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-[#0F172A] dark:text-[#F8FAFC]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        {tool.icon}
+                        {tool.label}
+                      </span>
+                      {tool.shortcut && (
+                        <kbd
+                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                            activeTool === tool.id
+                              ? 'bg-white/20 text-white'
+                              : 'bg-slate-100 dark:bg-[#171E2E] text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {tool.shortcut}
+                        </kbd>
+                      )}
+                    </button>
+                  ))}
 
-        <button
-          onClick={onRedo}
-          disabled={!canRedo}
-          className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent text-slate-700 dark:text-slate-300 transition cursor-pointer"
-          title="Redo (Ctrl+Shift+Z)"
-        >
-          <Redo2 className="w-4 h-4" />
-        </button>
+                  <div className="border-t border-slate-200/80 dark:border-[#1F2A3E] my-1.5 pt-1.5">
+                    <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Dock Position
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 px-1">
+                      <button
+                        type="button"
+                        onClick={() => changeDockPosition('bottom')}
+                        className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition ${
+                          dockPosition === 'bottom'
+                            ? 'bg-blue-600 text-white'
+                            : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300'
+                        }`}
+                        title="Dock Bottom"
+                      >
+                        <PanelBottom className="w-3.5 h-3.5" />
+                        Bottom
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => changeDockPosition('top')}
+                        className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition ${
+                          dockPosition === 'top'
+                            ? 'bg-blue-600 text-white'
+                            : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300'
+                        }`}
+                        title="Dock Top"
+                      >
+                        <PanelTop className="w-3.5 h-3.5" />
+                        Top
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => changeDockPosition('left')}
+                        className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition ${
+                          dockPosition === 'left'
+                            ? 'bg-blue-600 text-white'
+                            : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300'
+                        }`}
+                        title="Dock Left"
+                      >
+                        <PanelLeft className="w-3.5 h-3.5" />
+                        Left
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
 
-        <div className="w-px h-5 bg-slate-200 dark:bg-slate-800 mx-0.5" />
+            <div className={dividerClass} />
 
-        {/* 12. Minimize Toolbar */}
-        <button
-          type="button"
-          onClick={toggleMinimized}
-          className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition cursor-pointer flex items-center justify-center"
-          title="Minimize Toolbar (M)"
-        >
-          <ChevronDown className="w-4 h-4" />
-          <span className="sr-only">Minimize Toolbar (M)</span>
-        </button>
-      </motion.div>
-      )}
-    </AnimatePresence>
-  </motion.aside>
-);
+            {/* Undo / Redo */}
+            <button
+              type="button"
+              onClick={onUndo}
+              disabled={!canUndo}
+              className="min-w-[36px] min-h-[38px] p-2 rounded-xl hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] disabled:opacity-30 text-slate-600 dark:text-slate-300 transition cursor-pointer flex items-center justify-center active:scale-95"
+              title="Undo (Ctrl+Z)"
+              aria-label="Undo"
+            >
+              <Undo2 className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onRedo}
+              disabled={!canRedo}
+              className="min-w-[36px] min-h-[38px] p-2 rounded-xl hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] disabled:opacity-30 text-slate-600 dark:text-slate-300 transition cursor-pointer flex items-center justify-center active:scale-95"
+              title="Redo (Ctrl+Shift+Z)"
+              aria-label="Redo"
+            >
+              <Redo2 className="w-4 h-4" />
+            </button>
+
+            {/* Minimize */}
+            <button
+              type="button"
+              onClick={toggleMinimized}
+              className="min-w-[32px] min-h-[38px] p-1.5 rounded-xl hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] text-slate-500 dark:text-slate-400 transition cursor-pointer flex items-center justify-center"
+              title="Minimize Toolbar (M)"
+              aria-label="Minimize Toolbar"
+            >
+              <ChevronDown className={`w-4 h-4 ${dockPosition === 'top' ? 'rotate-180' : ''}`} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.aside>
+  );
 };

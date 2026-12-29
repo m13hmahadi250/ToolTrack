@@ -139,16 +139,12 @@ export const ImageTextTool: React.FC = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 text-xs font-bold mb-2">
-            <Type className="w-3.5 h-3.5" />
-            <span>Typography & Caption Designer</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Add Text Over Image
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
             Place customizable typography, headlines, subtitles, and badges over photos with font, shadow, and position controls.
           </p>
         </div>
@@ -159,9 +155,9 @@ export const ImageTextTool: React.FC = () => {
               setFile(null);
               setPreviewUrl(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-4 py-2 text-xs font-medium cursor-pointer"
           >
-            Change Image
+            Change image
           </button>
         )}
       </div>
@@ -182,9 +178,9 @@ export const ImageTextTool: React.FC = () => {
           {/* Left Controls (1 col) */}
           <div className="space-y-6">
             {/* Layers tabs */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="tt-ws-card p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-xs text-slate-800 dark:text-slate-200">Text Layers</span>
+                <span className="font-semibold text-xs text-slate-800 dark:text-slate-200">Text layers</span>
                 <button
                   onClick={addLayer}
                   className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 font-bold text-xs flex items-center gap-1 hover:bg-indigo-100 cursor-pointer"
@@ -224,7 +220,7 @@ export const ImageTextTool: React.FC = () => {
 
             {/* Active Layer Settings */}
             {activeLayer && (
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4 text-xs">
+              <div className="tt-ws-card p-5 space-y-4 text-xs">
                 <div>
                   <label className="font-bold block mb-1">Text Content:</label>
                   <textarea
@@ -384,17 +380,17 @@ export const ImageTextTool: React.FC = () => {
             )}
 
             {/* Export box */}
-            <div className="p-5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-3 text-xs">
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">Export Image</h3>
+            <div className="tt-ws-card p-5 space-y-3 text-xs">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white">Export image</h3>
               <div className="grid grid-cols-3 gap-2">
                 {(['image/png', 'image/jpeg', 'image/webp'] as SupportedImageFormat[]).map((fmt) => (
                   <button
                     key={fmt}
                     onClick={() => setExportFormat(fmt)}
-                    className={`p-2 rounded-xl font-bold uppercase text-[11px] border transition cursor-pointer text-center ${
+                    className={`p-2 rounded-xl font-semibold uppercase text-[11px] border transition cursor-pointer text-center ${
                       exportFormat === fmt
-                        ? 'border-indigo-600 bg-indigo-600 text-white'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-slate-200 dark:border-[#1F2A3E] text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     {fmt.split('/')[1]}
@@ -405,19 +401,19 @@ export const ImageTextTool: React.FC = () => {
               <button
                 onClick={handleDownload}
                 disabled={exporting}
-                className="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
+                className="tt-ws-btn-primary w-full py-3 px-4 font-semibold flex items-center justify-center gap-2 cursor-pointer text-sm"
               >
                 <Download className="w-4 h-4" />
-                <span>Download Captioned Image</span>
+                <span>Download captioned image</span>
               </button>
             </div>
           </div>
 
           {/* Right Live Preview (2 cols) */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Live Canvas Preview</h3>
-              <div className="min-h-[460px] max-h-[640px] overflow-auto rounded-2xl bg-slate-900 flex items-center justify-center p-4">
+            <div className="tt-ws-card p-5 space-y-3">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white">Live canvas preview</h3>
+              <div className="tt-ws-preview min-h-[460px] max-h-[640px] overflow-auto flex items-center justify-center p-4">
                 {previewUrl ? (
                   <img
                     src={previewUrl}

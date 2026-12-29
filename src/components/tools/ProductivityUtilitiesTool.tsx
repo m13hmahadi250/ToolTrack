@@ -195,22 +195,19 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <Sliders className="w-5 h-5" />
-            </div>
-            <span>Productivity Utilities</span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+            Productivity Utilities
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Inspect file sizes and SHA checksums, calculate responsive aspect ratios, and convert color models.
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/60 scrollbar-none">
+      <div className="tt-ws-subpanel flex items-center gap-1 overflow-x-auto p-1 scrollbar-none">
         {[
           { id: 'file-info', label: 'File Info Inspector', icon: FileSearch },
           { id: 'aspect-ratio', label: 'Aspect Ratio Calculator', icon: Maximize },
@@ -224,8 +221,8 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
               onClick={() => setActiveTab(tab.id as ProductivityTab)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                 isActive
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-700/50'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/70 dark:border-[#1F2A3E]'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -238,7 +235,7 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
       {/* TAB 1: FILE INFO INSPECTOR */}
       {activeTab === 'file-info' && (
         <div className="space-y-6">
-          <div className="p-8 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-5 text-center shadow-xs">
+          <div className="tt-ws-card p-6 sm:p-8 space-y-5 text-center">
             <input
               type="file"
               ref={fileInputRef}
@@ -248,16 +245,16 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
 
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="p-8 border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-500 rounded-2xl cursor-pointer transition flex flex-col items-center justify-center space-y-3 bg-slate-50/50 dark:bg-slate-900/40"
+              className="p-8 border-2 border-dashed border-slate-300 dark:border-[#1F2A3E] hover:border-blue-500 rounded-xl cursor-pointer transition flex flex-col items-center justify-center space-y-3 bg-slate-50/50 dark:bg-[#0B101B]"
             >
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                 <Upload className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <div className="text-sm font-bold text-slate-900 dark:text-white">
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">
                   Select Any File to Inspect
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   Read exact byte size, MIME headers, image dimensions & SHA-256 hash locally.
                 </div>
               </div>
@@ -333,7 +330,7 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
       {/* TAB 2: ASPECT RATIO CALCULATOR */}
       {activeTab === 'aspect-ratio' && (
         <div className="space-y-6">
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-6 shadow-xs">
+          <div className="tt-ws-card p-6 space-y-6">
             {/* Presets */}
             <div className="space-y-2">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Common Presets</label>
@@ -386,11 +383,11 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
             </div>
 
             {/* Ratio Result Badge */}
-            <div className="p-4 bg-indigo-50/70 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-900 rounded-2xl flex items-center justify-between text-xs">
-              <span className="text-indigo-900 dark:text-indigo-200 font-semibold">
+            <div className="p-4 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/70 rounded-xl flex items-center justify-between text-xs">
+              <span className="text-blue-900 dark:text-blue-200 font-semibold">
                 Simplified Mathematical Ratio:
               </span>
-              <span className="font-mono text-base font-bold text-indigo-600 dark:text-indigo-400">
+              <span className="font-mono text-base font-bold text-blue-600 dark:text-blue-400 tabular-nums">
                 {simplifiedRatio}
               </span>
             </div>
@@ -424,7 +421,7 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
       {/* TAB 3: COLOR CONVERTER */}
       {activeTab === 'color-converter' && (
         <div className="space-y-6">
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-6 shadow-xs">
+          <div className="tt-ws-card p-6 space-y-6">
             {/* Swatch & Picker */}
             <div className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
               <div

@@ -2,24 +2,24 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-navy-950: #0B1220;
-  --color-navy-900: #0F172A;
-  --color-navy-850: #111C2E;
-  --color-navy-800: #172338;
-  --color-navy-750: #1C2B44;
-  --color-navy-700: #1E293B;
-  --color-navy-600: #26395A;
-  --color-slate-850: #111C2E;
+  --color-navy-950: #080B14;
+  --color-navy-900: #101522;
+  --color-navy-850: #101522;
+  --color-navy-800: #171E2E;
+  --color-navy-750: #1E293B;
+  --color-navy-700: #232D42;
+  --color-navy-600: #2E3A54;
+  --color-slate-850: #101522;
 
   --color-brand-blue: #2563EB;
   --color-brand-blue-hover: #1D4ED8;
-  --color-brand-blue-light: #EFF6FF;
+  --color-brand-blue-light: #EEF2FF;
   --color-brand-blue-surface: #F8FAFC;
   --color-brand-border: #E2E8F0;
   --color-brand-border-dark: #1E293B;
-  --color-brand-muted: #64748B;
+  --color-brand-muted: #475569;
   --color-brand-secondary: #475569;
-  --color-brand-violet: #7C3AED;
+  --color-brand-violet: #4F46E5;
 }
 
 @layer base {
@@ -28,9 +28,9 @@
     --foreground: #0F172A;
     --card: #FFFFFF;
     --card-foreground: #0F172A;
-    --surface-soft: #F1F5F9;
+    --surface-soft: #EEF2FF;
     --muted: #F1F5F9;
-    --muted-foreground: #64748B;
+    --muted-foreground: #475569;
     --secondary-text: #475569;
     --primary: #2563EB;
     --primary-hover: #1D4ED8;
@@ -40,9 +40,11 @@
     --ring: #2563EB;
     --destructive: #DC2626;
     --destructive-foreground: #FFFFFF;
-    --success: #16A34A;
+    --success: #059669;
     --warning: #D97706;
+    --accent-indigo: #4F46E5;
     --accent-violet: #7C3AED;
+    --accent-lavender: #EEF2FF;
 
     /* Unified Animation Design Tokens */
     --ease-out-subtle: cubic-bezier(0.16, 1, 0.3, 1);
@@ -60,31 +62,34 @@
   }
 
   .dark {
-    --background: #0B1220;
+    --background: #080B14;
     --foreground: #F8FAFC;
-    --card: #111827;
+    --card: #101522;
     --card-foreground: #F8FAFC;
-    --surface-soft: #1E293B;
-    --muted: #131E33;
-    --muted-foreground: #94A3B8;
-    --secondary-text: #CBD5E1;
-    --primary: #3B82F6;
-    --primary-hover: #2563EB;
-    --primary-foreground: #FFFFFF;
-    --border: #1E293B;
-    --input: #1E293B;
-    --ring: #3B82F6;
+    --surface-soft: #171E2E;
+    --muted: #171E2E;
+    --muted-foreground: #AAB6CC;
+    --secondary-text: #AAB6CC;
+    --primary: #60A5FA;
+    --primary-hover: #3B82F6;
+    --primary-foreground: #080B14;
+    --border: #1F2A3E;
+    --input: #1F2A3E;
+    --ring: #60A5FA;
     --destructive: #EF4444;
     --destructive-foreground: #FFFFFF;
-    --success: #22C55E;
-    --warning: #F59E0B;
-    --accent-violet: #8B5CF6;
+    --success: #34D399;
+    --warning: #FBBF24;
+    --accent-indigo: #A5B4FC;
+    --accent-violet: #A5B4FC;
+    --accent-lavender: #171E2E;
   }
 
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     color: var(--foreground);
     background-color: var(--background);
+    overflow-x: clip;
   }
 
   code, pre, .font-mono {
@@ -96,23 +101,15 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Universal select and option contrast */
+  /* Universal select and option contrast driven by semantic theme tokens */
   select {
     color-scheme: light dark;
-    color: #101828;
-    background-color: #FFFFFF;
-  }
-  .dark select {
-    color: #F2F4F7;
-    background-color: #172338;
+    color: var(--foreground);
+    background-color: var(--card);
   }
   select option {
-    background-color: #FFFFFF;
-    color: #101828;
-  }
-  .dark select option {
-    background-color: #172338;
-    color: #F2F4F7;
+    background-color: var(--card);
+    color: var(--foreground);
   }
 
   /* Universal input, textarea, and form controls text readability */
@@ -122,34 +119,522 @@
   input[type="email"],
   input[type="search"],
   textarea {
-    color: #101828;
-    background-color: #FFFFFF;
-  }
-  .dark input[type="text"],
-  .dark input[type="number"],
-  .dark input[type="password"],
-  .dark input[type="email"],
-  .dark input[type="search"],
-  .dark textarea {
-    color: #F2F4F7;
-    background-color: #111C2E;
+    color: var(--foreground);
+    background-color: var(--card);
   }
 
   input::placeholder,
   textarea::placeholder {
-    color: #667085;
-    opacity: 0.9;
-  }
-  .dark input::placeholder,
-  .dark textarea::placeholder {
-    color: #8292A9;
-    opacity: 0.9;
+    color: var(--muted-foreground);
+    opacity: 0.78;
   }
 
   /* Accessible focus indicators */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+}
+
+/* Homepage Atmospheric Surfaces & Subtle Geometric Patterns */
+.tt-ambient-hero {
+  background-image:
+    radial-gradient(ellipse 68% 58% at 18% 12%, rgba(37, 99, 235, 0.11) 0%, transparent 70%),
+    radial-gradient(ellipse 56% 52% at 84% 18%, rgba(79, 70, 229, 0.10) 0%, transparent 72%),
+    radial-gradient(ellipse 50% 42% at 52% 96%, rgba(14, 165, 233, 0.06) 0%, transparent 75%);
+}
+
+.dark .tt-ambient-hero {
+  background-image:
+    radial-gradient(ellipse 64% 56% at 16% 12%, rgba(37, 99, 235, 0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 56% 50% at 86% 20%, rgba(99, 102, 241, 0.16) 0%, transparent 72%),
+    radial-gradient(ellipse 46% 36% at 50% 98%, rgba(56, 189, 248, 0.08) 0%, transparent 75%);
+}
+
+.tt-subtle-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.dark .tt-subtle-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.tt-canvas-dots {
+  background-image: radial-gradient(rgba(100, 116, 139, 0.22) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.dark .tt-canvas-dots {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.tt-checkerboard {
+  background-image:
+    linear-gradient(45deg, rgba(148, 163, 184, 0.2) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(148, 163, 184, 0.2) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(148, 163, 184, 0.2) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(148, 163, 184, 0.2) 75%);
+  background-size: 14px 14px;
+  background-position: 0 0, 0 7px, 7px -7px, -7px 0px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Category-Specific Atmospheric Studio Backgrounds (Light & Dark Balanced)   */
+/* -------------------------------------------------------------------------- */
+
+/* PDF & Page Studio — Editorial Print Desk with faint margin grid */
+.tt-bg-pdf {
+  background-color: #FAF7F7;
+  background-image:
+    radial-gradient(ellipse 65% 42% at 12% 0%, rgba(225, 29, 72, 0.085) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 38% at 92% 14%, rgba(249, 115, 22, 0.055) 0%, transparent 68%),
+    linear-gradient(to right, rgba(159, 18, 57, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(159, 18, 57, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+.dark .tt-bg-pdf {
+  background-color: #0D090F;
+  background-image:
+    radial-gradient(ellipse 62% 42% at 14% 0%, rgba(244, 63, 94, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 46% 36% at 90% 16%, rgba(251, 146, 60, 0.07) 0%, transparent 68%),
+    linear-gradient(to right, rgba(251, 113, 133, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 113, 133, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+/* Office & Document Conversion — Crisp cerulean wash + subtle diagonal lines */
+.tt-bg-office {
+  background-color: #F6F9FD;
+  background-image:
+    radial-gradient(ellipse 68% 45% at 88% 0%, rgba(37, 99, 235, 0.095) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 38% at 8% 18%, rgba(14, 165, 233, 0.06) 0%, transparent 65%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(37, 99, 235, 0.025) 0px,
+      rgba(37, 99, 235, 0.025) 1px,
+      transparent 1px,
+      transparent 22px
+    );
+}
+.dark .tt-bg-office {
+  background-color: #070C17;
+  background-image:
+    radial-gradient(ellipse 66% 45% at 88% 0%, rgba(59, 130, 246, 0.15) 0%, transparent 66%),
+    radial-gradient(ellipse 50% 38% at 10% 16%, rgba(14, 165, 233, 0.09) 0%, transparent 65%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(96, 165, 250, 0.035) 0px,
+      rgba(96, 165, 250, 0.035) 1px,
+      transparent 1px,
+      transparent 22px
+    );
+}
+
+/* Image & Photo Lab — Optical emerald/teal glow + micro viewfinder dot matrix */
+.tt-bg-image {
+  background-color: #F4FAF8;
+  background-image:
+    radial-gradient(ellipse 60% 42% at 86% 2%, rgba(16, 185, 129, 0.10) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 12% 16%, rgba(20, 184, 166, 0.065) 0%, transparent 68%),
+    radial-gradient(rgba(5, 150, 105, 0.13) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+}
+.dark .tt-bg-image {
+  background-color: #060F10;
+  background-image:
+    radial-gradient(ellipse 58% 42% at 86% 2%, rgba(16, 185, 129, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 48% 38% at 14% 18%, rgba(45, 212, 191, 0.08) 0%, transparent 68%),
+    radial-gradient(rgba(52, 211, 153, 0.11) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+}
+
+/* Creative Atelier / Design Tools — Violet drafting aura + dual-scale dot grid */
+.tt-bg-design {
+  background-color: #F8F6FC;
+  background-image:
+    radial-gradient(ellipse 60% 44% at 18% 0%, rgba(124, 58, 237, 0.10) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 40% at 88% 12%, rgba(79, 70, 229, 0.08) 0%, transparent 68%),
+    radial-gradient(rgba(109, 40, 217, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 20px 20px;
+}
+.dark .tt-bg-design {
+  background-color: #0B0816;
+  background-image:
+    radial-gradient(ellipse 60% 44% at 18% 0%, rgba(139, 92, 246, 0.16) 0%, transparent 66%),
+    radial-gradient(ellipse 50% 40% at 88% 14%, rgba(99, 102, 241, 0.12) 0%, transparent 68%),
+    radial-gradient(rgba(167, 139, 250, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 20px 20px;
+}
+
+/* Academic Study Desk — Warm parchment-amber wash + faint ruled notebook lines */
+.tt-bg-student {
+  background-color: #FBF9F4;
+  background-image:
+    radial-gradient(ellipse 65% 42% at 20% 0%, rgba(217, 119, 6, 0.09) 0%, transparent 66%),
+    radial-gradient(ellipse 46% 36% at 88% 16%, rgba(245, 158, 11, 0.06) 0%, transparent 68%),
+    linear-gradient(to bottom, transparent 27px, rgba(180, 83, 9, 0.055) 28px);
+  background-size: 100% 100%, 100% 100%, 100% 28px;
+}
+.dark .tt-bg-student {
+  background-color: #100D08;
+  background-image:
+    radial-gradient(ellipse 62% 40% at 18% 0%, rgba(245, 158, 11, 0.13) 0%, transparent 65%),
+    radial-gradient(ellipse 46% 36% at 86% 16%, rgba(234, 88, 12, 0.07) 0%, transparent 68%),
+    linear-gradient(to bottom, transparent 27px, rgba(251, 191, 36, 0.045) 28px);
+  background-size: 100% 100%, 100% 100%, 100% 28px;
+}
+
+/* OCR Scanner Lab — Crisp cyan ambient light + precision scanline grid */
+.tt-bg-ocr {
+  background-color: #F4FAFC;
+  background-image:
+    radial-gradient(ellipse 64% 40% at 50% 0%, rgba(6, 182, 212, 0.11) 0%, transparent 66%),
+    radial-gradient(ellipse 44% 38% at 88% 20%, rgba(59, 130, 246, 0.06) 0%, transparent 68%),
+    linear-gradient(to right, rgba(8, 145, 178, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(8, 145, 178, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 18px;
+}
+.dark .tt-bg-ocr {
+  background-color: #060E14;
+  background-image:
+    radial-gradient(ellipse 62% 40% at 50% 0%, rgba(34, 211, 238, 0.14) 0%, transparent 66%),
+    radial-gradient(ellipse 46% 38% at 88% 20%, rgba(59, 130, 246, 0.08) 0%, transparent 68%),
+    linear-gradient(to right, rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 18px;
+}
+
+/* Security Vault — Calm teal/slate radial depth + delicate diamond mesh */
+.tt-bg-security {
+  background-color: #F4F9F9;
+  background-image:
+    radial-gradient(ellipse 62% 44% at 15% 0%, rgba(13, 148, 136, 0.095) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 40% at 88% 12%, rgba(15, 23, 42, 0.05) 0%, transparent 68%),
+    linear-gradient(45deg, rgba(13, 148, 136, 0.03) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(13, 148, 136, 0.03) 25%, transparent 25%);
+  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+}
+.dark .tt-bg-security {
+  background-color: #060E0F;
+  background-image:
+    radial-gradient(ellipse 60% 44% at 15% 0%, rgba(20, 184, 166, 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 88% 14%, rgba(56, 189, 248, 0.06) 0%, transparent 68%),
+    linear-gradient(45deg, rgba(45, 212, 191, 0.03) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(45, 212, 191, 0.03) 25%, transparent 25%);
+  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+}
+
+/* Developer Workbench — Precision indigo/cyan terminal coordinate grid */
+.tt-bg-dev {
+  background-color: #F5F7FC;
+  background-image:
+    radial-gradient(ellipse 62% 44% at 82% 0%, rgba(79, 70, 229, 0.095) 0%, transparent 64%),
+    radial-gradient(ellipse 50% 40% at 12% 10%, rgba(6, 182, 212, 0.075) 0%, transparent 66%),
+    linear-gradient(to right, rgba(71, 85, 105, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(71, 85, 105, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+}
+.dark .tt-bg-dev {
+  background-color: #060913;
+  background-image:
+    radial-gradient(ellipse 62% 44% at 82% 0%, rgba(99, 102, 241, 0.16) 0%, transparent 64%),
+    radial-gradient(ellipse 48% 38% at 12% 12%, rgba(34, 211, 238, 0.09) 0%, transparent 66%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+}
+
+/* Everyday Utility Studio — Airy sky/indigo aurora + soft dot matrix */
+.tt-bg-utility {
+  background-color: #F6F9FC;
+  background-image:
+    radial-gradient(ellipse 64% 42% at 16% 0%, rgba(14, 165, 233, 0.09) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 40% at 86% 12%, rgba(99, 102, 241, 0.075) 0%, transparent 68%),
+    radial-gradient(rgba(100, 116, 139, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+}
+.dark .tt-bg-utility {
+  background-color: #070B15;
+  background-image:
+    radial-gradient(ellipse 64% 42% at 16% 0%, rgba(56, 189, 248, 0.12) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 40% at 86% 12%, rgba(99, 102, 241, 0.12) 0%, transparent 68%),
+    radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+}
+
+/* Compiler IDE — Focused cool slate-indigo backdrop */
+.tt-bg-compiler {
+  background-color: #F4F6FB;
+  background-image:
+    radial-gradient(ellipse 60% 34% at 20% 0%, rgba(79, 70, 229, 0.08) 0%, transparent 62%),
+    radial-gradient(ellipse 50% 30% at 85% 0%, rgba(37, 99, 235, 0.065) 0%, transparent 62%);
+}
+.dark .tt-bg-compiler {
+  background-color: #060912;
+  background-image:
+    radial-gradient(ellipse 60% 34% at 20% 0%, rgba(99, 102, 241, 0.13) 0%, transparent 62%),
+    radial-gradient(ellipse 50% 30% at 85% 0%, rgba(59, 130, 246, 0.10) 0%, transparent 62%);
+}
+
+/* Category CSS variable scopes for harmonizing dropzones & shared controls */
+.tt-theme-pdf {
+  --tt-cat-accent: #E11D48;
+  --tt-cat-soft: rgba(225, 29, 72, 0.08);
+  --tt-cat-border: rgba(225, 29, 72, 0.28);
+}
+.tt-theme-office {
+  --tt-cat-accent: #2563EB;
+  --tt-cat-soft: rgba(37, 99, 235, 0.08);
+  --tt-cat-border: rgba(37, 99, 235, 0.28);
+}
+.tt-theme-image {
+  --tt-cat-accent: #059669;
+  --tt-cat-soft: rgba(5, 150, 105, 0.08);
+  --tt-cat-border: rgba(5, 150, 105, 0.28);
+}
+.tt-theme-design {
+  --tt-cat-accent: #7C3AED;
+  --tt-cat-soft: rgba(124, 58, 237, 0.08);
+  --tt-cat-border: rgba(124, 58, 237, 0.28);
+}
+.tt-theme-student {
+  --tt-cat-accent: #D97706;
+  --tt-cat-soft: rgba(217, 119, 6, 0.09);
+  --tt-cat-border: rgba(217, 119, 6, 0.30);
+}
+.tt-theme-ocr {
+  --tt-cat-accent: #0891B2;
+  --tt-cat-soft: rgba(8, 145, 178, 0.09);
+  --tt-cat-border: rgba(8, 145, 178, 0.30);
+}
+.tt-theme-security {
+  --tt-cat-accent: #0D9488;
+  --tt-cat-soft: rgba(13, 148, 136, 0.09);
+  --tt-cat-border: rgba(13, 148, 136, 0.30);
+}
+.tt-theme-dev,
+.tt-theme-compiler {
+  --tt-cat-accent: #4F46E5;
+  --tt-cat-soft: rgba(79, 70, 229, 0.09);
+  --tt-cat-border: rgba(79, 70, 229, 0.30);
+}
+.tt-theme-utility {
+  --tt-cat-accent: #0284C7;
+  --tt-cat-soft: rgba(2, 132, 199, 0.08);
+  --tt-cat-border: rgba(2, 132, 199, 0.28);
+}
+
+/* Soft OCR scanline animation for visual example card */
+@keyframes tt-scan-sweep {
+  0%, 100% {
+    transform: translateY(0%);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+}
+.tt-scan-beam {
+  animation: tt-scan-sweep 3.4s ease-in-out infinite;
+}
+
+.tt-display-hero {
+  font-size: clamp(2.4rem, 4.5vw, 3.85rem);
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+
+.tt-display-section {
+  font-size: clamp(1.6rem, 2.6vw, 2.3rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+/* ------------------------------------------------------------- */
+/* Realistic Frosted Glassmorphism System (Light & Dark + Fallback) */
+/* ------------------------------------------------------------- */
+.tt-glass-panel {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+}
+.dark .tt-glass-panel {
+  background: rgba(16, 21, 34, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Floating Navbar: Resting state */
+.tt-glass-nav {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.9) inset,
+    0 10px 30px -14px rgba(15, 23, 42, 0.14),
+    0 2px 6px -2px rgba(15, 23, 42, 0.05);
+}
+.dark .tt-glass-nav {
+  background: rgba(13, 18, 32, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.09) inset,
+    0 -1px 0 0 rgba(0, 0, 0, 0.35) inset,
+    0 14px 36px -14px rgba(0, 0, 0, 0.65),
+    0 2px 8px -2px rgba(0, 0, 0, 0.4);
+}
+
+/* Floating Navbar: Scrolled state (higher opacity + crisper separation) */
+.tt-glass-nav-scrolled {
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(15, 23, 42, 0.11);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.95) inset,
+    0 18px 42px -16px rgba(15, 23, 42, 0.2),
+    0 4px 12px -4px rgba(15, 23, 42, 0.08);
+}
+.dark .tt-glass-nav-scrolled {
+  background: rgba(10, 14, 26, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.12) inset,
+    0 -1px 0 0 rgba(0, 0, 0, 0.45) inset,
+    0 20px 48px -16px rgba(0, 0, 0, 0.78),
+    0 6px 16px -6px rgba(0, 0, 0, 0.5);
+}
+
+/* Inner navigation segmented track */
+.tt-glass-track {
+  background: rgba(15, 23, 42, 0.04);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) inset;
+}
+.dark .tt-glass-track {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) inset;
+}
+
+/* Sliding active pill inside navigation track */
+.tt-glass-active-pill {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 1) inset,
+    0 2px 8px -2px rgba(15, 23, 42, 0.12),
+    0 1px 2px rgba(15, 23, 42, 0.06);
+}
+.dark .tt-glass-active-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.07) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.16) inset,
+    0 4px 12px -4px rgba(0, 0, 0, 0.5);
+}
+
+/* Subtle glass control buttons (Search pill, Theme, Favorites, Queue, Activity) */
+.tt-glass-control {
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(15, 23, 42, 0.085);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) inset;
+  transition: background-color 160ms var(--ease-out-subtle),
+              border-color 160ms var(--ease-out-subtle),
+              box-shadow 160ms var(--ease-out-subtle),
+              transform 120ms var(--ease-out-subtle),
+              color 160ms var(--ease-out-subtle);
+}
+.tt-glass-control:hover {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(37, 99, 235, 0.28);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 1) inset,
+    0 4px 12px -4px rgba(15, 23, 42, 0.12);
+}
+.tt-glass-control:active {
+  transform: scale(0.95);
+}
+.dark .tt-glass-control {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07) inset;
+}
+.dark .tt-glass-control:hover {
+  background: rgba(255, 255, 255, 0.095);
+  border-color: rgba(96, 165, 250, 0.35);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.12) inset,
+    0 4px 14px -4px rgba(0, 0, 0, 0.45);
+}
+
+/* Frosted elevated surfaces: MegaMenu, Dropdowns, Search Suggestions, Modals */
+.tt-glass-surface {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.9) inset,
+    0 24px 60px -18px rgba(15, 23, 42, 0.22),
+    0 6px 18px -6px rgba(15, 23, 42, 0.08);
+}
+.dark .tt-glass-surface {
+  background: rgba(14, 19, 34, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.10) inset,
+    0 28px 70px -18px rgba(0, 0, 0, 0.78),
+    0 8px 22px -6px rgba(0, 0, 0, 0.45);
+}
+
+/* Progressive enhancement: realistic frosted blur where supported */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tt-glass-panel {
+    background: rgba(255, 255, 255, 0.74);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+  }
+  .dark .tt-glass-panel {
+    background: rgba(14, 20, 35, 0.70);
+    backdrop-filter: blur(18px) saturate(155%);
+    -webkit-backdrop-filter: blur(18px) saturate(155%);
+  }
+
+  .tt-glass-nav {
+    background: rgba(255, 255, 255, 0.68);
+    backdrop-filter: blur(20px) saturate(175%);
+    -webkit-backdrop-filter: blur(20px) saturate(175%);
+  }
+  .dark .tt-glass-nav {
+    background: rgba(11, 16, 29, 0.62);
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+  }
+
+  .tt-glass-nav-scrolled {
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(24px) saturate(185%);
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
+  }
+  .dark .tt-glass-nav-scrolled {
+    background: rgba(9, 13, 24, 0.80);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+  }
+
+  .tt-glass-surface {
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+  }
+  .dark .tt-glass-surface {
+    background: rgba(12, 17, 30, 0.84);
+    backdrop-filter: blur(26px) saturate(175%);
+    -webkit-backdrop-filter: blur(26px) saturate(175%);
   }
 }
 
@@ -182,6 +667,240 @@
 }
 .btn-primary-theme:hover {
   background-color: var(--primary-hover);
+}
+
+/* ------------------------------------------------------------- */
+/* Internal Workspace & Flagship Studio Design System             */
+/* (Crisp opaque cards for content; frosted glass ONLY for        */
+/*  floating toolbars, docks, popovers, overlays & controls)      */
+/* ------------------------------------------------------------- */
+.tt-ws-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 1.25rem;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 12px 32px -18px rgba(15, 23, 42, 0.14),
+    0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+.dark .tt-ws-card {
+  background-color: #101522;
+  border: 1px solid #1F2A3E;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 18px 44px -20px rgba(0, 0, 0, 0.65),
+    0 2px 8px -2px rgba(0, 0, 0, 0.35);
+}
+
+.tt-ws-subpanel {
+  background-color: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.9rem;
+}
+.dark .tt-ws-subpanel {
+  background-color: #0C111E;
+  border: 1px solid #1C263B;
+}
+
+.tt-ws-preview {
+  background-color: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  border-radius: 1rem;
+}
+.dark .tt-ws-preview {
+  background-color: #080B14;
+  border: 1px solid #1F2A3E;
+}
+
+.tt-ws-toolbar {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 8px 24px -14px rgba(15, 23, 42, 0.16);
+}
+.dark .tt-ws-toolbar {
+  background: rgba(16, 21, 34, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 12px 30px -14px rgba(0, 0, 0, 0.65);
+}
+
+.tt-wb-glass {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 16px 40px -14px rgba(15, 23, 42, 0.22),
+    0 4px 12px -4px rgba(15, 23, 42, 0.08);
+}
+.dark .tt-wb-glass {
+  background: rgba(13, 18, 32, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.09) inset,
+    0 20px 50px -16px rgba(0, 0, 0, 0.78),
+    0 4px 14px -4px rgba(0, 0, 0, 0.45);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tt-ws-toolbar {
+    background: rgba(255, 255, 255, 0.76);
+    backdrop-filter: blur(16px) saturate(165%);
+    -webkit-backdrop-filter: blur(16px) saturate(165%);
+  }
+  .dark .tt-ws-toolbar {
+    background: rgba(13, 18, 32, 0.74);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+  }
+  .tt-wb-glass {
+    background: rgba(255, 255, 255, 0.80);
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+  }
+  .dark .tt-wb-glass {
+    background: rgba(11, 16, 29, 0.78);
+    backdrop-filter: blur(22px) saturate(175%);
+    -webkit-backdrop-filter: blur(22px) saturate(175%);
+  }
+}
+
+.tt-ws-input {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  color: #0F172A;
+  border-radius: 0.75rem;
+  transition: border-color 150ms var(--ease-out-subtle), box-shadow 150ms var(--ease-out-subtle);
+}
+.tt-ws-input:focus {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  outline: none;
+}
+.dark .tt-ws-input {
+  background-color: #0C111E;
+  border: 1px solid #1F2A3E;
+  color: #F8FAFC;
+}
+.dark .tt-ws-input:focus {
+  border-color: #60A5FA;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
+}
+
+.tt-ws-btn-primary {
+  background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.75rem;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.22) inset,
+    0 8px 20px -10px rgba(37, 99, 235, 0.55);
+  transition: transform 120ms var(--ease-out-subtle), box-shadow 160ms var(--ease-out-subtle), filter 150ms var(--ease-out-subtle);
+}
+.tt-ws-btn-primary:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.28) inset,
+    0 12px 24px -10px rgba(37, 99, 235, 0.65);
+}
+.tt-ws-btn-primary:active {
+  transform: scale(0.97);
+}
+.tt-ws-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.tt-ws-btn-secondary {
+  background-color: #FFFFFF;
+  color: #0F172A;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.75rem;
+  transition: background-color 140ms var(--ease-out-subtle), border-color 140ms var(--ease-out-subtle), transform 120ms var(--ease-out-subtle);
+}
+.tt-ws-btn-secondary:hover {
+  background-color: #F8FAFC;
+  border-color: #CBD5E1;
+}
+.tt-ws-btn-secondary:active {
+  transform: scale(0.97);
+}
+.dark .tt-ws-btn-secondary {
+  background-color: #171E2E;
+  color: #F8FAFC;
+  border: 1px solid #232D42;
+}
+.dark .tt-ws-btn-secondary:hover {
+  background-color: #1E293B;
+  border-color: #334155;
+}
+
+/* Smooth hairline resize handle for Compiler & Studio split panes */
+.tt-resize-handle {
+  position: relative;
+  transition: background-color 150ms ease;
+}
+.tt-resize-handle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 2px;
+  height: 36px;
+  border-radius: 9999px;
+  background-color: rgba(148, 163, 184, 0.45);
+  transition: background-color 150ms ease, height 150ms ease;
+}
+.tt-resize-handle:hover::after,
+.tt-resize-handle:active::after {
+  background-color: #3B82F6;
+  height: 56px;
+}
+
+/* Subtle workspace surface harmony across all existing tool wrappers */
+.tt-workspace-canvas .bg-slate-850 {
+  background-color: #101522;
+}
+.dark .tt-workspace-canvas .dark\:bg-slate-850 {
+  background-color: #101522;
+}
+.dark .tt-workspace-canvas .dark\:bg-\[\#111C2E\] {
+  background-color: #101522;
+}
+.dark .tt-workspace-canvas .dark\:bg-\[\#111827\] {
+  background-color: #101522;
+}
+.dark .tt-workspace-canvas .dark\:bg-\[\#0B1220\] {
+  background-color: #080B14;
+}
+.dark .tt-workspace-canvas .dark\:bg-slate-900 {
+  background-color: #101522;
+}
+.dark .tt-workspace-canvas .dark\:bg-slate-950 {
+  background-color: #080B14;
+}
+.dark .tt-workspace-canvas .dark\:border-slate-800 {
+  border-color: #1F2A3E;
+}
+.dark .tt-workspace-canvas .dark\:border-\[\#1E2D47\] {
+  border-color: #1F2A3E;
+}
+.tt-workspace-canvas .rounded-2xl.border.bg-white,
+.tt-workspace-canvas .rounded-3xl.border.bg-white {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 14px 36px -22px rgba(15, 23, 42, 0.16);
+}
+.dark .tt-workspace-canvas .rounded-2xl.border.dark\:bg-slate-900,
+.dark .tt-workspace-canvas .rounded-2xl.border.dark\:bg-slate-850,
+.dark .tt-workspace-canvas .rounded-2xl.border.dark\:bg-\[\#111C2E\],
+.dark .tt-workspace-canvas .rounded-3xl.border.dark\:bg-slate-900 {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 18px 44px -24px rgba(0, 0, 0, 0.72);
 }
 
 /* Custom scrollbars */

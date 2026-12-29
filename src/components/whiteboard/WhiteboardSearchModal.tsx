@@ -40,46 +40,48 @@ export const WhiteboardSearchModal: React.FC<WhiteboardSearchModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="search-dialog-title"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-24 p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-24 p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
     >
-      <div className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden space-y-4">
+      <div className="tt-glass-surface w-full max-w-xl rounded-3xl overflow-hidden">
         {/* Search Input Bar */}
-        <div className="flex items-center px-4 pt-4 gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div className="flex items-center px-5 py-4 gap-3 border-b border-slate-200/70 dark:border-white/[0.08]">
           <Search className="w-5 h-5 text-indigo-500 shrink-0" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search words, notes, equations, or frame titles..."
+            placeholder="Search notes, text, equations, or frames…"
             autoFocus
             className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none font-medium"
           />
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
+              aria-label="Clear search"
             >
               <X className="w-4 h-4" />
             </button>
           )}
           <button
             onClick={onClose}
-            className="p-1 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer ml-1"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
+            aria-label="Close search"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Results */}
-        <div className="max-h-80 overflow-y-auto px-4 pb-4 space-y-2 text-xs">
+        <div className="max-h-80 overflow-y-auto p-3 space-y-1 text-xs">
           {!query.trim() && (
-            <p className="text-center py-6 text-slate-400">
-              Type to search text notes, sticky ideas, and frames on this board.
+            <p className="text-center py-8 text-slate-500 dark:text-slate-400">
+              Type to search text notes, sticky notes, and frames on this board.
             </p>
           )}
 
           {query.trim() && matches.length === 0 && (
-            <p className="text-center py-6 text-slate-400">
+            <p className="text-center py-8 text-slate-500 dark:text-slate-400">
               No matching notes or elements found for &quot;{query}&quot;.
             </p>
           )}
@@ -93,20 +95,20 @@ export const WhiteboardSearchModal: React.FC<WhiteboardSearchModalProps> = ({
                   onFocusElement(el);
                   onClose();
                 }}
-                className="w-full flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-850 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500/50 transition cursor-pointer text-left group"
+                className="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-indigo-50/80 dark:hover:bg-indigo-500/10 border border-transparent hover:border-indigo-500/25 transition cursor-pointer text-left group"
               >
                 <div className="flex items-center gap-3 overflow-hidden">
-                  <div className="p-2 rounded-xl bg-white dark:bg-slate-800 text-indigo-500 shrink-0">
+                  <div className="p-2 rounded-xl bg-slate-100 dark:bg-[#080B14] text-indigo-500 shrink-0">
                     {el.type === 'text' && <Type className="w-4 h-4" />}
                     {el.type === 'sticky' && <StickyNote className="w-4 h-4 text-amber-500" />}
                     {el.type === 'frame' && <Maximize className="w-4 h-4 text-cyan-500" />}
                   </div>
                   <div className="overflow-hidden">
-                    <span className="font-semibold text-slate-800 dark:text-slate-200 truncate block">
+                    <span className="font-semibold text-slate-800 dark:text-slate-100 truncate block">
                       {content}
                     </span>
-                    <span className="text-[10px] text-slate-400 capitalize">
-                      {el.type.replace('_', ' ')} • Position ({Math.round(el.x)}, {Math.round(el.y)})
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 capitalize tabular-nums">
+                      {el.type.replace('_', ' ')} · ({Math.round(el.x)}, {Math.round(el.y)})
                     </span>
                   </div>
                 </div>

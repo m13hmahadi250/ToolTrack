@@ -1,29 +1,38 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Clock,
   Menu,
   X,
-  ChevronDown,
   Layers,
   PenTool,
   Code2,
   Search,
   Sun,
   Moon,
+  Star,
+  GraduationCap,
+  LayoutGrid,
+  Trash2,
+  ArrowRight,
+  Home,
 } from 'lucide-react';
 import { useToolTrack } from '../../context/ToolTrackContext';
 import { MegaMenu, getIconComponent } from './MegaMenu';
-import { GlobalToolSearch } from './GlobalToolSearch';
-import { HeaderCategoryDropdown } from './HeaderCategoryDropdown';
+import { CommandPaletteModal, GlobalToolSearch } from './GlobalToolSearch';
 import { ToolTrackBrand } from './ToolTrackBrand';
 import { PWAInstallButton } from './PWAInstallButton';
-import { HEADER_CATEGORIES, getToolsForHeaderCategory } from '../../data/categoryRegistry';
 import { TOOLS_LIST } from '../../data/toolsList';
+import { getToolAccent } from '../../lib/categoryAccents';
+import type { ToolItem } from '../../types';
+
+type NavKey = 'home' | 'all-tools' | 'compiler' | 'whiteboard' | 'student';
 
 export const Header: React.FC = () => {
   const {
     activeToolId,
     setActiveToolId,
+    setActiveCategoryKey,
     jobs,
     setIsQueueOpen,
     setIsActivityOpen,
@@ -31,418 +40,627 @@ export const Header: React.FC = () => {
     setIsMegaMenuOpen,
     darkMode,
     setDarkMode,
+    favoriteToolIds,
+    clearFavoriteTools,
   } = useToolTrack();
 
+  const shouldReduceMotion = useReducedMotion();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [activeDropdownCatId, setActiveDropdownCatId] = useState<string | null>(null);
-  const [expandedMobileCat, setExpandedMobileCat] = useState<string | null>(null);
-  const triggerButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const favoritesRef = useRef<HTMLDivElement>(null);
 
-  const activeJobsCount = jobs.filter((j) => j.status === 'processing' || j.status === 'analyzing').length;
+  const activeJobsCount = jobs.filter(
+    (j) => j.status === 'processing' || j.status === 'analyzing'
+  ).length;
   const completedJobsCount = jobs.filter((j) => j.status === 'completed').length;
 
-  // Respond to global escape events for menus
+  const favoriteTools = useMemo(
+    () =>
+      (favoriteToolIds || [])
+        .map((id) => TOOLS_LIST.find((t) => t.id === id))
+        .filter((t): t is ToolItem => Boolean(t)),
+    [favoriteToolIds]
+  );
+
+  // Scroll-adaptive glass transparency & floating elevation
   useEffect(() => {
-    const handleEscapeEvent = () => {
-      if (activeDropdownCatId) {
-        setActiveDropdownCatId(null);
-      } else if (isMobileMenuOpen) {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 18);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Global Cmd+K / Ctrl+K shortcut & custom trigger event
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsCommandOpen(true);
+        setIsFavoritesOpen(false);
         setIsMobileMenuOpen(false);
       }
     };
 
-    window.addEventListener('tooltrack:escape', handleEscapeEvent);
-    return () => {
-      window.removeEventListener('tooltrack:escape', handleEscapeEvent);
+    const handleTriggerSearch = () => {
+      setIsCommandOpen(true);
+      setIsFavoritesOpen(false);
     };
-  }, [activeDropdownCatId, isMobileMenuOpen]);
 
-  const isToolInCat = (toolId: string | null, catConfigId: string) => {
-    if (!toolId) return false;
-    const catConfig = HEADER_CATEGORIES.find((c) => c.id === catConfigId);
-    if (!catConfig) return false;
-    const tool = TOOLS_LIST.find((t) => t.id === toolId);
-    if (!tool) return false;
-    return catConfig.categories.includes(tool.category);
-  };
+    const handleEscape = () => {
+      if (isFavoritesOpen) setIsFavoritesOpen(false);
+      else if (isMobileMenuOpen) setIsMobileMenuOpen(false);
+    };
 
-  const handleViewAllCategory = (homepageCatId: string) => {
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    window.addEventListener('tooltrack:trigger-search', handleTriggerSearch);
+    window.addEventListener('tooltrack:escape', handleEscape);
+    return () => {
+      window.removeEventListener('keydown', handleGlobalKeyDown);
+      window.removeEventListener('tooltrack:trigger-search', handleTriggerSearch);
+      window.removeEventListener('tooltrack:escape', handleEscape);
+    };
+  }, [isFavoritesOpen, isMobileMenuOpen]);
+
+  // Close favorites popover on outside click
+  useEffect(() => {
+    if (!isFavoritesOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (favoritesRef.current && !favoritesRef.current.contains(e.target as Node)) {
+        setIsFavoritesOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [isFavoritesOpen]);
+
+  const goHome = () => {
     setActiveToolId(null);
-    window.dispatchEvent(
-      new CustomEvent('tooltrack:select-category', { detail: { categoryId: homepageCatId } })
-    );
-    setTimeout(() => {
-      const el = document.getElementById('tools-directory');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    }, 50);
+    setActiveCategoryKey(null);
+    setIsMobileMenuOpen(false);
+    setIsFavoritesOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const goStudentTools = () => {
+    setIsMobileMenuOpen(false);
+    setIsFavoritesOpen(false);
+    if (!activeToolId) {
+      const suite = document.getElementById('student-suite');
+      if (suite) {
+        suite.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+    setActiveToolId(null);
+    setActiveCategoryKey(null);
+    setTimeout(() => {
+      const suite = document.getElementById('student-suite');
+      if (suite) {
+        suite.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.dispatchEvent(
+          new CustomEvent('tooltrack:select-category', {
+            detail: { categoryId: 'student-tools' },
+          })
+        );
+        document.getElementById('tools-directory')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 60);
+  };
+
+  const activeNavKey: NavKey | null = isMegaMenuOpen
+    ? 'all-tools'
+    : activeToolId === 'compiler'
+    ? 'compiler'
+    : activeToolId === 'whiteboard'
+    ? 'whiteboard'
+    : activeToolId === 'assignment-pdf-maker' ||
+      activeToolId === 'notes-to-pdf' ||
+      activeToolId === 'pdf-submission-compressor' ||
+      activeToolId === 'image-submission-compressor'
+    ? 'student'
+    : activeToolId === null
+    ? 'home'
+    : null;
+
+  const navItems: {
+    key: NavKey;
+    label: string;
+    icon: React.FC<{ className?: string }>;
+    iconClass: string;
+    onClick: () => void;
+    ariaExpanded?: boolean;
+    ariaHasPopup?: 'dialog';
+  }[] = [
+    {
+      key: 'home',
+      label: 'Home',
+      icon: Home,
+      iconClass: 'text-[#2563EB] dark:text-[#60A5FA]',
+      onClick: goHome,
+    },
+    {
+      key: 'all-tools',
+      label: 'All Tools',
+      icon: LayoutGrid,
+      iconClass: 'text-slate-600 dark:text-slate-300',
+      onClick: () => {
+        setIsFavoritesOpen(false);
+        setIsMegaMenuOpen((prev) => !prev);
+      },
+      ariaExpanded: isMegaMenuOpen,
+      ariaHasPopup: 'dialog',
+    },
+    {
+      key: 'compiler',
+      label: 'Compiler',
+      icon: Code2,
+      iconClass: 'text-indigo-500 dark:text-indigo-400',
+      onClick: () => {
+        setIsFavoritesOpen(false);
+        setActiveToolId('compiler');
+      },
+    },
+    {
+      key: 'whiteboard',
+      label: 'Whiteboard',
+      icon: PenTool,
+      iconClass: 'text-violet-500 dark:text-violet-400',
+      onClick: () => {
+        setIsFavoritesOpen(false);
+        setActiveToolId('whiteboard');
+      },
+    },
+    {
+      key: 'student',
+      label: 'Student',
+      icon: GraduationCap,
+      iconClass: 'text-amber-500 dark:text-amber-400',
+      onClick: goStudentTools,
+    },
+  ];
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-[#0B1220]/95 backdrop-blur-md border-b border-[#E2E8F0] dark:border-[#1E293B] transition-colors">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4 flex-nowrap">
-          {/* Logo & Desktop Nav */}
-          <div className="flex items-center gap-2 sm:gap-4 lg:gap-5 min-w-0 flex-nowrap shrink-0">
+      {/* Outer floating wrapper — stays sticky in flow with subtle top breathing room */}
+      <header
+        className={`sticky top-0 z-40 w-full px-3 sm:px-5 lg:px-6 transition-[padding] duration-300 ease-out pointer-events-none ${
+          isScrolled ? 'pt-2 pb-1' : 'pt-2.5 sm:pt-3.5 pb-1.5'
+        }`}
+      >
+        <div
+          className={`pointer-events-auto relative max-w-[1280px] mx-auto rounded-2xl transition-all duration-300 ease-out ${
+            isScrolled
+              ? 'tt-glass-nav-scrolled h-[54px] sm:h-[58px]'
+              : 'tt-glass-nav h-[58px] sm:h-[64px]'
+          } px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-3`}
+        >
+          {/* Left: Redesigned Brand Lockup */}
+          <button
+            type="button"
+            onClick={goHome}
+            className="group text-left cursor-pointer rounded-xl px-1 py-1 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none shrink-0 whitespace-nowrap"
+            aria-label="ToolTrack Home"
+          >
+            <ToolTrackBrand
+              iconClassName={
+                isScrolled
+                  ? 'w-7 h-7 sm:w-8 sm:h-8 transition-all duration-300'
+                  : 'w-8 h-8 sm:w-[34px] sm:h-[34px] transition-all duration-300'
+              }
+            />
+          </button>
+
+          {/* Center: Frosted Segmented Navigation Track with sliding active pill */}
+          <nav
+            className="hidden lg:flex items-center p-1 rounded-xl tt-glass-track shrink-0"
+            aria-label="Main Navigation"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeNavKey === item.key;
+
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={item.onClick}
+                  aria-expanded={item.ariaExpanded}
+                  aria-haspopup={item.ariaHasPopup}
+                  className={`group/nav relative flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[13px] whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] active:scale-[0.97] ${
+                    isActive
+                      ? 'text-[#0F172A] dark:text-[#F8FAFC] font-semibold'
+                      : 'text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] font-medium'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="tt-nav-active-pill"
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 420, damping: 34, mass: 0.7 }
+                      }
+                      className="absolute inset-0 rounded-[10px] tt-glass-active-pill"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <Icon
+                    className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-transform duration-150 group-hover/nav:-translate-y-[0.5px] ${
+                      isActive ? item.iconClass : 'opacity-75 group-hover/nav:opacity-100'
+                    }`}
+                  />
+                  <span className="relative z-10">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right: Frosted Glass Utility Controls */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* Search Pill Trigger */}
             <button
+              type="button"
               onClick={() => {
-                setActiveToolId(null);
-                setActiveDropdownCatId(null);
+                setIsFavoritesOpen(false);
+                setIsCommandOpen(true);
               }}
-              className="group text-left cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none shrink-0 whitespace-nowrap"
-              aria-label="ToolTrack Home"
+              className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-xl tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer shrink-0 whitespace-nowrap"
+              aria-label="Open search command palette"
             >
-              <ToolTrackBrand iconClassName="w-9 h-9 sm:w-10 sm:h-10" />
+              <Search className="w-3.5 h-3.5 shrink-0" />
+              <span className="text-xs font-medium pr-1 hidden xl:inline">Search tools...</span>
+              <span className="text-xs font-medium xl:hidden">Search</span>
+              <kbd className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.07] dark:border-white/[0.1] text-[#475569] dark:text-[#CBD5E1]">
+                ⌘K
+              </kbd>
             </button>
 
-            {/* Desktop Navigation */}
-            <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1 relative flex-nowrap shrink-0 whitespace-nowrap" aria-label="Main Navigation">
-              {/* 1. Home */}
-              <button
-                onClick={() => {
-                  setActiveToolId(null);
-                  setActiveDropdownCatId(null);
-                }}
-                className={`px-2.5 2xl:px-3 py-1.5 rounded-lg text-xs 2xl:text-sm font-medium transition cursor-pointer shrink-0 whitespace-nowrap ${
-                  activeToolId === null && !activeDropdownCatId
-                    ? 'bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                    : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B]/70'
-                }`}
-              >
-                Home
-              </button>
-
-              {/* 2. Compiler */}
-              <button
-                onClick={() => {
-                  setActiveToolId('compiler');
-                  setActiveDropdownCatId(null);
-                }}
-                className={`flex items-center gap-1.5 px-2.5 2xl:px-3 py-1.5 rounded-lg text-xs 2xl:text-sm transition cursor-pointer shrink-0 whitespace-nowrap ${
-                  activeToolId === 'compiler'
-                    ? 'bg-[#2563EB] text-white font-semibold shadow-2xs'
-                    : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#2563EB] dark:hover:text-[#3B82F6] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B]/70 font-medium'
-                }`}
-                title="Online & Offline Python, C & C++ Compiler"
-              >
-                <Code2 className="w-3.5 h-3.5" />
-                <span>Compiler</span>
-              </button>
-
-              {/* 3. Whiteboard */}
-              <button
-                onClick={() => {
-                  setActiveToolId('whiteboard');
-                  setActiveDropdownCatId(null);
-                }}
-                className={`flex items-center gap-1.5 px-2.5 2xl:px-3 py-1.5 rounded-lg text-xs 2xl:text-sm transition cursor-pointer shrink-0 whitespace-nowrap ${
-                  activeToolId === 'whiteboard'
-                    ? 'bg-[#2563EB] text-white font-semibold shadow-2xs'
-                    : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#2563EB] dark:hover:text-[#3B82F6] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B]/70 font-medium'
-                }`}
-                title="Interactive Infinite Whiteboard"
-              >
-                <PenTool className="w-3.5 h-3.5" />
-                <span>Whiteboard</span>
-              </button>
-
-              {/* 4. Category Dropdowns: PDF ▾, Convert ▾, Images ▾, Student ▾, Design ▾, Utilities ▾, All Tools ▾ */}
-              {HEADER_CATEGORIES.map((cat) => {
-                const isOpen = activeDropdownCatId === cat.id;
-                const isActiveCat = isToolInCat(activeToolId, cat.id);
-
-                return (
-                  <div key={cat.id} className="relative shrink-0">
-                    <button
-                      ref={(el) => {
-                        triggerButtonRefs.current[cat.id] = el;
-                      }}
-                      onClick={() => {
-                        if (cat.id === 'all-tools') {
-                          setIsMegaMenuOpen((prev) => !prev);
-                          setActiveDropdownCatId(null);
-                        } else {
-                          setActiveDropdownCatId((prev) => (prev === cat.id ? null : cat.id));
-                        }
-                      }}
-                      className={`flex items-center gap-1 px-2.5 2xl:px-3 py-1.5 rounded-lg text-xs 2xl:text-sm font-medium transition cursor-pointer group shrink-0 whitespace-nowrap ${
-                        isOpen || isActiveCat
-                          ? 'bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#3B82F6] font-semibold'
-                          : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B]/70'
-                      }`}
-                      aria-expanded={isOpen}
-                      aria-haspopup="menu"
-                    >
-                      <span>{cat.shortName}</span>
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-150 shrink-0 ${
-                          isOpen
-                            ? 'rotate-180 text-[#2563EB] dark:text-[#3B82F6]'
-                            : 'text-[#64748B] group-hover:text-[#0F172A] dark:group-hover:text-[#F8FAFC]'
-                        }`}
-                      />
-                    </button>
-
-                    {cat.id !== 'all-tools' && (
-                      <HeaderCategoryDropdown
-                        config={cat}
-                        isOpen={isOpen}
-                        triggerElement={triggerButtonRefs.current[cat.id]}
-                        onClose={() => setActiveDropdownCatId(null)}
-                        onSelectTool={(toolId) => {
-                          setActiveToolId(toolId);
-                          setActiveDropdownCatId(null);
-                        }}
-                        onViewAllCategory={handleViewAllCategory}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* Center Search Input with Unified Live Autocomplete */}
-          <div className="flex-1 max-w-xs md:max-w-sm hidden sm:block">
-            <GlobalToolSearch variant="header" />
-          </div>
-
-          {/* Right Action Icons */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Mobile Search Icon Toggle */}
+            {/* Mobile Search Icon */}
             <button
-              onClick={() => setIsMobileMenuOpen(true)}
-              className="p-2 rounded-xl text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] transition active:scale-95 sm:hidden cursor-pointer"
-              title="Search Tools"
-              aria-label="Search Tools"
+              type="button"
+              onClick={() => setIsCommandOpen(true)}
+              className="sm:hidden h-9 w-9 rounded-xl flex items-center justify-center tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
+              aria-label="Search tools"
             >
-              <Search className="w-5 h-5" />
+              <Search className="w-4 h-4" />
             </button>
 
-            {/* In-App PWA Install Prompt */}
-            <PWAInstallButton className="hidden sm:flex" />
+            {/* Favorites Quick Popover */}
+            <div ref={favoritesRef} className="relative hidden md:block">
+              <button
+                type="button"
+                onClick={() => setIsFavoritesOpen((prev) => !prev)}
+                className={`h-9 w-9 rounded-xl flex items-center justify-center tt-glass-control cursor-pointer relative ${
+                  isFavoritesOpen
+                    ? 'text-amber-500 border-amber-400/50 dark:border-amber-400/40'
+                    : 'text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
+                }`}
+                title="Favorite Tools"
+                aria-label="Favorite Tools"
+                aria-expanded={isFavoritesOpen}
+              >
+                <Star
+                  className={`w-4 h-4 transition-transform duration-150 ${
+                    favoriteTools.length > 0 ? 'fill-amber-400 text-amber-500' : ''
+                  }`}
+                />
+                {favoriteTools.length > 0 && (
+                  <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-500" />
+                )}
+              </button>
 
-            {/* Light / Dark Mode Theme Switcher */}
+              <AnimatePresence>
+                {isFavoritesOpen && (
+                  <motion.div
+                    initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.97 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="absolute right-0 mt-2.5 w-76 rounded-2xl tt-glass-surface overflow-hidden z-50 origin-top-right"
+                  >
+                    <div className="px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-1.5">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                        Favorites
+                        {favoriteTools.length > 0 && (
+                          <span className="text-[#475569] dark:text-[#AAB6CC] font-normal tabular-nums">
+                            · {favoriteTools.length}
+                          </span>
+                        )}
+                      </span>
+                      {favoriteTools.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={clearFavoriteTools}
+                          className="text-[11px] text-[#475569] dark:text-[#AAB6CC] hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1 cursor-pointer transition"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Clear
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="p-2 max-h-72 overflow-y-auto">
+                      {favoriteTools.length === 0 ? (
+                        <div className="py-7 px-4 text-center text-xs text-[#475569] dark:text-[#AAB6CC] leading-relaxed">
+                          Star any tool in the directory to pin it here for one-click access.
+                        </div>
+                      ) : (
+                        <div className="space-y-1">
+                          {favoriteTools.map((tool) => {
+                            const Icon = getIconComponent(tool.iconName);
+                            const accent = getToolAccent(tool.category, tool.id);
+                            return (
+                              <button
+                                key={tool.id}
+                                type="button"
+                                onClick={() => {
+                                  setActiveToolId(tool.id);
+                                  setIsFavoritesOpen(false);
+                                }}
+                                className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition text-left cursor-pointer group"
+                              >
+                                <div
+                                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${accent.iconBg} ${accent.iconText}`}
+                                >
+                                  <Icon className="w-4 h-4" />
+                                </div>
+                                <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate flex-1 group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition">
+                                  {tool.name}
+                                </span>
+                                <ArrowRight className="w-3.5 h-3.5 text-[#475569] dark:text-[#AAB6CC] opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition" />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* PWA Install Button */}
+            <PWAInstallButton className="hidden xl:flex" />
+
+            {/* Theme Switcher with smooth icon swap */}
             <button
+              type="button"
               onClick={() => setDarkMode(!darkMode)}
-              className="p-2 rounded-xl text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] border border-[#E2E8F0] dark:border-[#1E293B] transition active:scale-95 cursor-pointer"
+              className="h-9 w-9 rounded-xl flex items-center justify-center tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer overflow-hidden"
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              {darkMode ? (
-                <Sun className="w-4.5 h-4.5 text-amber-400" />
-              ) : (
-                <Moon className="w-4.5 h-4.5 text-[#475569]" />
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={darkMode ? 'sun' : 'moon'}
+                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, rotate: -45, scale: 0.7 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, rotate: 45, scale: 0.7 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex items-center justify-center"
+                >
+                  {darkMode ? (
+                    <Sun className="w-4 h-4 text-amber-400" />
+                  ) : (
+                    <Moon className="w-4 h-4" />
+                  )}
+                </motion.span>
+              </AnimatePresence>
             </button>
 
             {/* Queue Button */}
             <button
-              onClick={() => setIsQueueOpen(true)}
-              className="relative p-2 rounded-xl text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] border border-[#E2E8F0] dark:border-[#1E293B] transition active:scale-95 cursor-pointer"
+              type="button"
+              onClick={() => {
+                setIsFavoritesOpen(false);
+                setIsQueueOpen(true);
+              }}
+              className="relative h-9 w-9 rounded-xl hidden sm:flex items-center justify-center tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
               title="Processing Queue"
               aria-label="Processing Queue"
             >
-              <Layers className="w-4.5 h-4.5" />
+              <Layers className="w-4 h-4" />
               {activeJobsCount > 0 ? (
-                <span className="absolute -top-1 -right-1 inline-flex rounded-full h-4 w-4 bg-[#2563EB] text-white text-[10px] font-bold tabular-nums items-center justify-center">
+                <span className="absolute -top-1 -right-1 inline-flex rounded-full h-4 min-w-4 px-1 bg-[#2563EB] text-white text-[10px] font-bold tabular-nums items-center justify-center shadow-sm">
                   {activeJobsCount}
                 </span>
               ) : completedJobsCount > 0 ? (
-                <span className="absolute -top-1 -right-1 inline-flex rounded-full h-4 w-4 bg-[#16A34A] text-white text-[10px] font-bold tabular-nums items-center justify-center">
+                <span className="absolute -top-1 -right-1 inline-flex rounded-full h-4 min-w-4 px-1 bg-emerald-500 text-white text-[10px] font-bold tabular-nums items-center justify-center shadow-sm">
                   {completedJobsCount}
                 </span>
               ) : null}
             </button>
 
-            {/* History Button */}
+            {/* Recent Activity Button */}
             <button
-              onClick={() => setIsActivityOpen(true)}
-              className="p-2 rounded-xl text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] border border-[#E2E8F0] dark:border-[#1E293B] transition active:scale-95 cursor-pointer"
+              type="button"
+              onClick={() => {
+                setIsFavoritesOpen(false);
+                setIsActivityOpen(true);
+              }}
+              className="h-9 w-9 rounded-xl hidden sm:flex items-center justify-center tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
               title="Recent Activity"
               aria-label="Recent Activity"
             >
-              <Clock className="w-4.5 h-4.5" />
+              <Clock className="w-4 h-4" />
             </button>
 
-            {/* Mobile / Tablet Menu Toggle Button */}
+            {/* Mobile Drawer Toggle */}
             <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-xl text-[#475569] dark:text-[#CBD5E1] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] border border-[#E2E8F0] dark:border-[#1E293B] transition active:scale-95 xl:hidden cursor-pointer"
+              type="button"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              className="h-9 w-9 rounded-xl flex items-center justify-center lg:hidden tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
               aria-label="Toggle navigation menu"
+              aria-expanded={isMobileMenuOpen}
             >
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {isMobileMenuOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile / Tablet Navigation Drawer */}
-        {isMobileMenuOpen && (
-          <>
-            <div
-              className="fixed inset-0 top-16 z-30 bg-[#0F172A]/60 backdrop-blur-xs cursor-pointer xl:hidden animate-fade-in"
-              onClick={() => setIsMobileMenuOpen(false)}
-            />
-            <div className="relative z-40 xl:hidden border-t border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#111827] px-4 py-4 space-y-3 animate-fade-slide-down shadow-xl max-h-[85vh] overflow-y-auto">
-              {/* Mobile Search */}
-              <div className="w-full">
+        {/* Floating Mobile Glass Navigation Drawer */}
+        <AnimatePresence>
+          {isMobileMenuOpen && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16 }}
+                className="pointer-events-auto fixed inset-0 z-30 bg-[#080B14]/45 backdrop-blur-xs lg:hidden"
+                onClick={() => setIsMobileMenuOpen(false)}
+              />
+              <motion.div
+                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -8, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.985 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-auto relative z-40 lg:hidden max-w-[1280px] mx-auto mt-2 rounded-2xl tt-glass-surface px-4 py-4 space-y-3 max-h-[80vh] overflow-y-auto origin-top"
+              >
                 <GlobalToolSearch
                   variant="mobile"
+                  placeholder="Search tools or tasks..."
                   onSelectTool={(toolId) => {
                     setActiveToolId(toolId);
                     setIsMobileMenuOpen(false);
                   }}
                 />
-              </div>
 
-              <div className="space-y-2.5 pt-1">
-                {/* Primary Quick Links */}
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2 pt-1">
                   <button
-                    onClick={() => {
-                      setActiveToolId(null);
-                      setIsMobileMenuOpen(false);
-                    }}
-                    className={`p-2.5 rounded-xl border text-left text-xs font-semibold cursor-pointer transition ${
-                      activeToolId === null
-                        ? 'border-[#2563EB] bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#3B82F6] font-bold'
-                        : 'border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#1E293B]/50 text-[#0F172A] dark:text-[#F8FAFC]'
+                    type="button"
+                    onClick={goHome}
+                    className={`p-3 rounded-xl border text-left text-xs font-semibold flex items-center gap-2 cursor-pointer transition ${
+                      activeNavKey === 'home'
+                        ? 'bg-[#2563EB]/10 border-[#2563EB]/35 text-[#2563EB] dark:text-[#60A5FA]'
+                        : 'border-black/[0.07] dark:border-white/[0.09] bg-black/[0.025] dark:bg-white/[0.04] text-[#0F172A] dark:text-[#F8FAFC]'
                     }`}
                   >
-                    Home
+                    <Home className="w-3.5 h-3.5 shrink-0" />
+                    <span>Home</span>
                   </button>
-
                   <button
-                    onClick={() => {
-                      setActiveToolId('compiler');
-                      setIsMobileMenuOpen(false);
-                    }}
-                    className={`p-2.5 rounded-xl border text-left text-xs font-semibold flex items-center justify-between cursor-pointer transition ${
-                      activeToolId === 'compiler'
-                        ? 'border-[#2563EB] bg-[#2563EB] text-white font-bold shadow-xs'
-                        : 'border-[#E2E8F0] dark:border-[#1E293B] bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#3B82F6]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <Code2 className="w-3.5 h-3.5" />
-                      <span>Compiler (Python/C++)</span>
-                    </span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setActiveToolId('whiteboard');
-                      setIsMobileMenuOpen(false);
-                    }}
-                    className={`p-2.5 rounded-xl border text-left text-xs font-semibold flex items-center justify-between cursor-pointer transition col-span-2 ${
-                      activeToolId === 'whiteboard'
-                        ? 'border-[#2563EB] bg-[#2563EB] text-white font-bold shadow-xs'
-                        : 'border-[#E2E8F0] dark:border-[#1E293B] bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#3B82F6]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <PenTool className="w-3.5 h-3.5" />
-                      <span>Interactive Infinite Whiteboard</span>
-                    </span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
+                    type="button"
                     onClick={() => {
                       setIsMegaMenuOpen(true);
                       setIsMobileMenuOpen(false);
                     }}
-                    className="p-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#1E293B]/50 hover:bg-[#EFF6FF] dark:hover:bg-[#1E293B] text-left text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center justify-between cursor-pointer transition"
+                    className="p-3 rounded-xl border border-black/[0.07] dark:border-white/[0.09] bg-black/[0.025] dark:bg-white/[0.04] text-left text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] flex items-center justify-between cursor-pointer"
                   >
-                    <span>All Tools</span>
-                    <span className="text-[10px] font-semibold text-[#2563EB] dark:text-[#3B82F6] tabular-nums">{TOOLS_LIST.length} →</span>
+                    <span className="flex items-center gap-2">
+                      <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                      All Tools
+                    </span>
+                    <span className="text-[#2563EB] dark:text-[#60A5FA] tabular-nums">
+                      {TOOLS_LIST.length}
+                    </span>
                   </button>
-
                   <button
-                    onClick={() => setDarkMode(!darkMode)}
-                    className="p-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#1E293B]/50 hover:bg-[#EFF6FF] dark:hover:bg-[#1E293B] text-left text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center justify-between cursor-pointer transition"
+                    type="button"
+                    onClick={() => {
+                      setActiveToolId('compiler');
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className="p-3 rounded-xl border border-indigo-400/25 bg-indigo-500/10 text-left text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-2 cursor-pointer"
                   >
-                    <span>{darkMode ? 'Light Theme' : 'Dark Theme'}</span>
-                    {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-[#475569]" />}
+                    <Code2 className="w-4 h-4 shrink-0" />
+                    <span>Compiler</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveToolId('whiteboard');
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className="p-3 rounded-xl border border-violet-400/25 bg-violet-500/10 text-left text-xs font-semibold text-violet-700 dark:text-violet-300 flex items-center gap-2 cursor-pointer"
+                  >
+                    <PenTool className="w-4 h-4 shrink-0" />
+                    <span>Whiteboard</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goStudentTools}
+                    className="p-3 rounded-xl border border-amber-400/30 bg-amber-500/10 text-left text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-2 cursor-pointer col-span-2"
+                  >
+                    <GraduationCap className="w-4 h-4 shrink-0" />
+                    <span>Student Suite &amp; Portal Size Tools</span>
                   </button>
                 </div>
 
-                <div className="pt-1">
-                  <PWAInstallButton variant="full" className="w-full justify-center py-2" />
-                </div>
-
-                <div className="text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8] uppercase tracking-wider px-1 pt-2">
-                  Tool Categories
-                </div>
-
-                {HEADER_CATEGORIES.filter((cat) => cat.id !== 'all-tools').map((cat) => {
-                  const isExpanded = expandedMobileCat === cat.id;
-                  const catTools = getToolsForHeaderCategory(cat);
-
-                  return (
-                    <div
-                      key={cat.id}
-                      className="border border-[#E2E8F0] dark:border-[#1E293B] rounded-xl overflow-hidden bg-[#F8FAFC] dark:bg-[#1E293B]/40"
-                    >
-                      <button
-                        onClick={() => setExpandedMobileCat(isExpanded ? null : cat.id)}
-                        className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#EFF6FF] dark:hover:bg-[#1E293B] transition cursor-pointer"
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <span>{cat.name}</span>
-                          <span className="text-[#64748B] dark:text-[#94A3B8] font-normal tabular-nums">
-                            · {catTools.length}
-                          </span>
-                        </span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-[#64748B] dark:text-[#94A3B8] transition-transform duration-150 ${
-                            isExpanded ? 'rotate-180 text-[#2563EB] dark:text-[#3B82F6]' : ''
-                          }`}
-                        />
-                      </button>
-
-                      {isExpanded && (
-                        <div className="p-2 bg-white dark:bg-[#111827] border-t border-[#E2E8F0] dark:border-[#1E293B] grid grid-cols-1 gap-1 animate-in slide-in-from-top-1 duration-150">
-                          {catTools.map((t) => {
-                            const Icon = getIconComponent(t.iconName);
-                            return (
-                              <button
-                                key={t.id}
-                                onClick={() => {
-                                  setActiveToolId(t.id);
-                                  setIsMobileMenuOpen(false);
-                                }}
-                                className="p-2 rounded-lg text-left hover:bg-[#EFF6FF] dark:hover:bg-[#1E293B] flex items-center gap-2.5 cursor-pointer text-xs transition"
-                              >
-                                <Icon className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#3B82F6] shrink-0" />
-                                <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate">
-                                  {t.name}
-                                </span>
-                              </button>
-                            );
-                          })}
+                {favoriteTools.length > 0 && (
+                  <div className="space-y-1.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] dark:text-[#AAB6CC] flex items-center gap-1.5 px-1">
+                      <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+                      Favorites
+                    </div>
+                    <div className="grid grid-cols-1 gap-1">
+                      {favoriteTools.slice(0, 5).map((tool) => {
+                        const Icon = getIconComponent(tool.iconName);
+                        const accent = getToolAccent(tool.category, tool.id);
+                        return (
                           <button
+                            key={tool.id}
+                            type="button"
                             onClick={() => {
-                              if (cat.homepageCategoryId) handleViewAllCategory(cat.homepageCategoryId);
+                              setActiveToolId(tool.id);
                               setIsMobileMenuOpen(false);
                             }}
-                            className="p-2 rounded-lg text-left text-xs font-bold text-[#2563EB] dark:text-[#3B82F6] hover:underline flex items-center gap-1 cursor-pointer pt-1"
+                            className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-black/[0.04] dark:hover:bg-white/[0.06] text-left text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer"
                           >
-                            <span>View All {cat.name} →</span>
+                            <span
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center ${accent.iconBg} ${accent.iconText}`}
+                            >
+                              <Icon className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="truncate">{tool.name}</span>
                           </button>
-                        </div>
-                      )}
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          </>
-        )}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsActivityOpen(true);
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className="p-2.5 rounded-xl tt-glass-control text-xs font-medium text-[#475569] dark:text-[#AAB6CC] flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    Activity
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsQueueOpen(true);
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className="p-2.5 rounded-xl tt-glass-control text-xs font-medium text-[#475569] dark:text-[#AAB6CC] flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                    Queue
+                  </button>
+                </div>
+
+                <PWAInstallButton variant="full" className="w-full justify-center py-2" />
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </header>
 
-      {/* MegaMenu Modal */}
       <MegaMenu isOpen={isMegaMenuOpen} onClose={() => setIsMegaMenuOpen(false)} />
+      <CommandPaletteModal isOpen={isCommandOpen} onClose={() => setIsCommandOpen(false)} />
     </>
   );
 };

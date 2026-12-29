@@ -174,11 +174,11 @@ export const SplitPdfTool: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
-      <div className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      <div className="space-y-1.5">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
           Split PDF Document
         </h1>
-        <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           Separate a PDF into individual page files or extract custom page ranges into a ZIP package.
         </p>
       </div>
@@ -193,13 +193,15 @@ export const SplitPdfTool: React.FC = () => {
         />
       ) : (
         <div className="space-y-6">
-          <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div>
-                <span className="font-bold text-sm text-slate-900 dark:text-white">
+          <div className="tt-ws-card p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-slate-100 dark:border-[#1F2A3E]">
+              <div className="min-w-0">
+                <span className="font-semibold text-sm text-slate-900 dark:text-white truncate block sm:inline">
                   {file.name}
                 </span>
-                <span className="text-xs text-slate-400 ml-2">({pageCount} Total Pages)</span>
+                <span className="text-xs text-slate-400 dark:text-slate-500 sm:ml-2 tabular-nums">
+                  {pageCount} {pageCount === 1 ? 'page' : 'pages'}
+                </span>
               </div>
               <button
                 onClick={() => {
@@ -207,9 +209,9 @@ export const SplitPdfTool: React.FC = () => {
                   setResults([]);
                   setZipBlob(null);
                 }}
-                className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                className="tt-ws-btn-secondary text-xs font-medium px-3 py-1.5 cursor-pointer"
               >
-                Change File
+                Change file
               </button>
             </div>
 
@@ -217,47 +219,47 @@ export const SplitPdfTool: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 onClick={() => setSplitMode('ranges')}
-                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                className={`p-4 rounded-xl border text-left transition cursor-pointer ${
                   splitMode === 'ranges'
-                    ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/35 text-blue-700 dark:text-blue-300 ring-1 ring-blue-500/20'
+                    : 'border-slate-200 dark:border-[#1F2A3E] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#141B2D]'
                 }`}
               >
-                <div className="text-sm font-bold">Split by Page Ranges</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  e.g. 1-3, 4-6, or specific page lists
+                <div className="text-sm font-semibold">Split by page ranges</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  e.g. 1-3, 4-6, or custom page lists
                 </div>
               </button>
 
               <button
                 onClick={() => setSplitMode('every')}
-                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                className={`p-4 rounded-xl border text-left transition cursor-pointer ${
                   splitMode === 'every'
-                    ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
-                    : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/35 text-blue-700 dark:text-blue-300 ring-1 ring-blue-500/20'
+                    : 'border-slate-200 dark:border-[#1F2A3E] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#141B2D]'
                 }`}
               >
-                <div className="text-sm font-bold">Split Every Single Page</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <div className="text-sm font-semibold">Split every single page</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
                   Generate {pageCount} separate 1-page PDF files
                 </div>
               </button>
             </div>
 
             {splitMode === 'ranges' && (
-              <div className="space-y-1.5 pt-2">
-                <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  Page Ranges (comma separated)
+              <div className="space-y-2 pt-1">
+                <label className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                  Page ranges (comma separated)
                 </label>
                 <input
                   type="text"
                   value={rangeInput}
                   onChange={(e) => setRangeInput(e.target.value)}
                   placeholder="e.g. 1-3, 5, 7-10"
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="tt-ws-input w-full px-3.5 py-2.5 text-sm font-mono tabular-nums"
                 />
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Valid page range: 1 to {pageCount}. Each comma-separated section generates a file.
+                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                  Valid page range: 1 to {pageCount}. Each section generates a separate PDF.
                 </p>
               </div>
             )}
@@ -265,30 +267,30 @@ export const SplitPdfTool: React.FC = () => {
 
           {/* Results list */}
           {results.length > 0 && (
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="tt-ws-card p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2 tabular-nums">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  <span>Split Completed ({results.length} files generated)</span>
+                  <span>Split complete · {results.length} {results.length === 1 ? 'file' : 'files'} generated</span>
                 </h4>
                 {zipBlob && (
                   <button
                     onClick={downloadZip}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition"
+                    className="tt-ws-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                   >
                     <Archive className="w-3.5 h-3.5" />
-                    <span>Download All (ZIP)</span>
+                    <span>Download all (ZIP)</span>
                   </button>
                 )}
               </div>
 
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-56 overflow-y-auto">
+              <div className="divide-y divide-slate-100 dark:divide-[#1F2A3E] max-h-60 overflow-y-auto">
                 {results.map((item, idx) => (
-                  <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700 dark:text-slate-300">{item.name}</span>
+                  <div key={idx} className="py-2.5 flex items-center justify-between text-xs gap-3">
+                    <span className="font-medium text-slate-700 dark:text-slate-300 truncate">{item.name}</span>
                     <button
                       onClick={() => downloadSingle(item)}
-                      className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+                      className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold hover:underline shrink-0 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download</span>
@@ -301,20 +303,20 @@ export const SplitPdfTool: React.FC = () => {
 
           {/* Action Button */}
           {results.length === 0 && (
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+            <div className="tt-ws-card p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
-                <h4 className="font-bold text-base text-slate-900 dark:text-white">
+                <h4 className="font-semibold text-base text-slate-900 dark:text-white">
                   Ready to split
                 </h4>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Processes instantaneously in your browser.
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Processes locally inside your browser with full vector fidelity.
                 </p>
               </div>
 
               <button
                 onClick={handleSplit}
                 disabled={processing}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition"
+                className="tt-ws-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold text-sm cursor-pointer"
               >
                 {processing ? (
                   <>
@@ -324,7 +326,7 @@ export const SplitPdfTool: React.FC = () => {
                 ) : (
                   <>
                     <Split className="w-4 h-4" />
-                    <span>Split PDF Now</span>
+                    <span>Split PDF now</span>
                   </>
                 )}
               </button>

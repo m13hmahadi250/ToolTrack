@@ -235,22 +235,19 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <span>Privacy & Security Utilities</span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+            Privacy & Security Utilities
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Generate cryptographically secure passwords, estimate entropy, and pick secure random numbers. 100% private in-browser execution.
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/60 scrollbar-none">
+      <div className="tt-ws-subpanel flex items-center gap-1 overflow-x-auto p-1 scrollbar-none">
         {[
           { id: 'password', label: 'Password Generator', icon: KeyRound },
           { id: 'strength', label: 'Password Strength Analyzer', icon: Lock },
@@ -264,8 +261,8 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
               onClick={() => setActiveTab(tab.id as SecurityTab)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                 isActive
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-700/50'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/70 dark:border-[#1F2A3E]'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -278,9 +275,9 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
       {/* TAB 1: PASSWORD GENERATOR */}
       {activeTab === 'password' && (
         <div className="space-y-6">
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-6 shadow-xs">
+          <div className="tt-ws-card p-6 space-y-6">
             {/* Generated Password Box */}
-            <div className="relative p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div className="tt-ws-subpanel relative p-4 flex items-center justify-between gap-3">
               <div className="font-mono text-base sm:text-lg font-bold text-slate-900 dark:text-white break-all tracking-wider select-all">
                 {showPassword ? generatedPassword : '•'.repeat(generatedPassword.length)}
               </div>
@@ -288,21 +285,21 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={() => setShowPassword(!showPassword)}
-                  className="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 transition cursor-pointer"
+                  className="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
                   title={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
                 <button
                   onClick={generatePassword}
-                  className="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-600 transition cursor-pointer"
+                  className="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
                   title="Generate new password"
                 >
                   <RefreshCw className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => copyVal(generatedPassword)}
-                  className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shadow-xs"
+                  className="tt-ws-btn-primary px-3.5 py-2 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
                 >
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copied ? 'Copied' : 'Copy'}</span>
@@ -311,12 +308,12 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
             </div>
 
             {/* Metrics: Entropy & Security */}
-            <div className="flex items-center justify-between text-xs text-slate-500 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-[#1F2A3E] pb-3">
               <span className="flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-500" />
                 <span>Generated locally with crypto.getRandomValues()</span>
               </span>
-              <span className="font-semibold text-slate-700 dark:text-slate-300">
+              <span className="font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
                 Entropy: {passwordEntropy} bits
               </span>
             </div>
@@ -327,7 +324,7 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
                   <span>Password Length</span>
-                  <span className="font-mono text-indigo-600 dark:text-indigo-400 font-bold">{pwdLength} characters</span>
+                  <span className="font-mono text-blue-600 dark:text-blue-400 font-semibold tabular-nums">{pwdLength} characters</span>
                 </div>
                 <input
                   type="range"
@@ -335,7 +332,7 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
                   max="64"
                   value={pwdLength}
                   onChange={(e) => setPwdLength(Number(e.target.value))}
-                  className="w-full accent-indigo-600"
+                  className="w-full accent-blue-600"
                 />
               </div>
 
@@ -401,7 +398,7 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
       {/* TAB 2: PASSWORD STRENGTH ANALYZER */}
       {activeTab === 'strength' && (
         <div className="space-y-6">
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-6 shadow-xs">
+          <div className="tt-ws-card p-6 space-y-6">
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Test Any Password (Heuristic Evaluation Only)
@@ -412,11 +409,11 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
                   value={evalPassword}
                   onChange={(e) => setEvalPassword(e.target.value)}
                   placeholder="Type a password to test..."
-                  className="w-full p-3 pr-10 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                  className="tt-ws-input w-full p-3 pr-10 text-sm font-mono"
                 />
                 <button
                   onClick={() => setEvalVisible(!evalVisible)}
-                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                 >
                   {evalVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -483,7 +480,7 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
       {/* TAB 3: RANDOM NUMBER GENERATOR */}
       {activeTab === 'random' && (
         <div className="space-y-6">
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-5 shadow-xs">
+          <div className="tt-ws-card p-6 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Min Value</label>
@@ -546,7 +543,7 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
 
               <button
                 onClick={generateRandomNumbers}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="tt-ws-btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Dices className="w-3.5 h-3.5" />
                 <span>Roll Numbers</span>
@@ -555,24 +552,24 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
 
             {/* Results Grid */}
             <div className="pt-2">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
                 <span>Generated Numbers (crypto.getRandomValues)</span>
                 {rngResults.length > 0 && (
                   <button
                     onClick={() => copyVal(rngResults.join(', '))}
-                    className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer font-normal"
+                    className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer font-normal"
                   >
                     Copy List
                   </button>
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-2 p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 min-h-24 items-center justify-center">
+              <div className="tt-ws-subpanel flex flex-wrap gap-2 p-4 min-h-24 items-center justify-center">
                 {rngResults.map((n, i) => (
                   <div
                     key={i}
                     onClick={() => copyVal(String(n))}
-                    className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-mono font-bold text-base hover:border-indigo-400 hover:text-indigo-600 transition cursor-pointer shadow-2xs"
+                    className="px-4 py-2.5 rounded-xl bg-white dark:bg-[#101522] border border-slate-200 dark:border-[#1F2A3E] text-slate-900 dark:text-white font-mono font-bold text-base hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer tabular-nums"
                     title="Click to copy number"
                   >
                     {n}

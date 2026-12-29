@@ -23,15 +23,15 @@ export const RecentActivityModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#101828]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200 cursor-pointer"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#080B14]/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-fade-in cursor-pointer"
       onClick={() => setIsActivityOpen(false)}
     >
       <div
-        className="relative w-full max-w-xl bg-white dark:bg-[#111C2E] rounded-2xl shadow-2xl border border-[#DCE3EF] dark:border-[#1E2D47] p-6 max-h-[85vh] flex flex-col cursor-default animate-modal"
+        className="relative w-full max-w-xl tt-glass-surface rounded-3xl p-6 max-h-[85vh] flex flex-col cursor-default animate-modal"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#DCE3EF] dark:border-[#1E2D47]">
+        <div className="flex items-center justify-between pb-4 border-b border-black/[0.06] dark:border-white/[0.08]">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-[#EAF1FF] dark:bg-[#172338] text-[#2563EB] dark:text-[#3B82F6]">
               <Clock className="w-5 h-5" />

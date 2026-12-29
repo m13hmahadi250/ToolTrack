@@ -294,17 +294,13 @@ export const AssignmentPdfMaker: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 text-xs font-bold mb-2">
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>Academic Submission Specialist</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Assignment PDF Maker
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
             Combine photos and scans of handwritten homework into a standard academic A4 PDF with student cover banners, page numbers, and portal compression.
           </p>
         </div>
@@ -315,7 +311,7 @@ export const AssignmentPdfMaker: React.FC = () => {
               setPages([]);
               setGeneratedPdfBlob(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
             Clear All Pages
           </button>
@@ -334,215 +330,21 @@ export const AssignmentPdfMaker: React.FC = () => {
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column: Academic Metadata & Format (1 col) */}
-          <div className="space-y-6">
-            {/* Student Cover Banner Box */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5 text-xs transition-all hover:shadow-sm">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                  <GraduationCap className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  <span>Academic Cover Banner</span>
-                </h3>
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={includeBanner}
-                    onChange={(e) => setIncludeBanner(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600 relative"></div>
-                  <span className={`font-bold transition-colors ${includeBanner ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}`}>
-                    Include
-                  </span>
-                </label>
-              </div>
-
-              {includeBanner && (
-                <div className="space-y-4 pt-1">
-                  <div>
-                    <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Course / Subject:</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Physics 101, Math 204"
-                      value={courseName}
-                      onChange={(e) => setCourseName(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-850 font-bold focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-xs text-slate-900 dark:text-white outline-hidden"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="space-y-1">
-                      <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Assignment Title:</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Homework 3, Problem Set"
-                        value={assignmentTitle}
-                        onChange={(e) => setAssignmentTitle(e.target.value)}
-                        className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-850 font-bold focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-xs text-slate-900 dark:text-white outline-hidden"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Student Name:</label>
-                      <input
-                        type="text"
-                        placeholder="John Doe"
-                        value={studentName}
-                        onChange={(e) => setStudentName(e.target.value)}
-                        className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-850 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-xs text-slate-900 dark:text-white outline-hidden"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Student ID / Roll:</label>
-                      <input
-                        type="text"
-                        placeholder="ID-99214"
-                        value={studentId}
-                        onChange={(e) => setStudentId(e.target.value)}
-                        className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-850 font-mono focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-xs text-slate-900 dark:text-white outline-hidden"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Submission Date:</label>
-                    <input
-                      type="date"
-                      value={submissionDate}
-                      onChange={(e) => setSubmissionDate(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-850 font-mono focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-xs text-slate-900 dark:text-white outline-hidden"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Document Layout Settings */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4 text-xs">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-indigo-600" />
-                <span>Layout & Paper Size</span>
-              </h3>
-
-              <div className="space-y-3">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Dominant Page Sequence Grid (8 cols) */}
+          <div className="lg:col-span-8 space-y-4">
+            <div className="tt-ws-card p-5 space-y-4">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <label className="font-bold block mb-1.5">Standard Academic Paper:</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={() => setPageSize('A4')}
-                      className={`p-2.5 rounded-xl border font-bold text-center transition cursor-pointer ${
-                        pageSize === 'A4'
-                          ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300'
-                          : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
-                      }`}
-                    >
-                      A4 (Standard Academic)
-                    </button>
-                    <button
-                      onClick={() => setPageSize('Letter')}
-                      className={`p-2.5 rounded-xl border font-bold text-center transition cursor-pointer ${
-                        pageSize === 'Letter'
-                          ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300'
-                          : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
-                      }`}
-                    >
-                      US Letter
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="font-bold block mb-1.5">Margins:</label>
-                  <div className="grid grid-cols-3 gap-1.5 text-center">
-                    {(['normal', 'narrow', 'none'] as const).map((m) => (
-                      <button
-                        key={m}
-                        onClick={() => setMarginOption(m)}
-                        className={`py-2 px-1 rounded-xl border font-bold capitalize transition cursor-pointer ${
-                          marginOption === m
-                            ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300'
-                            : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        {m}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={includePageNumbers}
-                      onChange={(e) => setIncludePageNumbers(e.target.checked)}
-                      className="rounded accent-indigo-600"
-                    />
-                    <span className="font-bold">Add "Page X of Y" Footer</span>
-                  </label>
-
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={compressImages}
-                      onChange={(e) => setCompressImages(e.target.checked)}
-                      className="rounded accent-indigo-600"
-                    />
-                    <span className="font-bold">Compress for Portal Upload (Moodle / Canvas)</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Action button */}
-            <button
-              onClick={handleGeneratePdf}
-              disabled={generating || pages.length === 0}
-              className="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              <FileCheck className="w-5 h-5" />
-              <span>Create Assignment PDF ({pages.length} Pages)</span>
-            </button>
-
-            {generatedPdfBlob && (
-              <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 space-y-3 text-xs">
-                <div className="flex items-center justify-between font-bold text-emerald-800 dark:text-emerald-300">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>PDF Ready</span>
-                  </div>
-                  <span className="font-mono">
-                    {(generatedPdfBlob.size / 1024).toFixed(1)} KB
-                  </span>
-                </div>
-                <button
-                  onClick={downloadAssignmentPdf}
-                  className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-md flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download Assignment PDF</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Right Column: Visual Page Reordering Grid (2 cols) */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                  <h3 className="font-semibold text-sm text-slate-900 dark:text-white tabular-nums">
                     Pages Sequence ({pages.length})
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    Use Up/Down arrows to reorder pages. Rotate if scanned sideways.
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Reorder with arrows or rotate pages scanned sideways.
                   </p>
                 </div>
 
-                <label className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 font-bold text-xs hover:bg-indigo-100 cursor-pointer">
+                <label className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 cursor-pointer shrink-0">
                   <span>+ Add More Pages</span>
                   <input
                     type="file"
@@ -556,22 +358,22 @@ export const AssignmentPdfMaker: React.FC = () => {
                 </label>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 {pages.map((p, idx) => (
                   <div
                     key={p.id}
-                    className="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 space-y-2 relative group"
+                    className="tt-ws-subpanel p-3 space-y-2.5 group"
                   >
-                    {/* Header badge */}
+                    {/* Header controls */}
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 shadow-xs">
+                      <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
                         Page {idx + 1}
                       </span>
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => movePage(idx, idx - 1)}
                           disabled={idx === 0}
-                          className="p-1 rounded bg-white dark:bg-slate-800 hover:text-indigo-600 disabled:opacity-30 cursor-pointer"
+                          className="p-1 rounded-md bg-white dark:bg-[#101522] border border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-30 cursor-pointer transition"
                           title="Move Up"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
@@ -579,21 +381,21 @@ export const AssignmentPdfMaker: React.FC = () => {
                         <button
                           onClick={() => movePage(idx, idx + 1)}
                           disabled={idx === pages.length - 1}
-                          className="p-1 rounded bg-white dark:bg-slate-800 hover:text-indigo-600 disabled:opacity-30 cursor-pointer"
+                          className="p-1 rounded-md bg-white dark:bg-[#101522] border border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-30 cursor-pointer transition"
                           title="Move Down"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => rotatePage(idx)}
-                          className="p-1 rounded bg-white dark:bg-slate-800 hover:text-indigo-600 cursor-pointer"
+                          className="p-1 rounded-md bg-white dark:bg-[#101522] border border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition"
                           title="Rotate 90°"
                         >
                           <RotateCw className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => removePage(idx)}
-                          className="p-1 rounded bg-white dark:bg-slate-800 hover:text-rose-600 cursor-pointer"
+                          className="p-1 rounded-md bg-white dark:bg-[#101522] border border-slate-200 dark:border-[#1F2A3E] text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer transition"
                           title="Delete Page"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -602,7 +404,7 @@ export const AssignmentPdfMaker: React.FC = () => {
                     </div>
 
                     {/* Preview Thumbnail */}
-                    <div className="h-44 rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-slate-700">
+                    <div className="tt-ws-preview h-48 rounded-lg overflow-hidden flex items-center justify-center p-2">
                       <img
                         src={p.previewUrl}
                         alt={`Page ${idx + 1}`}
@@ -611,13 +413,205 @@ export const AssignmentPdfMaker: React.FC = () => {
                       />
                     </div>
 
-                    <div className="text-[11px] text-slate-500 truncate text-center">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate text-center">
                       {p.file.name}
                     </div>
                   </div>
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* Sticky Academic Metadata & Layout Sidebar (4 cols) */}
+          <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+            {/* Student Cover Banner Box */}
+            <div className="tt-ws-card p-5 space-y-4 text-xs">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1F2A3E]">
+                <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  <GraduationCap className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span>Academic Cover Banner</span>
+                </h3>
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={includeBanner}
+                    onChange={(e) => setIncludeBanner(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-8 h-4.5 bg-slate-200 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all dark:border-slate-600 peer-checked:bg-blue-600 relative"></div>
+                  <span className={`font-semibold transition-colors ${includeBanner ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`}>
+                    Include
+                  </span>
+                </label>
+              </div>
+
+              {includeBanner && (
+                <div className="space-y-3">
+                  <div>
+                    <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">Course / Subject</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Physics 101, Math 204"
+                      value={courseName}
+                      onChange={(e) => setCourseName(e.target.value)}
+                      className="tt-ws-input w-full p-2.5 text-xs font-medium"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">Assignment Title</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Homework 3, Problem Set"
+                      value={assignmentTitle}
+                      onChange={(e) => setAssignmentTitle(e.target.value)}
+                      className="tt-ws-input w-full p-2.5 text-xs font-medium"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">Student Name</label>
+                      <input
+                        type="text"
+                        placeholder="John Doe"
+                        value={studentName}
+                        onChange={(e) => setStudentName(e.target.value)}
+                        className="tt-ws-input w-full p-2.5 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">Student ID / Roll</label>
+                      <input
+                        type="text"
+                        placeholder="ID-99214"
+                        value={studentId}
+                        onChange={(e) => setStudentId(e.target.value)}
+                        className="tt-ws-input w-full p-2.5 text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1">Submission Date</label>
+                    <input
+                      type="date"
+                      value={submissionDate}
+                      onChange={(e) => setSubmissionDate(e.target.value)}
+                      className="tt-ws-input w-full p-2.5 text-xs font-mono"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Document Layout Settings */}
+            <div className="tt-ws-card p-5 space-y-4 text-xs">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span>Layout & Paper Size</span>
+              </h3>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1.5">Paper Size</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => setPageSize('A4')}
+                      className={`p-2 rounded-lg border font-semibold text-center transition cursor-pointer ${
+                        pageSize === 'A4'
+                          ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                          : 'border-slate-200 dark:border-[#1F2A3E] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                      }`}
+                    >
+                      A4 Academic
+                    </button>
+                    <button
+                      onClick={() => setPageSize('Letter')}
+                      className={`p-2 rounded-lg border font-semibold text-center transition cursor-pointer ${
+                        pageSize === 'Letter'
+                          ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                          : 'border-slate-200 dark:border-[#1F2A3E] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                      }`}
+                    >
+                      US Letter
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="font-medium text-slate-700 dark:text-slate-300 block mb-1.5">Margins</label>
+                  <div className="grid grid-cols-3 gap-1.5 text-center">
+                    {(['normal', 'narrow', 'none'] as const).map((m) => (
+                      <button
+                        key={m}
+                        onClick={() => setMarginOption(m)}
+                        className={`py-2 px-1 rounded-lg border font-semibold capitalize transition cursor-pointer ${
+                          marginOption === m
+                            ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                            : 'border-slate-200 dark:border-[#1F2A3E] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 dark:border-[#1F2A3E] space-y-2.5">
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={includePageNumbers}
+                      onChange={(e) => setIncludePageNumbers(e.target.checked)}
+                      className="rounded accent-blue-600"
+                    />
+                    <span className="font-medium">Add "Page X of Y" Footer</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={compressImages}
+                      onChange={(e) => setCompressImages(e.target.checked)}
+                      className="rounded accent-blue-600"
+                    />
+                    <span className="font-medium">Compress for Portal Upload (Moodle / Canvas)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* Action button */}
+            <button
+              onClick={handleGeneratePdf}
+              disabled={generating || pages.length === 0}
+              className="tt-ws-btn-primary w-full py-3.5 px-5 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              <FileCheck className="w-4 h-4" />
+              <span className="tabular-nums">Create Assignment PDF ({pages.length} Pages)</span>
+            </button>
+
+            {generatedPdfBlob && (
+              <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 space-y-3 text-xs">
+                <div className="flex items-center justify-between font-semibold text-emerald-800 dark:text-emerald-300">
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>PDF Ready</span>
+                  </div>
+                  <span className="font-mono tabular-nums">
+                    {(generatedPdfBlob.size / 1024).toFixed(1)} KB
+                  </span>
+                </div>
+                <button
+                  onClick={downloadAssignmentPdf}
+                  className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2 cursor-pointer transition"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download Assignment PDF</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

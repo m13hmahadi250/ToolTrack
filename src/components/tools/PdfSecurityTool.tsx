@@ -320,17 +320,13 @@ export const PdfSecurityTool: React.FC = () => {
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-2">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>High-Security Cryptographic PDF Suite</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             PDF Security & Privacy Center
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
-            Protect PDFs with AES-256 military-grade encryption and granular permissions, decrypt authorized documents, inspect security parameters, and strip identifying metadata.
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
+            Protect PDFs with AES-256 encryption and granular permissions, decrypt authorized documents, inspect security properties, and strip metadata.
           </p>
         </div>
 
@@ -341,9 +337,9 @@ export const PdfSecurityTool: React.FC = () => {
               setResultBlob(null);
               setErrorMessage(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-3.5 py-2 text-xs"
           >
-            Change File
+            Change file
           </button>
         )}
       </div>
@@ -359,21 +355,21 @@ export const PdfSecurityTool: React.FC = () => {
       ) : (
         <div className="space-y-6">
           {/* Navigation Tabs */}
-          <div className="flex flex-wrap items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div className="tt-ws-subpanel inline-flex flex-wrap items-center gap-1 p-1">
             <button
               onClick={() => {
                 setActiveTab('protect');
                 setResultBlob(null);
                 setErrorMessage(null);
               }}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer ${
                 activeTab === 'protect'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Lock className="w-4 h-4" />
-              <span>Lock & Protect</span>
+              <span>Lock & protect</span>
             </button>
 
             <button
@@ -382,14 +378,14 @@ export const PdfSecurityTool: React.FC = () => {
                 setResultBlob(null);
                 setErrorMessage(null);
               }}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer ${
                 activeTab === 'unlock'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Unlock className="w-4 h-4" />
-              <span>Unlock & Decrypt</span>
+              <span>Unlock</span>
             </button>
 
             <button
@@ -398,14 +394,14 @@ export const PdfSecurityTool: React.FC = () => {
                 setResultBlob(null);
                 setErrorMessage(null);
               }}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer ${
                 activeTab === 'inspect'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Eye className="w-4 h-4" />
-              <span>Security Inspector</span>
+              <span>Inspector</span>
             </button>
 
             <button
@@ -414,22 +410,22 @@ export const PdfSecurityTool: React.FC = () => {
                 setResultBlob(null);
                 setErrorMessage(null);
               }}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer ${
                 activeTab === 'metadata'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <FileCheck className="w-4 h-4" />
-              <span>Clean Metadata</span>
+              <span>Clean metadata</span>
             </button>
           </div>
 
           {/* Tab 1: Lock & Protect */}
           {activeTab === 'protect' && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
+            <div className="tt-ws-card p-6 space-y-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 flex items-center justify-center text-blue-600 dark:text-blue-400">
                   <Lock className="w-5 h-5" />
                 </div>
                 <div>
@@ -546,18 +542,18 @@ export const PdfSecurityTool: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex justify-end pt-4">
+              <div className="flex justify-end pt-2">
                 <button
                   onClick={handleProtect}
                   disabled={processing || !userPassword}
-                  className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+                  className="tt-ws-btn-primary w-full sm:w-auto px-5 py-2.5 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {processing ? (
-                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   ) : (
                     <Lock className="w-4 h-4" />
                   )}
-                  <span>Encrypt & Lock PDF</span>
+                  <span>Encrypt & lock PDF</span>
                 </button>
               </div>
             </div>

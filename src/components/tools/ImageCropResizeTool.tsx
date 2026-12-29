@@ -195,9 +195,11 @@ export const ImageCropResizeTool: React.FC = () => {
         });
 
         if (processingVersionRef.current === currentVersion) {
-          if (previewUrl) URL.revokeObjectURL(previewUrl);
           const newUrl = URL.createObjectURL(blob);
-          setPreviewUrl(newUrl);
+          setPreviewUrl((prev) => {
+            if (prev) URL.revokeObjectURL(prev);
+            return newUrl;
+          });
           setOutputBlob(blob);
           setOutputSize(blob.size);
           setActualDimensions({ width, height });
@@ -254,19 +256,15 @@ export const ImageCropResizeTool: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 text-xs font-bold mb-2">
-            <Crop className="w-3.5 h-3.5" />
-            <span>Precision Geometry & Format Studio</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Image Crop & Resize Studio
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
-            Resize by exact pixels, percentage, or social presets with locked aspect ratio. Crop, rotate, flip, adjust DPI resolution, apply sharpening, and export to PNG, JPEG, or WebP.
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
+            Resize by exact pixels, percentage, or social presets with locked aspect ratio. Crop, rotate, flip, sharpen, and export to PNG, JPEG, or WebP.
           </p>
         </div>
 
@@ -277,9 +275,9 @@ export const ImageCropResizeTool: React.FC = () => {
               setPreviewUrl(null);
               setOutputBlob(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-4 py-2 text-xs font-medium cursor-pointer"
           >
-            Change Image
+            Change image
           </button>
         )}
       </div>
@@ -290,95 +288,140 @@ export const ImageCropResizeTool: React.FC = () => {
           maxFiles={1}
           onFilesSelected={handleFileSelect}
           title="Drop image here to crop & resize"
-          description="Supports PNG, JPG, JPEG, WEBP, BMP"
+          description="Supports PNG, JPG, JPEG, WebP, BMP"
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Controls Panel */}
-          <div className="lg:col-span-6 space-y-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
-            {/* Sub-mode Navigation */}
-            <div className="flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
-              <button
-                onClick={() => setActiveMode('resize')}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
-                  activeMode === 'resize' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow' : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                Resize & Scaling
-              </button>
-              <button
-                onClick={() => setActiveMode('crop')}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
-                  activeMode === 'crop' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow' : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                Crop & Presets
-              </button>
-              <button
-                onClick={() => setActiveMode('transform')}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition ${
-                  activeMode === 'transform' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow' : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                Transform & Filters
-              </button>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Dominant Left Live Preview Stage */}
+          <div className="lg:col-span-7 space-y-4 lg:sticky lg:top-[84px]">
+            <div className="tt-ws-card p-5 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                  <span className="font-semibold text-slate-900 dark:text-white">Live preview</span>
+                  <span>·</span>
+                  <span>
+                    {actualDimensions ? `${actualDimensions.width} × ${actualDimensions.height}` : `${targetWidth} × ${targetHeight}`} px
+                  </span>
+                </div>
+                {processing && (
+                  <span className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1.5 font-medium">
+                    <span className="w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                    Updating...
+                  </span>
+                )}
+              </div>
+
+              {/* Opaque Preview Canvas with checkerboard for alpha */}
+              <div className="tt-ws-preview tt-checkerboard w-full min-h-[340px] sm:min-h-[420px] max-h-[540px] flex items-center justify-center p-4 relative overflow-hidden">
+                {previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt="Processed Preview"
+                    className="max-w-full max-h-[480px] object-contain rounded-lg shadow-lg transition-all duration-200"
+                  />
+                ) : (
+                  <div className="text-center text-slate-400 text-xs">Rendering preview...</div>
+                )}
+              </div>
+
+              {/* Clean Stats Row */}
+              <div className="grid grid-cols-2 gap-4 px-4 py-3 tt-ws-subpanel text-xs tabular-nums">
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Original</span>
+                  <p className="font-semibold text-slate-900 dark:text-white">
+                    {details?.width} × {details?.height} px
+                    {details ? ` · ${(details.sizeBytes / 1024).toFixed(1)} KB` : ''}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-slate-500 dark:text-slate-400 block mb-0.5">Output</span>
+                  <p className="font-semibold text-blue-600 dark:text-blue-400">
+                    {actualDimensions ? `${actualDimensions.width} × ${actualDimensions.height} px` : `${targetWidth} × ${targetHeight} px`}
+                    {outputSize ? ` · ${(outputSize / 1024).toFixed(1)} KB` : ''}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Contextual Controls Inspector */}
+          <div className="lg:col-span-5 tt-ws-card p-5 space-y-5">
+            {/* Sub-mode Segmented Navigation */}
+            <div className="flex p-1 bg-slate-100 dark:bg-[#080B14] border border-slate-200/80 dark:border-[#1F2A3E] rounded-xl">
+              {[
+                { id: 'resize', label: 'Resize' },
+                { id: 'crop', label: 'Crop' },
+                { id: 'transform', label: 'Transform' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveMode(tab.id as typeof activeMode)}
+                  className={`flex-1 py-2 text-xs font-semibold rounded-lg transition cursor-pointer ${
+                    activeMode === tab.id
+                      ? 'bg-white dark:bg-[#171E2E] text-blue-600 dark:text-blue-400 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
 
             {/* Mode 1: Resize & Scaling */}
             {activeMode === 'resize' && (
-              <div className="space-y-5">
+              <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                    Target Dimensions (Pixels)
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Target dimensions
                   </span>
                   <button
                     onClick={() => setAspectLocked(!aspectLocked)}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
                       aspectLocked
-                        ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                        ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
+                        : 'bg-slate-100 dark:bg-[#171E2E] text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {aspectLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                    <span>{aspectLocked ? 'Aspect Ratio Locked' : 'Unlocked'}</span>
+                    <span>{aspectLocked ? 'Ratio locked' : 'Unlocked'}</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-slate-500 mb-1">Width (px)</label>
+                    <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Width (px)</label>
                     <input
                       type="number"
                       value={targetWidth || ''}
                       onChange={(e) => handleWidthChange(parseInt(e.target.value) || 0)}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-semibold"
+                      className="tt-ws-input w-full px-3 py-2 text-sm font-semibold tabular-nums"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-500 mb-1">Height (px)</label>
+                    <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Height (px)</label>
                     <input
                       type="number"
                       value={targetHeight || ''}
                       onChange={(e) => handleHeightChange(parseInt(e.target.value) || 0)}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-semibold"
+                      className="tt-ws-input w-full px-3 py-2 text-sm font-semibold tabular-nums"
                     />
                   </div>
                 </div>
 
                 {/* Percentage Quick Scaling */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                    Percentage Scaling: {scalePercent}%
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2 tabular-nums">
+                    Percentage scale · {scalePercent}%
                   </label>
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-5 gap-1.5">
                     {[25, 50, 75, 100, 150].map((pct) => (
                       <button
                         key={pct}
                         onClick={() => handlePercentPreset(pct)}
-                        className={`py-1.5 text-xs font-bold rounded-lg border transition ${
+                        className={`py-1.5 text-xs font-semibold rounded-lg border transition cursor-pointer tabular-nums ${
                           scalePercent === pct
-                            ? 'bg-indigo-600 text-white border-indigo-600'
-                            : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-50 dark:hover:bg-[#171E2E] text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         {pct}%
@@ -389,10 +432,10 @@ export const ImageCropResizeTool: React.FC = () => {
 
                 {/* Standard Dimension Presets */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                    Standard Presets
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">
+                    Quick presets
                   </label>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5">
                     {[
                       { label: 'HD 720p', w: 1280, h: 720 },
                       { label: 'FHD 1080p', w: 1920, h: 1080 },
@@ -406,7 +449,7 @@ export const ImageCropResizeTool: React.FC = () => {
                       <button
                         key={idx}
                         onClick={() => handleDimensionPreset(p.w, p.h)}
-                        className="py-1.5 px-2 text-[11px] font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 truncate text-center"
+                        className="py-1.5 px-2.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-50 dark:hover:bg-[#171E2E] text-slate-700 dark:text-slate-300 truncate text-center cursor-pointer transition"
                       >
                         {p.label}
                       </button>
@@ -418,30 +461,30 @@ export const ImageCropResizeTool: React.FC = () => {
 
             {/* Mode 2: Crop & Presets */}
             {activeMode === 'crop' && (
-              <div className="space-y-5">
-                <span className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  Aspect Ratio & Platform Presets
+              <div className="space-y-4">
+                <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Aspect ratio presets
                 </span>
 
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { id: 'free', label: 'Free / Full' },
-                    { id: '1:1', label: '1:1 Square' },
-                    { id: '16:9', label: '16:9 Landscape' },
-                    { id: '4:3', label: '4:3 Standard' },
-                    { id: '3:2', label: '3:2 Classic' },
-                    { id: '9:16', label: '9:16 Reel/Story' },
-                    { id: '3:4', label: '3:4 Portrait' },
-                    { id: 'a4', label: 'A4 Document' },
-                    { id: 'youtube-thumb', label: 'YouTube (16:9)' },
+                    { id: 'free', label: 'Free' },
+                    { id: '1:1', label: '1:1' },
+                    { id: '16:9', label: '16:9' },
+                    { id: '4:3', label: '4:3' },
+                    { id: '3:2', label: '3:2' },
+                    { id: '9:16', label: '9:16' },
+                    { id: '3:4', label: '3:4' },
+                    { id: 'a4', label: 'A4' },
+                    { id: 'youtube-thumb', label: 'YouTube' },
                   ].map((preset) => (
                     <button
                       key={preset.id}
                       onClick={() => applyCropPreset(preset.id)}
-                      className={`py-2 px-3 text-xs font-bold rounded-xl border text-center transition ${
+                      className={`py-2 px-2.5 text-xs font-semibold rounded-xl border text-center transition cursor-pointer ${
                         cropPreset === preset.id
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow'
-                          : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                          : 'border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-50 dark:hover:bg-[#171E2E] text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       {preset.label}
@@ -449,10 +492,10 @@ export const ImageCropResizeTool: React.FC = () => {
                   ))}
                 </div>
 
-                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-400 flex justify-between">
-                  <span>Crop Box:</span>
+                <div className="tt-ws-subpanel p-3 text-xs text-slate-600 dark:text-slate-400 flex justify-between tabular-nums">
+                  <span>Crop box</span>
                   <span className="font-semibold text-slate-900 dark:text-white">
-                    {cropBox.width} × {cropBox.height} px (Offset: X={cropBox.x}, Y={cropBox.y})
+                    {cropBox.width} × {cropBox.height} px · ({cropBox.x}, {cropBox.y})
                   </span>
                 </div>
               </div>
@@ -460,67 +503,67 @@ export const ImageCropResizeTool: React.FC = () => {
 
             {/* Mode 3: Transform & Filters */}
             {activeMode === 'transform' && (
-              <div className="space-y-5">
-                <span className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  Rotation & Pixel Orientation
+              <div className="space-y-4">
+                <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Orientation
                 </span>
 
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => setRotation((r) => (r + 90) % 360)}
-                    className="py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex flex-col items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                    className="py-2.5 rounded-xl border border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-50 dark:hover:bg-[#171E2E] flex items-center justify-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer transition"
                   >
-                    <RotateCw className="w-4 h-4 text-indigo-500" />
-                    <span>Rotate +90°</span>
+                    <RotateCw className="w-4 h-4 text-blue-500" />
+                    <span>Rotate 90°</span>
                   </button>
 
                   <button
                     onClick={() => setRotation((r) => (r + 180) % 360)}
-                    className="py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex flex-col items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                    className="py-2.5 rounded-xl border border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-50 dark:hover:bg-[#171E2E] flex items-center justify-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer transition"
                   >
-                    <RefreshCw className="w-4 h-4 text-indigo-500" />
+                    <RefreshCw className="w-4 h-4 text-blue-500" />
                     <span>Rotate 180°</span>
                   </button>
 
                   <button
                     onClick={() => setFlipH(!flipH)}
-                    className={`py-2.5 rounded-xl border flex flex-col items-center gap-1 text-xs font-semibold transition ${
+                    className={`py-2.5 rounded-xl border flex items-center justify-center gap-2 text-xs font-medium transition cursor-pointer ${
                       flipH
-                        ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-500 text-indigo-600'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 text-blue-600 dark:text-blue-400'
+                        : 'border-slate-200 dark:border-[#1F2A3E] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#171E2E]'
                     }`}
                   >
                     <FlipHorizontal className="w-4 h-4" />
-                    <span>Flip Horizontal</span>
+                    <span>Flip H</span>
                   </button>
 
                   <button
                     onClick={() => setFlipV(!flipV)}
-                    className={`py-2.5 rounded-xl border flex flex-col items-center gap-1 text-xs font-semibold transition ${
+                    className={`py-2.5 rounded-xl border flex items-center justify-center gap-2 text-xs font-medium transition cursor-pointer ${
                       flipV
-                        ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-500 text-indigo-600'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 text-blue-600 dark:text-blue-400'
+                        : 'border-slate-200 dark:border-[#1F2A3E] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#171E2E]'
                     }`}
                   >
                     <FlipVertical className="w-4 h-4" />
-                    <span>Flip Vertical</span>
+                    <span>Flip V</span>
                   </button>
                 </div>
 
                 {/* Sharpening */}
-                <div className="pt-2">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                    Sharpening & Resampling Filter
+                <div className="pt-1">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">
+                    Sharpening
                   </label>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-4 gap-1.5">
                     {(['none', 'mild', 'medium', 'strong'] as const).map((lvl) => (
                       <button
                         key={lvl}
                         onClick={() => setSharpen(lvl)}
-                        className={`py-2 text-xs font-bold rounded-xl border capitalize transition ${
+                        className={`py-1.5 text-xs font-semibold rounded-lg border capitalize transition cursor-pointer ${
                           sharpen === lvl
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow'
-                            : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-50 dark:hover:bg-[#171E2E] text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         {lvl}
@@ -531,21 +574,21 @@ export const ImageCropResizeTool: React.FC = () => {
 
                 {/* DPI Setting */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                    Print DPI / Resolution Metadata
+                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-2">
+                    Print DPI metadata
                   </label>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-4 gap-1.5">
                     {[72, 96, 150, 300].map((d) => (
                       <button
                         key={d}
                         onClick={() => setDpi(d)}
-                        className={`py-1.5 text-xs font-bold rounded-lg border transition ${
+                        className={`py-1.5 text-xs font-semibold rounded-lg border transition cursor-pointer tabular-nums ${
                           dpi === d
-                            ? 'bg-indigo-600 text-white border-indigo-600'
-                            : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-50 dark:hover:bg-[#171E2E] text-slate-700 dark:text-slate-300'
                         }`}
                       >
-                        {d} DPI
+                        {d}
                       </button>
                     ))}
                   </div>
@@ -554,24 +597,24 @@ export const ImageCropResizeTool: React.FC = () => {
             )}
 
             {/* Export Format & Quality */}
-            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
-              <span className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                Export Format & Encoder Quality
+            <div className="pt-4 border-t border-slate-100 dark:border-[#1F2A3E] space-y-3.5">
+              <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Export format
               </span>
 
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'image/png', label: 'PNG (Lossless)' },
-                  { id: 'image/jpeg', label: 'JPEG (Photo)' },
-                  { id: 'image/webp', label: 'WebP (Modern)' },
+                  { id: 'image/png', label: 'PNG' },
+                  { id: 'image/jpeg', label: 'JPEG' },
+                  { id: 'image/webp', label: 'WebP' },
                 ].map((fmt) => (
                   <button
                     key={fmt.id}
                     onClick={() => setExportFormat(fmt.id as SupportedImageFormat)}
-                    className={`py-2 px-3 text-xs font-bold rounded-xl border text-center transition ${
+                    className={`py-2 px-3 text-xs font-semibold rounded-xl border text-center transition cursor-pointer ${
                       exportFormat === fmt.id
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow'
-                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                        : 'border-slate-200 dark:border-[#1F2A3E] hover:bg-slate-50 dark:hover:bg-[#171E2E] text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     {fmt.label}
@@ -581,9 +624,9 @@ export const ImageCropResizeTool: React.FC = () => {
 
               {exportFormat !== 'image/png' && (
                 <div>
-                  <div className="flex justify-between text-xs mb-1">
-                    <span className="text-slate-500">Quality:</span>
-                    <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                  <div className="flex justify-between text-xs mb-1.5 tabular-nums">
+                    <span className="text-slate-500 dark:text-slate-400">Quality</span>
+                    <span className="font-semibold text-blue-600 dark:text-blue-400">
                       {Math.round(exportQuality * 100)}%
                     </span>
                   </div>
@@ -594,84 +637,35 @@ export const ImageCropResizeTool: React.FC = () => {
                     step="0.05"
                     value={exportQuality}
                     onChange={(e) => setExportQuality(parseFloat(e.target.value))}
-                    className="w-full accent-indigo-600"
+                    className="w-full accent-blue-600"
                   />
                 </div>
               )}
 
               {exportFormat === 'image/jpeg' && details?.hasTransparency && (
-                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-2 text-xs">
-                  <p className="text-amber-800 dark:text-amber-300 font-semibold">
-                    JPEG does not support transparency. Select background matte:
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 space-y-2 text-xs">
+                  <p className="text-amber-800 dark:text-amber-300 font-medium">
+                    Select matte color for transparent areas:
                   </p>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
                       value={backgroundColor}
                       onChange={(e) => setBackgroundColor(e.target.value)}
-                      className="w-8 h-8 rounded border border-slate-300 cursor-pointer"
+                      className="w-8 h-8 rounded border border-slate-300 dark:border-slate-700 cursor-pointer"
                     />
                     <span className="text-slate-600 dark:text-slate-400 font-mono">{backgroundColor}</span>
                   </div>
                 </div>
               )}
-            </div>
-          </div>
 
-          {/* Right Live Preview Panel */}
-          <div className="lg:col-span-6 space-y-6">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                  Live Processed Output
-                </span>
-                {processing && (
-                  <span className="text-xs text-indigo-500 flex items-center gap-1.5">
-                    <div className="w-3.5 h-3.5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-                    Processing...
-                  </span>
-                )}
-              </div>
-
-              {/* Preview Container */}
-              <div className="w-full aspect-[4/3] bg-slate-900/10 dark:bg-slate-950 rounded-xl overflow-hidden flex items-center justify-center p-2 relative shadow-inner">
-                {previewUrl ? (
-                  <img
-                    src={previewUrl}
-                    alt="Processed Preview"
-                    className="max-w-full max-h-full object-contain rounded shadow transition-all duration-200"
-                  />
-                ) : (
-                  <div className="text-center text-slate-400 text-xs">Rendering preview...</div>
-                )}
-              </div>
-
-              {/* Comparison Stats Bar */}
-              <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
-                <div>
-                  <span className="text-slate-400 block mb-0.5">Original File:</span>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
-                    {details?.width} × {details?.height} px
-                  </p>
-                  <p className="text-slate-500">{details ? `${(details.sizeBytes / 1024).toFixed(1)} KB` : ''}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 block mb-0.5">Output File:</span>
-                  <p className="font-semibold text-indigo-600 dark:text-indigo-400">
-                    {actualDimensions ? `${actualDimensions.width} × ${actualDimensions.height} px` : `${targetWidth} × ${targetHeight} px`}
-                  </p>
-                  <p className="text-slate-500">{outputSize ? `${(outputSize / 1024).toFixed(1)} KB` : 'Calculating...'}</p>
-                </div>
-              </div>
-
-              {/* Download Button */}
               <button
                 onClick={handleDownload}
                 disabled={processing || !outputBlob}
-                className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer text-sm"
+                className="tt-ws-btn-primary w-full py-3 font-semibold flex items-center justify-center gap-2 cursor-pointer text-sm mt-1"
               >
                 <Download className="w-4 h-4" />
-                <span>Download Processed Image</span>
+                <span>Download processed image</span>
               </button>
             </div>
           </div>

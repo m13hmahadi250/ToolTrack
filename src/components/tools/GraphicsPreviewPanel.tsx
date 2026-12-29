@@ -499,13 +499,15 @@ export function GraphicsPreviewPanel({
 
   if (!session && !isCompiling) {
     return (
-      <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center text-slate-400 p-6 font-sans">
-        <Monitor className="w-10 h-10 mb-3 text-blue-400/50" />
-        <h3 className="text-sm font-semibold text-slate-200 mb-1">OpenGL / GLUT Graphics Window</h3>
-        <p className="text-xs text-slate-400 max-w-sm leading-relaxed">
-          Write or load a C/C++ OpenGL program using{' '}
-          <code className="text-slate-300 font-mono">&lt;GL/glut.h&gt;</code> and press{' '}
-          <strong className="text-emerald-400">Run Code</strong> to render interactive graphics here.
+      <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center text-slate-500 dark:text-slate-400 p-8 font-sans bg-slate-50 dark:bg-[#080B14] rounded-xl">
+        <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center mb-3.5">
+          <Monitor className="w-6 h-6" />
+        </div>
+        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1">OpenGL / GLUT Viewport</h3>
+        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm leading-relaxed">
+          Open or write a C/C++ program using{' '}
+          <code className="text-slate-700 dark:text-slate-300 font-mono">&lt;GL/glut.h&gt;</code> and press{' '}
+          <strong className="text-emerald-600 dark:text-emerald-400">Run</strong> to render interactive graphics.
         </p>
       </div>
     );
@@ -514,17 +516,17 @@ export function GraphicsPreviewPanel({
   return (
     <div
       ref={containerRef}
-      className="h-full min-h-[320px] flex flex-col bg-[#020617] rounded-lg border border-slate-800 overflow-hidden font-sans"
+      className="h-full min-h-[320px] flex flex-col bg-[#080B14] rounded-xl border border-slate-200 dark:border-[#1F2A3E] overflow-hidden font-sans"
     >
-      <div className="px-3 py-2 bg-[#111827] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="px-3 py-2 bg-[#101522] border-b border-[#1F2A3E] flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <Monitor className="w-4 h-4 text-blue-400 shrink-0" />
+          <Monitor className="w-4 h-4 text-indigo-400 shrink-0" />
           <span className="text-xs font-semibold text-slate-100 truncate" title={liveTitle}>
             {liveTitle}
           </span>
           {session && (
-            <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-300 whitespace-nowrap">
-              {forceFallbackMode ? '2D Canvas GL Engine' : session.engine}
+            <span className="hidden sm:inline text-[11px] text-slate-400 whitespace-nowrap">
+              · {forceFallbackMode ? '2D Canvas GL' : session.engine}
             </span>
           )}
         </div>
@@ -534,14 +536,14 @@ export function GraphicsPreviewPanel({
             <button
               onClick={handleFocusCanvas}
               title="Click to capture keyboard input (WASD, Arrows, Escape) inside the OpenGL window"
-              className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border transition cursor-pointer ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
                 canvasFocused
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                  : 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                  : 'bg-amber-500/15 text-amber-300 border-amber-500/35 hover:bg-amber-500/25'
               }`}
             >
               <Keyboard className="w-3 h-3" />
-              <span>{canvasFocused ? 'Keys Active (WASD)' : 'Focus Canvas'}</span>
+              <span>{canvasFocused ? 'Keys Active' : 'Focus Canvas'}</span>
             </button>
           )}
 
@@ -549,10 +551,10 @@ export function GraphicsPreviewPanel({
             value={sizeMode}
             onChange={(e) => setSizeMode(e.target.value as CanvasSizeMode)}
             title="Canvas Resolution Mode"
-            className="px-2 py-1 rounded bg-slate-800 border border-slate-700 text-[11px] text-slate-200 focus:outline-none cursor-pointer"
+            className="px-2 py-1 rounded-lg bg-[#080B14] border border-[#1F2A3E] text-[11px] text-slate-200 focus:outline-none focus:border-indigo-500/60 cursor-pointer tabular-nums"
           >
             <option value="auto">Auto Fit ({nativeDims.w}×{nativeDims.h})</option>
-            <option value="native">GLUT Native ({nativeDims.w}×{nativeDims.h})</option>
+            <option value="native">Native ({nativeDims.w}×{nativeDims.h})</option>
             <option value="500x500">500×500</option>
             <option value="640x480">640×480</option>
             <option value="800x600">800×600</option>
@@ -562,7 +564,7 @@ export function GraphicsPreviewPanel({
             onClick={handleRefreshCanvas}
             disabled={!session?.isRunning}
             title="Refresh / Redraw OpenGL Canvas"
-            className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 border border-slate-700 cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#080B14] hover:bg-white/[0.06] disabled:opacity-40 text-slate-300 border border-[#1F2A3E] cursor-pointer transition"
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
@@ -577,9 +579,9 @@ export function GraphicsPreviewPanel({
               }
             }}
             title="Restart OpenGL Window"
-            className="flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-medium cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-[#080B14] hover:bg-white/[0.06] text-slate-200 border border-[#1F2A3E] text-[11px] font-medium cursor-pointer transition"
           >
-            <RotateCcw className="w-3 h-3 text-blue-400" />
+            <RotateCcw className="w-3 h-3 text-indigo-400" />
             <span className="hidden md:inline">Restart</span>
           </button>
 
@@ -587,7 +589,7 @@ export function GraphicsPreviewPanel({
             <button
               onClick={onStop}
               title="Stop Graphics Session"
-              className="flex items-center gap-1 px-2 py-1 rounded bg-rose-600/80 hover:bg-rose-600 text-white text-[11px] font-medium cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-[11px] font-semibold cursor-pointer transition"
             >
               <Square className="w-3 h-3 fill-current" />
               <span className="hidden md:inline">Stop</span>
@@ -596,7 +598,7 @@ export function GraphicsPreviewPanel({
             <button
               onClick={onRestart}
               title="Re-run Graphics Program"
-              className="flex items-center gap-1 px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-medium cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold cursor-pointer transition"
             >
               <Play className="w-3 h-3 fill-current" />
               <span className="hidden md:inline">Re-Run</span>
@@ -607,7 +609,7 @@ export function GraphicsPreviewPanel({
             onClick={handleSavePng}
             disabled={!session?.isRunning}
             title="Save Canvas Snapshot as PNG"
-            className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 border border-slate-700 cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#080B14] hover:bg-white/[0.06] disabled:opacity-40 text-slate-300 border border-[#1F2A3E] cursor-pointer transition"
           >
             <Download className="w-3.5 h-3.5" />
           </button>
@@ -615,7 +617,7 @@ export function GraphicsPreviewPanel({
           <button
             onClick={handleToggleFullscreen}
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Graphics Window'}
-            className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#080B14] hover:bg-white/[0.06] text-slate-300 border border-[#1F2A3E] cursor-pointer transition"
           >
             {isFullscreen ? (
               <Minimize2 className="w-3.5 h-3.5" />
@@ -626,20 +628,20 @@ export function GraphicsPreviewPanel({
         </div>
       </div>
 
-      <div className="flex-1 relative min-h-[280px] flex bg-[#020617] overflow-auto p-2">
+      <div className="flex-1 relative min-h-[280px] flex bg-[#05070E] overflow-auto p-2.5">
         {isCompiling ? (
-          <div className="m-auto flex flex-col items-center gap-2 text-blue-300 text-xs">
+          <div className="m-auto flex flex-col items-center gap-2.5 text-indigo-300 text-xs">
             <RefreshCw className="w-6 h-6 animate-spin" />
-            <span>Compiling C/C++ OpenGL &amp; GLUT Graphics...</span>
+            <span>Compiling OpenGL &amp; GLUT graphics…</span>
           </div>
         ) : !session?.isRunning ? (
-          <div className="m-auto text-center text-slate-400 text-xs space-y-2">
+          <div className="m-auto text-center text-slate-400 text-xs space-y-2.5">
             <p>Graphics session stopped.</p>
             <button
               onClick={onRestart}
-              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer transition"
             >
-              Restart Graphics Program
+              Restart Graphics
             </button>
           </div>
         ) : activeMode === 'emscripten' ? (
@@ -651,8 +653,8 @@ export function GraphicsPreviewPanel({
             sandbox="allow-scripts"
             className={
               sizeMode === 'auto'
-                ? 'w-full h-full min-h-[260px] flex-1 border-0 rounded'
-                : 'm-auto border border-slate-800 rounded shrink-0'
+                ? 'w-full h-full min-h-[260px] flex-1 border-0 rounded-lg'
+                : 'm-auto border border-[#1F2A3E] rounded-lg shrink-0'
             }
             style={
               sizeMode === 'auto'
@@ -692,7 +694,7 @@ export function GraphicsPreviewPanel({
               const y = Math.round(((e.clientY - rect.top) / Math.max(1, rect.height)) * e.currentTarget.height);
               fallbackRunnerRef.current?.triggerMotion(x, y);
             }}
-            className="m-auto bg-black outline-none border border-slate-800 rounded shadow-2xl max-w-full max-h-full object-contain"
+            className="m-auto bg-black outline-none border border-[#1F2A3E] rounded-lg shadow-2xl max-w-full max-h-full object-contain"
             style={
               sizeMode === 'auto'
                 ? { aspectRatio: `${targetDimensions.w} / ${targetDimensions.h}` }
@@ -702,7 +704,7 @@ export function GraphicsPreviewPanel({
         )}
 
         {runtimeError && !isCompiling && session?.isRunning && (
-          <div className="absolute inset-3 flex items-center justify-center bg-slate-950/90 backdrop-blur-sm rounded-lg border border-rose-500/40 p-4 z-20">
+          <div className="absolute inset-3 flex items-center justify-center bg-[#080B14]/92 backdrop-blur-sm rounded-xl border border-rose-500/35 p-4 z-20">
             <div className="max-w-md w-full space-y-3 text-center">
               <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400">
                 <AlertTriangle className="w-5 h-5" />
@@ -711,7 +713,7 @@ export function GraphicsPreviewPanel({
                 <h4 className="text-sm font-semibold text-rose-200">
                   OpenGL Graphics Runtime Error
                 </h4>
-                <p className="text-xs text-slate-300 font-mono break-words bg-slate-900/90 border border-slate-800 rounded p-2.5 text-left max-h-28 overflow-y-auto">
+                <p className="text-xs text-slate-300 font-mono break-words bg-[#101522] border border-[#1F2A3E] rounded-lg p-2.5 text-left max-h-28 overflow-y-auto">
                   {runtimeError}
                 </p>
               </div>
@@ -722,7 +724,7 @@ export function GraphicsPreviewPanel({
                       setRuntimeError(null);
                       setForceFallbackMode(true);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"
                   >
                     Run with 2D Canvas Engine
                   </button>
@@ -732,14 +734,14 @@ export function GraphicsPreviewPanel({
                     setRuntimeError(null);
                     setLocalReloadKey((k) => k + 1);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#101522] hover:bg-white/[0.06] text-slate-200 border border-[#1F2A3E] text-xs font-medium cursor-pointer"
                 >
                   Retry
                 </button>
                 {onOpenConsole && (
                   <button
                     onClick={onOpenConsole}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#101522] hover:bg-white/[0.06] text-slate-200 border border-[#1F2A3E] text-xs font-medium cursor-pointer"
                   >
                     <Terminal className="w-3.5 h-3.5 text-emerald-400" />
                     <span>View Console</span>
@@ -752,11 +754,11 @@ export function GraphicsPreviewPanel({
       </div>
 
       {session?.isRunning && (
-        <div className="px-3 py-1.5 bg-[#0f172a] border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 shrink-0">
+        <div className="px-3 py-1.5 bg-[#101522] border-t border-[#1F2A3E] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 shrink-0">
           <span>
-            Click canvas for interactive <strong className="text-slate-200">WASD</strong>, arrow keys, and mouse events.
+            Click canvas for <strong className="text-slate-200">WASD</strong>, arrow keys, and mouse events.
           </span>
-          <span className="font-mono text-slate-400">
+          <span className="font-mono text-slate-400 tabular-nums">
             {targetDimensions.w}×{targetDimensions.h} px
           </span>
         </div>

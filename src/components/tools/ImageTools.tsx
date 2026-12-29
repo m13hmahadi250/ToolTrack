@@ -14,7 +14,8 @@ import {
   Layers,
   ArrowRight,
   Terminal,
-  Bug,
+  Lock,
+  Unlock,
 } from 'lucide-react';
 import JSZip from 'jszip';
 import { FileUploader } from '../common/FileUploader';
@@ -24,7 +25,7 @@ import {
   ImageCompressionPreset,
   ImageCompressionDebugInfo,
 } from '../../lib/compressionEngine';
-import { inspectImage } from '../../lib/imageUtils';
+import { inspectImage, cropAndTransformImage, SupportedImageFormat } from '../../lib/imageUtils';
 import { useToolTrack } from '../../context/ToolTrackContext';
 
 interface ProcessedResultItem {
@@ -67,10 +68,15 @@ export const ImageTools: React.FC = () => {
   const [targetSizeKb, setTargetSizeKb] = useState<number | ''>('');
   const [dimensionConstraint, setDimensionConstraint] = useState<'auto' | 'original' | '1080p' | '2k' | '4k'>('auto');
   const [compressionFormat, setCompressionFormat] = useState<'auto' | 'same' | 'image/webp' | 'image/jpeg' | 'image/png'>('auto');
-  const [debugMode, setDebugMode] = useState<boolean>(true); // Debug Mode toggle
+  const [debugMode, setDebugMode] = useState<boolean>(false); // Debug Mode toggle
 
   // Resize Settings
+  const [resizeMode, setResizeMode] = useState<'percent' | 'custom'>('percent');
   const [resizePercent, setResizePercent] = useState<number>(100);
+  const [customResizeWidth, setCustomResizeWidth] = useState<number | ''>('');
+  const [customResizeHeight, setCustomResizeHeight] = useState<number | ''>('');
+  const [lockAspectRatio, setLockAspectRatio] = useState<boolean>(true);
+  const [sourceDims, setSourceDims] = useState<{ width: number; height: number } | null>(null);
 
   // Convert Settings
   const [outputFormat, setOutputFormat] = useState<'image/jpeg' | 'image/png' | 'image/webp'>('image/jpeg');
@@ -93,6 +99,21 @@ export const ImageTools: React.FC = () => {
     setProcessedResults([]);
     setZipBlob(null);
     setPreviewItem(null);
+    if (newFiles.length > 0) {
+      inspectImage(newFiles[0])
+        .then((info) => {
+          setSourceDims({ width: info.width, height: info.height });
+          setCustomResizeWidth(info.width);
+          setCustomResizeHeight(info.height);
+        })
+        .catch(() => {
+          setSourceDims(null);
+        });
+    } else {
+      setSourceDims(null);
+      setCustomResizeWidth('');
+      setCustomResizeHeight('');
+    }
   };
 
   const handlePresetSelect = (preset: ImageCompressionPreset) => {
@@ -227,23 +248,68 @@ export const ImageTools: React.FC = () => {
           appliedFormat = convResult.outputFormat;
         } else if (activeTab === 'resize') {
           const info = await inspectImage(file);
-          const targetW = Math.round(info.width * (resizePercent / 100));
-          const targetH = Math.round(info.height * (resizePercent / 100));
+          let targetW = Math.max(1, Math.round(info.width * (resizePercent / 100)));
+          let targetH = Math.max(1, Math.round(info.height * (resizePercent / 100)));
 
-          const compResult = await compressImage(file, {
-            format: 'same',
-            quality: 0.85,
-            maxWidth: targetW,
-            maxHeight: targetH,
-          });
-          blob = compResult.blob;
-          savedBytes = compResult.savedBytes;
-          savedPercent = compResult.savedPercent;
-          originalWidth = compResult.originalWidth;
-          originalHeight = compResult.originalHeight;
-          outputWidth = compResult.outputWidth;
-          outputHeight = compResult.outputHeight;
-          statusMessage = `Rescaled to ${resizePercent}% of original dimensions.`;
+          if (resizeMode === 'custom') {
+            const reqW = typeof customResizeWidth === 'number' && customResizeWidth > 0 ? Math.round(customResizeWidth) : 0;
+            const reqH = typeof customResizeHeight === 'number' && customResizeHeight > 0 ? Math.round(customResizeHeight) : 0;
+            if (reqW > 0 && reqH > 0) {
+              targetW = reqW;
+              targetH = reqH;
+            } else if (reqW > 0) {
+              targetW = reqW;
+              targetH = Math.max(1, Math.round(reqW * (info.height / info.width)));
+            } else if (reqH > 0) {
+              targetH = reqH;
+              targetW = Math.max(1, Math.round(reqH * (info.width / info.height)));
+            } else {
+              targetW = info.width;
+              targetH = info.height;
+            }
+          }
+
+          const origMime: SupportedImageFormat =
+            file.type === 'image/png'
+              ? 'image/png'
+              : file.type === 'image/webp'
+              ? 'image/webp'
+              : 'image/jpeg';
+
+          const isExactIdentity =
+            targetW === info.width && targetH === info.height;
+
+          if (isExactIdentity) {
+            blob = file;
+            originalWidth = info.width;
+            originalHeight = info.height;
+            outputWidth = info.width;
+            outputHeight = info.height;
+            savedBytes = 0;
+            savedPercent = 0;
+            appliedFormat = origMime;
+            statusMessage = `Exact original dimensions preserved (${info.width}×${info.height} px).`;
+          } else {
+            const resized = await cropAndTransformImage(file, {
+              targetWidth: targetW,
+              targetHeight: targetH,
+              format: origMime,
+              quality: 0.92,
+            });
+            blob = resized.blob;
+            originalWidth = info.width;
+            originalHeight = info.height;
+            outputWidth = resized.width;
+            outputHeight = resized.height;
+            savedBytes = Math.max(0, file.size - blob.size);
+            savedPercent = file.size > 0 ? Math.round((savedBytes / file.size) * 100) : 0;
+            appliedFormat = origMime;
+            statusMessage =
+              resizeMode === 'custom'
+                ? `Resized to exact ${resized.width}×${resized.height} px.`
+                : `Rescaled to ${resizePercent}% (${resized.width}×${resized.height} px).`;
+          }
+          ext = origMime === 'image/png' ? 'png' : origMime === 'image/webp' ? 'webp' : 'jpg';
         } else {
           // EXIF removal
           const compResult = await compressImage(file, {
@@ -268,7 +334,7 @@ export const ImageTools: React.FC = () => {
         const previewUrl = URL.createObjectURL(blob);
         const originalPreviewUrl = URL.createObjectURL(file);
 
-        let finalItemName = outFileName;
+        let finalItemName = `${baseName}-${activeTab}.${ext}`;
         if (activeTab === 'compress' && compDebugInfo) {
           const compExt = compDebugInfo.outputFormat.includes('png')
             ? 'png'
@@ -377,7 +443,10 @@ export const ImageTools: React.FC = () => {
     targetSizeKb,
     dimensionConstraint,
     compressionFormat,
+    resizeMode,
     resizePercent,
+    customResizeWidth,
+    customResizeHeight,
     outputFormat,
     debugMode,
   ]);
@@ -417,23 +486,23 @@ export const ImageTools: React.FC = () => {
   const totalSavedPercent = totalInputBytes > 0 ? Math.round((totalSavedBytes / totalInputBytes) * 100) : 0;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
-      <div className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+    <div className="max-w-5xl mx-auto space-y-6 animate-in fade-in duration-300">
+      <div className="space-y-1.5 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
           Image Processing Studio
         </h1>
-        <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400">
-          High-performance, format-aware client-side image compression, conversion, resizing, and EXIF stripping.
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Fast, format-aware in-browser compression, resizing, conversion, and EXIF metadata stripping.
         </p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 space-x-2 sm:space-x-4">
+      {/* Segmented Mode Tabs */}
+      <div className="tt-ws-subpanel inline-flex flex-wrap gap-1 p-1">
         {[
-          { id: 'compress', label: 'Image Compressor', icon: Sliders },
-          { id: 'resize', label: 'Image Resizer', icon: Move },
-          { id: 'convert', label: 'Format Converter', icon: RefreshCw },
-          { id: 'exif', label: 'Strip EXIF Metadata', icon: ShieldCheck },
+          { id: 'compress', label: 'Compressor', icon: Sliders },
+          { id: 'resize', label: 'Resizer', icon: Move },
+          { id: 'convert', label: 'Converter', icon: RefreshCw },
+          { id: 'exif', label: 'Strip EXIF', icon: ShieldCheck },
         ].map((tab) => {
           const Icon = tab.icon;
           return (
@@ -445,10 +514,10 @@ export const ImageTools: React.FC = () => {
                 setZipBlob(null);
                 setPreviewItem(null);
               }}
-              className={`flex items-center gap-2 py-3 px-3 sm:px-4 border-b-2 font-bold text-xs sm:text-sm transition cursor-pointer ${
+              className={`flex items-center gap-2 py-2 px-3.5 rounded-lg font-medium text-xs sm:text-sm transition cursor-pointer ${
                 activeTab === tab.id
-                  ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -469,10 +538,10 @@ export const ImageTools: React.FC = () => {
         />
       ) : (
         <div className="space-y-6">
-          <div className="p-6 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <span className="font-bold text-sm text-slate-900 dark:text-white">
-                {files.length} Image{files.length > 1 ? 's' : ''} Selected ({formatBytes(files.reduce((a, b) => a + b.size, 0))})
+          <div className="tt-ws-card p-5 sm:p-6 space-y-6">
+            <div className="flex items-center justify-between pb-3.5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
+              <span className="font-semibold text-sm text-slate-900 dark:text-white tabular-nums">
+                {files.length} image{files.length > 1 ? 's' : ''} selected · {formatBytes(files.reduce((a, b) => a + b.size, 0))}
               </span>
               <button
                 onClick={() => {
@@ -481,9 +550,9 @@ export const ImageTools: React.FC = () => {
                   setZipBlob(null);
                   setPreviewItem(null);
                 }}
-                className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                className="tt-ws-btn-secondary px-3 py-1.5 text-xs"
               >
-                Change Files
+                Change files
               </button>
             </div>
 
@@ -688,26 +757,125 @@ export const ImageTools: React.FC = () => {
 
             {/* TAB: RESIZE */}
             {activeTab === 'resize' && (
-              <div className="space-y-3 pt-1">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Scale Percentage
-                </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {[25, 50, 75, 100].map((pct) => (
+              <div className="space-y-4 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
                     <button
-                      key={pct}
                       type="button"
-                      onClick={() => setResizePercent(pct)}
-                      className={`p-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                        resizePercent === pct
-                          ? 'border-indigo-600 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400 ring-2 ring-indigo-500/20'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      onClick={() => setResizeMode('percent')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                        resizeMode === 'percent'
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      {pct}%
+                      Percentage
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={() => setResizeMode('custom')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                        resizeMode === 'custom'
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      Custom Pixels
+                    </button>
+                  </div>
+                  {sourceDims && (
+                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                      Original: {sourceDims.width} × {sourceDims.height} px
+                    </span>
+                  )}
                 </div>
+
+                {resizeMode === 'percent' ? (
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                      {[25, 50, 75, 100, 150, 200].map((pct) => (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() => setResizePercent(pct)}
+                          className={`p-2.5 rounded-xl text-xs font-semibold border transition cursor-pointer tabular-nums ${
+                            resizePercent === pct
+                              ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:border-blue-500 dark:text-blue-300'
+                              : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          {pct}%
+                        </button>
+                      ))}
+                    </div>
+                    {sourceDims && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                        Output target: {Math.max(1, Math.round(sourceDims.width * (resizePercent / 100)))} × {Math.max(1, Math.round(sourceDims.height * (resizePercent / 100)))} px
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3 items-end">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Width (px)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={12000}
+                        value={customResizeWidth}
+                        onChange={(e) => {
+                          const raw = e.target.value ? Math.max(1, Number(e.target.value)) : '';
+                          setCustomResizeWidth(raw);
+                          if (lockAspectRatio && typeof raw === 'number' && sourceDims) {
+                            setCustomResizeHeight(Math.max(1, Math.round(raw * (sourceDims.height / sourceDims.width))));
+                          }
+                        }}
+                        placeholder="Width"
+                        className="w-full p-2.5 text-sm font-mono tabular-nums rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setLockAspectRatio((prev) => !prev)}
+                      className={`h-[42px] px-3 rounded-xl border transition cursor-pointer flex items-center justify-center gap-1.5 text-xs font-medium ${
+                        lockAspectRatio
+                          ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      }`}
+                      title={lockAspectRatio ? 'Aspect ratio locked' : 'Aspect ratio unlocked'}
+                    >
+                      {lockAspectRatio ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                      <span className="sm:hidden">Lock Ratio</span>
+                    </button>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Height (px)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={12000}
+                        value={customResizeHeight}
+                        onChange={(e) => {
+                          const raw = e.target.value ? Math.max(1, Number(e.target.value)) : '';
+                          setCustomResizeHeight(raw);
+                          if (lockAspectRatio && typeof raw === 'number' && sourceDims) {
+                            setCustomResizeWidth(Math.max(1, Math.round(raw * (sourceDims.width / sourceDims.height))));
+                          }
+                        }}
+                        placeholder="Height"
+                        className="w-full p-2.5 text-sm font-mono tabular-nums rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                )}
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Resizes directly from your original image with exact pixel output. Selecting 100% preserves original dimensions unchanged.
+                </p>
               </div>
             )}
 
@@ -756,39 +924,29 @@ export const ImageTools: React.FC = () => {
 
           {/* UPDATING / PROCESSING LIVE FEEDBACK */}
           {processing && (
-            <div className="p-5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between gap-4 text-indigo-900 dark:text-indigo-200 animate-in fade-in duration-200">
-              <div className="flex items-center gap-3">
-                <div className="w-5 h-5 border-2 border-indigo-600 dark:border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
-                <div>
-                  <div className="font-bold text-xs sm:text-sm">
-                    {processedResults.length > 0 ? 'Updating result...' : 'Processing from original file...'}
-                  </div>
-                  <div className="text-[11px] text-indigo-600 dark:text-indigo-400">
-                    Applying new settings directly to the original upload (debounced).
-                  </div>
-                </div>
+            <div className="p-4 rounded-2xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/60 flex items-center gap-3 text-blue-900 dark:text-blue-200">
+              <div className="w-4 h-4 border-2 border-blue-600 dark:border-blue-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
+              <div className="text-xs sm:text-sm font-medium">
+                Processing directly from original file…
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-200/60 dark:bg-indigo-900/60 font-bold">
-                AUTO-REPROCESS ACTIVE
-              </span>
             </div>
           )}
 
           {/* RESULTS CARD */}
           {processedResults.length > 0 && (
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+            <div className="tt-ws-card p-5 sm:p-6 space-y-5">
               {/* Header with stats banner */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-[#1F2A3E]">
                 <div>
-                  <h4 className="font-extrabold text-base text-slate-900 dark:text-white flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                    <span>Processing Complete ({processedResults.length} file{processedResults.length > 1 ? 's' : ''})</span>
+                  <h4 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2 tabular-nums">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <span>Processed {processedResults.length} file{processedResults.length > 1 ? 's' : ''}</span>
                   </h4>
-                  <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    <span>Total: {formatBytes(totalInputBytes)} → {formatBytes(totalOutputBytes)}</span>
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono tabular-nums">
+                    <span>{formatBytes(totalInputBytes)} → {formatBytes(totalOutputBytes)}</span>
                     {totalSavedBytes > 0 && (
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full">
-                        Saved {formatBytes(totalSavedBytes)} (-{totalSavedPercent}%)
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                        Saved {formatBytes(totalSavedBytes)} (−{totalSavedPercent}%)
                       </span>
                     )}
                   </div>
@@ -797,10 +955,10 @@ export const ImageTools: React.FC = () => {
                 {zipBlob && (
                   <button
                     onClick={downloadZip}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm cursor-pointer"
+                    className="tt-ws-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
                   >
                     <Archive className="w-4 h-4" />
-                    <span>Download All (ZIP)</span>
+                    <span>Download all (ZIP)</span>
                   </button>
                 )}
               </div>
@@ -813,47 +971,55 @@ export const ImageTools: React.FC = () => {
                     className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                   >
                     <div className="space-y-1">
-                      <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <div className="font-semibold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
                         <span>{item.name}</span>
                         {item.savedPercent > 0 ? (
-                          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-100/70 dark:bg-emerald-950/80 px-2 py-0.5 rounded-md">
-                            -{item.savedPercent}%
+                          <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                            −{item.savedPercent}%
+                          </span>
+                        ) : activeTab === 'resize' ? (
+                          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                            {item.outputWidth}×{item.outputHeight} px
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold text-slate-500 bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded-md">
-                            Already Optimized
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Already optimized
                           </span>
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         <span>
-                          <strong className="text-slate-700 dark:text-slate-300">Size:</strong> {formatBytes(item.originalSize)} → {formatBytes(item.outputSize)}
+                          {formatBytes(item.originalSize)} → {formatBytes(item.outputSize)}
                         </span>
                         {item.originalWidth && item.outputWidth && (
-                          <span>
-                            <strong className="text-slate-700 dark:text-slate-300">Dimensions:</strong> {item.originalWidth}×{item.originalHeight} → {item.outputWidth}×{item.outputHeight}
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono">
+                              {item.originalWidth}×{item.originalHeight} → {item.outputWidth}×{item.outputHeight}
+                            </span>
+                          </>
                         )}
-                        {item.appliedQuality && (
-                          <span className="font-mono text-indigo-600 dark:text-indigo-400">
-                            Quality: {Math.round(item.appliedQuality * 100)}%
-                          </span>
-                        )}
-                        {item.appliedPreset && (
-                          <span className="font-mono uppercase text-indigo-600 dark:text-indigo-400">
-                            Mode: {item.appliedPreset}
-                          </span>
+                        {activeTab === 'compress' && item.appliedQuality && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono">
+                              Q {Math.round(item.appliedQuality * 100)}%
+                            </span>
+                          </>
                         )}
                         {item.appliedFormat && (
-                          <span className="font-mono uppercase text-slate-600 dark:text-slate-400">
-                            Format: {item.appliedFormat.split('/')[1] || item.appliedFormat}
-                          </span>
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono uppercase">
+                              {item.appliedFormat.split('/')[1] || item.appliedFormat}
+                            </span>
+                          </>
                         )}
                       </div>
 
                       {item.statusMessage && (
-                        <p className="text-[11px] text-slate-600 dark:text-slate-400 italic">
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400">
                           {item.statusMessage}
                         </p>
                       )}

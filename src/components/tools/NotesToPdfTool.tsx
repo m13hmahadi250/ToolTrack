@@ -184,17 +184,13 @@ export const NotesToPdfTool: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-2">
-            <Zap className="w-3.5 h-3.5" />
-            <span>Smart Whiteboard & Note Enhancement</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Notes to PDF Scanner
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
             Clean up notebook photos, whiteboard lectures, and textbook snapshots into uniform, high-contrast A4 study PDFs.
           </p>
         </div>
@@ -205,15 +201,15 @@ export const NotesToPdfTool: React.FC = () => {
               setNotes([]);
               setOutputPdfBlob(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-3.5 py-2 text-xs"
           >
-            Clear All Notes
+            Clear all notes
           </button>
         )}
       </div>
 
       {notes.length === 0 ? (
-        <div className="max-w-2xl mx-auto space-y-4">
+        <div className="max-w-2xl mx-auto">
           <FileUploader
             acceptedFormats={['.png', '.jpg', '.jpeg', '.webp']}
             multiple={true}
@@ -224,117 +220,48 @@ export const NotesToPdfTool: React.FC = () => {
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Settings Sidebar */}
-          <div className="space-y-6">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4 text-xs">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-600" />
-                <span>Paper Clean & Contrast Mode</span>
-              </h3>
-
-              <div className="space-y-2">
-                {[
-                  { id: 'clean-color', label: 'Clean Paper (Color Enhanced)', desc: 'Whitens dingy paper while keeping highlighter/ink colors vivid.' },
-                  { id: 'high-contrast-bw', label: 'Crisp High-Contrast B&W', desc: 'Converts to monochrome photocopy style for maximum legibility.' },
-                  { id: 'original', label: 'Original Photos', desc: 'Preserves camera capture without alteration.' },
-                ].map((m) => (
-                  <button
-                    key={m.id}
-                    onClick={() => setColorMode(m.id as any)}
-                    className={`w-full p-3 rounded-xl border text-left transition cursor-pointer ${
-                      colorMode === m.id
-                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 font-bold'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div>{m.label}</div>
-                    <div className="text-[11px] text-slate-500 font-normal mt-0.5">{m.desc}</div>
-                  </button>
-                ))}
-              </div>
-
-              <div>
-                <label className="font-bold block mb-1">Document Title:</label>
-                <input
-                  type="text"
-                  value={documentTitle}
-                  onChange={(e) => setDocumentTitle(e.target.value)}
-                  placeholder="Enter document title (e.g. Lecture Notes)..."
-                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 placeholder-slate-400 font-bold"
-                />
-              </div>
-            </div>
-
-            <button
-              onClick={handleCreatePdf}
-              disabled={processing || notes.length === 0}
-              className="w-full py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              <FileCheck className="w-5 h-5" />
-              <span>Generate Clean PDF ({notes.length} Pages)</span>
-            </button>
-
-            {outputPdfBlob && (
-              <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 space-y-3 text-xs">
-                <div className="flex items-center justify-between font-bold text-emerald-800 dark:text-emerald-300">
-                  <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>Notes PDF Generated</span>
-                  </div>
-                  <span className="font-mono">
-                    {(outputPdfBlob.size / 1024).toFixed(1)} KB
-                  </span>
-                </div>
-                <button
-                  onClick={downloadPdf}
-                  className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-md flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download Clean PDF</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Notes Grid */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Dominant Notes Grid (left) */}
+          <div className="lg:col-span-8 space-y-4">
+            <div className="tt-ws-card p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                  Notes Pages ({notes.length})
+                <h3 className="font-semibold text-sm text-slate-900 dark:text-white tabular-nums">
+                  Note pages ({notes.length})
                 </h3>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  A4 portrait output · 10mm margin
+                </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 {notes.map((item, idx) => (
                   <div
                     key={item.id}
-                    className="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 space-y-2 relative"
+                    className="tt-ws-subpanel p-3 space-y-2.5"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
                         Page {idx + 1}
                       </span>
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleRotate(idx)}
-                          className="p-1 rounded bg-white dark:bg-slate-800 hover:text-emerald-600 cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-200/70 dark:hover:bg-[#1A243B] transition cursor-pointer"
                           title="Rotate 90°"
                         >
                           <RotateCw className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleRemove(idx)}
-                          className="p-1 rounded bg-white dark:bg-slate-800 hover:text-rose-600 cursor-pointer"
-                          title="Delete Page"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-200/70 dark:hover:bg-[#1A243B] transition cursor-pointer"
+                          title="Delete page"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
 
-                    <div className="h-44 rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 flex items-center justify-center">
+                    <div className="tt-ws-preview h-48 flex items-center justify-center overflow-hidden p-2">
                       <img
                         src={item.previewUrl}
                         alt={`Note ${idx + 1}`}
@@ -346,6 +273,80 @@ export const NotesToPdfTool: React.FC = () => {
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* Contextual Settings Sidebar (right) */}
+          <div className="lg:col-span-4 lg:sticky lg:top-[84px] space-y-4">
+            <div className="tt-ws-card p-5 space-y-5 text-xs">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span>Paper clean & contrast</span>
+              </h3>
+
+              <div className="space-y-2">
+                {[
+                  { id: 'clean-color', label: 'Clean paper (color enhanced)', desc: 'Whitens dingy paper while keeping highlighter and ink vivid.' },
+                  { id: 'high-contrast-bw', label: 'Crisp high-contrast B&W', desc: 'Monochrome photocopy style for maximum legibility.' },
+                  { id: 'original', label: 'Original photos', desc: 'Preserves camera capture without alteration.' },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => setColorMode(m.id as any)}
+                    className={`w-full p-3 rounded-xl border text-left transition cursor-pointer ${
+                      colorMode === m.id
+                        ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200'
+                        : 'border-slate-200 dark:border-[#1F2A3E] bg-white dark:bg-[#0B101B] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#141B2D]'
+                    }`}
+                  >
+                    <div className="font-semibold">{m.label}</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">{m.desc}</div>
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-medium text-slate-700 dark:text-slate-300 block">
+                  Document title
+                </label>
+                <input
+                  type="text"
+                  value={documentTitle}
+                  onChange={(e) => setDocumentTitle(e.target.value)}
+                  placeholder="e.g. Lecture Notes"
+                  className="tt-ws-input w-full px-3 py-2 text-xs"
+                />
+              </div>
+
+              <button
+                onClick={handleCreatePdf}
+                disabled={processing || notes.length === 0}
+                className="tt-ws-btn-primary w-full py-3 px-4 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <FileCheck className="w-4 h-4" />
+                <span className="tabular-nums">Generate clean PDF ({notes.length})</span>
+              </button>
+            </div>
+
+            {outputPdfBlob && (
+              <div className="tt-ws-card p-5 border-emerald-200/90 dark:border-emerald-800/70 bg-emerald-50/60 dark:bg-emerald-950/30 space-y-3 text-xs">
+                <div className="flex items-center justify-between font-semibold text-emerald-800 dark:text-emerald-300">
+                  <div className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>Notes PDF ready</span>
+                  </div>
+                  <span className="font-mono tabular-nums">
+                    {(outputPdfBlob.size / 1024).toFixed(1)} KB
+                  </span>
+                </div>
+                <button
+                  onClick={downloadPdf}
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download clean PDF</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

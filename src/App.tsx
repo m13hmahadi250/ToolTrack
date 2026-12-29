@@ -49,8 +49,10 @@ import { CalculatorTool } from './components/tools/CalculatorTool';
 import { DevDataUtilitiesTool } from './components/tools/DevDataUtilitiesTool';
 import { SecurityUtilitiesTool } from './components/tools/SecurityUtilitiesTool';
 import { ProductivityUtilitiesTool } from './components/tools/ProductivityUtilitiesTool';
-import { ChevronRight, Home, Star, Wifi, Cloud } from 'lucide-react';
+import { ChevronRight, Home, Star, Wifi, Cloud, Download, Eye } from 'lucide-react';
 import { TOOLS_LIST, getToolOfflineCapability } from './data/toolsList';
+import { inspectCompilerCache, type CacheCheckStatus } from './lib/offlineCompilerCache';
+import { getToolVisualTheme } from './lib/toolVisualThemes';
 
 function MainContent() {
   const {
@@ -71,8 +73,30 @@ function MainContent() {
       (activeToolId === 'image-tools' ? TOOLS_LIST.find((t) => t.id === 'image-compressor') : null)
     : null;
 
+  const activeVisualTheme = currentTool
+    ? getToolVisualTheme(currentTool.category, currentTool.id)
+    : activeCategoryKey
+    ? getToolVisualTheme(activeCategoryKey)
+    : null;
+
   const [toolTransitioning, setToolTransitioning] = useState(false);
+  const [compilerCacheStatus, setCompilerCacheStatus] = useState<CacheCheckStatus | null>(null);
   const prevToolIdRef = useRef<string | null>(activeToolId);
+
+  useEffect(() => {
+    if (currentTool?.id !== 'compiler') return;
+    let active = true;
+    inspectCompilerCache()
+      .then((status) => {
+        if (active) setCompilerCacheStatus(status);
+      })
+      .catch(() => {
+        if (active) setCompilerCacheStatus(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentTool?.id]);
 
   useEffect(() => {
     if (activeToolId && activeToolId !== prevToolIdRef.current && activeToolId !== 'whiteboard') {
@@ -318,7 +342,7 @@ function MainContent() {
     }
 
     return (
-      <div className="space-y-6 animate-fade-in">
+      <div className={`tt-workspace-canvas ${activeVisualTheme?.scopeClass || ''} space-y-6 animate-fade-in`}>
         {toolComponent}
         {currentTool && (
           <ToolGuideSection
@@ -334,34 +358,40 @@ function MainContent() {
   // Whiteboard requires full-viewport immersive canvas experience (no site header or outer margins)
   if (activeToolId === 'whiteboard') {
     return (
-      <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-slate-900 text-slate-100 z-50">
+      <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#F8FAFC] dark:bg-[#080B14] text-[#0F172A] dark:text-[#F8FAFC] z-50">
         <WhiteboardView />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-[#0B1220] text-[#0F172A] dark:text-[#F8FAFC] transition-colors">
+    <div
+      className={`min-h-screen flex flex-col text-[#0F172A] dark:text-[#F8FAFC] transition-colors ${
+        activeVisualTheme ? activeVisualTheme.bgClass : 'bg-[#F8FAFC] dark:bg-[#080B14]'
+      }`}
+    >
       <Header />
 
       <main
         className={
           activeToolId === 'compiler'
-            ? 'flex-1 max-w-[1920px] w-full mx-auto px-2 sm:px-4 py-2 sm:py-3'
-            : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8'
+            ? 'flex-1 max-w-[1920px] w-full mx-auto px-2 sm:px-3.5 py-2'
+            : !activeToolId && !activeCategoryKey
+            ? 'flex-1 w-full'
+            : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7'
         }
       >
         {/* Breadcrumb navigation for category page */}
         {!activeToolId && activeCategoryKey && (
-          <nav className="flex items-center gap-2 text-xs font-semibold text-[#64748B] dark:text-[#94A3B8] mb-6 pb-3 border-b border-[#E2E8F0] dark:border-[#1E293B]">
+          <nav className="flex items-center gap-2 text-xs font-semibold text-[#64748B] dark:text-[#94A3B8] mb-6 pb-3 border-b border-[#E2E8F0] dark:border-[#1F2A3E]">
             <button
               onClick={() => {
                 setActiveCategoryKey(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F1F5F9] dark:bg-[#1E293B] hover:bg-[#E2E8F0] dark:hover:bg-[#334155] text-[#0F172A] dark:text-[#F8FAFC] border border-[#E2E8F0] dark:border-[#1E293B] transition cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#101522] hover:bg-slate-50 dark:hover:bg-[#171E2E] text-[#0F172A] dark:text-[#F8FAFC] border border-[#E2E8F0] dark:border-[#1F2A3E] transition cursor-pointer"
             >
-              <Home className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#3B82F6]" />
+              <Home className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
               <span>All Tools</span>
             </button>
             <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8]" />
@@ -375,8 +405,10 @@ function MainContent() {
         {activeToolId && currentTool && (
           <nav
             className={`flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#64748B] dark:text-[#94A3B8] ${
-              activeToolId === 'compiler' ? 'mb-2 pb-1.5' : 'mb-6 pb-3'
-            } border-b border-[#E2E8F0] dark:border-[#1E293B]`}
+              activeToolId === 'compiler'
+                ? 'mb-2 px-2.5 py-1.5 rounded-xl tt-ws-toolbar'
+                : 'mb-5 px-3 py-2 rounded-2xl tt-ws-toolbar'
+            }`}
           >
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <button
@@ -384,12 +416,12 @@ function MainContent() {
                   setActiveToolId(null);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F1F5F9] dark:bg-[#1E293B] hover:bg-[#E2E8F0] dark:hover:bg-[#334155] text-[#0F172A] dark:text-[#F8FAFC] border border-[#E2E8F0] dark:border-[#1E293B] transition cursor-pointer shrink-0"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-[#171E2E] hover:bg-slate-200/80 dark:hover:bg-[#1F2A3E] text-[#0F172A] dark:text-[#F8FAFC] border border-slate-200/80 dark:border-[#24314A] transition cursor-pointer shrink-0"
               >
-                <Home className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#3B82F6]" />
+                <Home className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
                 <span>All Tools</span>
               </button>
-              <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8] shrink-0" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-600 shrink-0" />
               {activeToolId === 'compiler' ? (
                 <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
                   <h1 className="text-xs sm:text-sm font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
@@ -401,12 +433,12 @@ function MainContent() {
                 </div>
               ) : (
                 <>
-                  {currentTool.category && (
+                  {activeVisualTheme && (
                     <>
-                      <span className="text-[#64748B] dark:text-[#94A3B8] font-medium">
-                        {currentTool.category.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                      <span className={`${activeVisualTheme.accentText} font-semibold`}>
+                        {activeVisualTheme.label}
                       </span>
-                      <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8]" />
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-600" />
                     </>
                   )}
                   <span className="text-[#0F172A] dark:text-[#F8FAFC] font-bold truncate max-w-xs sm:max-w-md">
@@ -418,12 +450,51 @@ function MainContent() {
 
             <div className="flex items-center gap-3">
               {(() => {
+                if (currentTool.id === 'compiler') {
+                  const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+                  if (compilerCacheStatus?.hasCore) {
+                    return (
+                      <span
+                        className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[#16A34A] dark:text-emerald-400 font-medium"
+                        title={`Pyodide ${compilerCacheStatus.runtimeVersion} core runtime is cached locally for offline use`}
+                      >
+                        <Wifi className="w-3 h-3 text-emerald-500" />
+                        <span>Offline Ready</span>
+                      </span>
+                    );
+                  }
+                  if (compilerCacheStatus && compilerCacheStatus.cachedPackages.length > 0) {
+                    return (
+                      <span
+                        className="hidden sm:inline-flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400 font-medium"
+                        title="Some packages are cached, but the core Python runtime has not finished caching for offline use"
+                      >
+                        <Download className="w-3 h-3 text-amber-500" />
+                        <span>Partially Cached</span>
+                      </span>
+                    );
+                  }
+                  return (
+                    <span
+                      className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[#475569] dark:text-[#B6C2D4] font-medium"
+                      title={
+                        isOnline
+                          ? 'Cache the runtime inside the Compiler Offline Manager to run Python without internet'
+                          : 'Offline — core runtime is not cached yet'
+                      }
+                    >
+                      <Cloud className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
+                      <span>{isOnline ? 'Download Required' : 'Not Cached'}</span>
+                    </span>
+                  );
+                }
+
                 const capability = getToolOfflineCapability(currentTool);
                 if (capability === 'offline') {
                   return (
                     <span
                       className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[#16A34A] dark:text-emerald-400 font-medium"
-                      title="This tool runs 100% locally in your browser and works completely offline"
+                      title="This tool runs locally in your browser and works offline"
                     >
                       <Wifi className="w-3 h-3 text-emerald-500" />
                       <span>Works Offline</span>
@@ -434,10 +505,10 @@ function MainContent() {
                   return (
                     <span
                       className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[#2563EB] dark:text-[#60A5FA] font-medium"
-                      title="Core browser tools work offline; deep cloud models benefit from an active connection"
+                      title="Core browser tools work offline; optional server-assisted routes need internet"
                     >
                       <Wifi className="w-3 h-3 text-[#2563EB] dark:text-[#60A5FA]" />
-                      <span>Offline Ready</span>
+                      <span>Hybrid Mode</span>
                     </span>
                   );
                 }
@@ -451,6 +522,20 @@ function MainContent() {
                   </span>
                 );
               })()}
+
+              {currentTool.id !== 'compiler' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    document.getElementById('tool-guide-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#1A2235] transition cursor-pointer"
+                  title="Jump to visual example and workflow guide"
+                >
+                  <Eye className={`w-3.5 h-3.5 ${activeVisualTheme?.accentText || ''}`} />
+                  <span>Example</span>
+                </button>
+              )}
 
               <button
                 onClick={() => toggleFavoriteTool(currentTool.id)}

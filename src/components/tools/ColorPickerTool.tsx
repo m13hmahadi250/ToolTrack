@@ -162,18 +162,14 @@ export const ColorPickerTool: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-2">
-            <Pipette className="w-3.5 h-3.5" />
-            <span>5x Zoom Eyedropper & Palette Extractor</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Image Color Picker
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
-            Sample precise pixel colors from any uploaded image with real-time loupe magnification. One-click copy HEX, RGB, and HSL values.
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
+            Sample exact pixel colors with a live 5x pixel loupe. Click any swatch or value to copy HEX, RGB, or HSL codes.
           </p>
         </div>
 
@@ -183,9 +179,9 @@ export const ColorPickerTool: React.FC = () => {
               setFile(null);
               setPickedHistory([]);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-3.5 py-2 text-xs"
           >
-            Change Image
+            Change image
           </button>
         )}
       </div>
@@ -202,22 +198,22 @@ export const ColorPickerTool: React.FC = () => {
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Interactive Image Viewport (2 cols) */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
-              <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <Pipette className="w-4 h-4 text-emerald-600" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Main Interactive Image Viewport */}
+          <div className="lg:col-span-8 space-y-3">
+            <div className="tt-ws-card px-4 py-3 flex items-center justify-between text-xs">
+              <span className="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                <Pipette className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                 <span>Move cursor to sample, click to save swatch</span>
               </span>
               {details && (
-                <span className="font-mono text-slate-500">
+                <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                   {details.width} × {details.height} px
                 </span>
               )}
             </div>
 
-            <div className="relative min-h-[440px] max-h-[620px] overflow-auto rounded-3xl border-2 border-slate-200 dark:border-slate-800 bg-slate-900 flex items-center justify-center p-4">
+            <div className="tt-ws-preview tt-checkerboard relative min-h-[440px] max-h-[640px] overflow-auto flex items-center justify-center p-4">
               <canvas
                 ref={canvasRef}
                 onMouseEnter={() => setIsHovering(true)}
@@ -227,41 +223,41 @@ export const ColorPickerTool: React.FC = () => {
                   sampleColorAt(e, false);
                 }}
                 onClick={(e) => sampleColorAt(e, true)}
-                className="max-w-full h-auto block cursor-crosshair rounded-xl shadow-2xl"
+                className="max-w-full h-auto block cursor-crosshair rounded-lg shadow-lg"
               />
             </div>
           </div>
 
-          {/* Right: Color Inspector & Palette (1 col) */}
-          <div className="space-y-6">
+          {/* Right: Color Inspector & Palette */}
+          <div className="lg:col-span-4 lg:sticky lg:top-[84px] space-y-4">
             {/* Color Swatch Card */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4">
-              <div className="flex items-center gap-4">
+            <div className="tt-ws-card p-5 space-y-4">
+              <div className="flex items-center gap-3.5">
                 <div
-                  className="w-16 h-16 rounded-2xl shadow-md border-2 border-slate-200 dark:border-slate-700 shrink-0"
+                  className="w-14 h-14 rounded-xl shadow-xs border border-slate-200 dark:border-[#1F2A3E] shrink-0"
                   style={{ backgroundColor: currentColor.hex }}
                 />
-                <div>
-                  <h3 className="text-xl font-extrabold font-mono text-slate-900 dark:text-white">
+                <div className="min-w-0">
+                  <h3 className="text-xl font-bold font-mono text-slate-900 dark:text-white tabular-nums">
                     {currentColor.hex}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Active Sample</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Active sample</p>
                 </div>
               </div>
 
               {/* 5x Magnifier Loupe */}
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div className="tt-ws-subpanel flex items-center gap-3 p-3">
                 <canvas
                   ref={loupeCanvasRef}
-                  className="w-20 h-20 rounded-xl shadow-inner border border-slate-300 dark:border-slate-600 block shrink-0"
+                  className="w-20 h-20 rounded-lg border border-slate-300 dark:border-[#2A3852] block shrink-0 bg-slate-950"
                 />
                 <div className="text-xs space-y-1">
-                  <span className="font-bold text-slate-800 dark:text-slate-200 block flex items-center gap-1">
-                    <ZoomIn className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>5x Pixel Loupe</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                    <ZoomIn className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                    <span>5x pixel loupe</span>
                   </span>
-                  <p className="text-[11px] text-slate-500 leading-tight">
-                    Shows individual pixel grid around the pointer for microscopic accuracy.
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Zoomed pixel grid around the pointer for exact sampling.
                   </p>
                 </div>
               </div>
@@ -273,42 +269,43 @@ export const ColorPickerTool: React.FC = () => {
                   { key: 'rgb', label: 'RGB', val: currentColor.rgb },
                   { key: 'hsl', label: 'HSL', val: currentColor.hsl },
                 ].map((item) => (
-                  <div
+                  <button
                     key={item.key}
+                    type="button"
                     onClick={() => copyToClipboard(item.val, item.key)}
-                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex items-center justify-between group hover:border-emerald-500 cursor-pointer transition"
+                    className="tt-ws-subpanel w-full px-3.5 py-2.5 flex items-center justify-between text-left group hover:border-blue-500 dark:hover:border-blue-500 cursor-pointer transition"
                   >
                     <div>
-                      <span className="text-[10px] font-bold text-slate-500 uppercase block">{item.label}</span>
-                      <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">{item.label}</span>
+                      <span className="font-mono font-semibold text-slate-900 dark:text-white text-sm tabular-nums">
                         {item.val}
                       </span>
                     </div>
-                    <button className="p-1.5 rounded-lg text-slate-400 group-hover:text-emerald-600 transition">
+                    <span className="p-1.5 rounded-lg text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">
                       {copiedKey === item.key ? (
-                        <Check className="w-4 h-4 text-emerald-600" />
+                        <Check className="w-4 h-4 text-emerald-500" />
                       ) : (
                         <Copy className="w-4 h-4" />
                       )}
-                    </button>
-                  </div>
+                    </span>
+                  </button>
                 ))}
               </div>
             </div>
 
             {/* Dominant Image Palette */}
             {details && details.dominantColors.length > 0 && (
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                  <Palette className="w-4 h-4 text-emerald-600" />
-                  <span>Dominant Colors</span>
+              <div className="tt-ws-card p-5 space-y-3">
+                <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  <Palette className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span>Dominant colors</span>
                 </h3>
                 <div className="grid grid-cols-6 gap-2">
                   {details.dominantColors.map((color, i) => (
                     <button
                       key={i}
                       onClick={() => copyToClipboard(color, `dom-${i}`)}
-                      className="h-10 rounded-xl shadow-xs border border-slate-200 dark:border-slate-700 hover:scale-110 transition cursor-pointer relative group"
+                      className="h-9 rounded-lg border border-slate-200 dark:border-[#1F2A3E] hover:scale-105 transition cursor-pointer"
                       style={{ backgroundColor: color }}
                       title={`Click to copy ${color}`}
                     >
@@ -321,18 +318,18 @@ export const ColorPickerTool: React.FC = () => {
 
             {/* Clicked History */}
             {pickedHistory.length > 0 && (
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                  Picked History ({pickedHistory.length})
+              <div className="tt-ws-card p-5 space-y-3">
+                <h3 className="font-semibold text-sm text-slate-900 dark:text-white tabular-nums">
+                  Picked history ({pickedHistory.length})
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {pickedHistory.map((col, idx) => (
                     <button
                       key={idx}
                       onClick={() => copyToClipboard(col, `hist-${idx}`)}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-mono font-bold hover:border-emerald-500 cursor-pointer"
+                      className="tt-ws-subpanel flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono font-medium hover:border-blue-500 cursor-pointer transition"
                     >
-                      <span className="w-3.5 h-3.5 rounded-full border" style={{ backgroundColor: col }} />
+                      <span className="w-3 h-3 rounded-sm border border-black/15" style={{ backgroundColor: col }} />
                       <span>{col}</span>
                     </button>
                   ))}

@@ -1,23 +1,18 @@
 import React from 'react';
-import {
-  ShieldCheck,
-  Cpu,
-  Layers,
-  ChevronUp,
-  Lock,
-  ArrowRight,
-  ArrowUpRight,
-  ExternalLink,
-  Sparkles,
-  Command,
-  FileCheck2,
-} from 'lucide-react';
+import { ChevronUp, ArrowUpRight, Search } from 'lucide-react';
 import { useToolTrack } from '../../context/ToolTrackContext';
 import { InfoModal } from './InfoModal';
 import { ToolTrackBrand } from './ToolTrackBrand';
+import { TOOLS_LIST } from '../../data/toolsList';
 
 export const Footer: React.FC = () => {
-  const { activeToolId, setActiveToolId, activeInfoModal, setActiveInfoModal } = useToolTrack();
+  const {
+    activeToolId,
+    setActiveToolId,
+    activeInfoModal,
+    setActiveInfoModal,
+    triggerSearch,
+  } = useToolTrack();
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -26,122 +21,63 @@ export const Footer: React.FC = () => {
   const navigateToDirectory = () => {
     setActiveToolId(null);
     setTimeout(() => {
-      const el = document.getElementById('tools-directory');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    }, 50);
+      document.getElementById('tools-directory')?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
   };
 
-  const renderToolLink = (toolId: string, label: string, badge?: string) => {
+  const renderToolLink = (toolId: string, label: string) => {
     const isActive = activeToolId === toolId;
     return (
       <li>
         <button
+          type="button"
           onClick={() => {
             setActiveToolId(toolId);
             scrollToTop();
           }}
-          className={`group flex items-center gap-1.5 transition-all cursor-pointer text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3B82F6] rounded-sm py-0.5 ${
+          className={`text-left text-xs transition cursor-pointer py-0.5 ${
             isActive
-              ? 'text-[#3B82F6] font-bold'
-              : 'text-[#B8C4D6] hover:text-[#3B82F6] font-normal hover:translate-x-0.5'
+              ? 'text-[#60A5FA] font-semibold'
+              : 'text-[#AAB6CC] hover:text-white'
           }`}
         >
-          <span
-            className={`w-1.5 h-1.5 rounded-full transition-all shrink-0 ${
-              isActive
-                ? 'bg-[#3B82F6] scale-100'
-                : 'bg-transparent group-hover:bg-[#3B82F6]/60 scale-0 group-hover:scale-100'
-            }`}
-          />
-          <span className="truncate">{label}</span>
-          {badge && (
-            <span className="text-[10px] font-medium text-[#8292A9] ml-1 shrink-0">
-              · {badge}
-            </span>
-          )}
+          {label}
         </button>
       </li>
     );
   };
 
-  const renderModalLink = (modalType: 'about' | 'privacy' | 'terms' | 'contact' | 'faq', label: string) => {
+  const renderModalLink = (
+    modalType: 'about' | 'privacy' | 'terms' | 'contact' | 'faq',
+    label: string
+  ) => {
     const isActive = activeInfoModal === modalType;
     return (
       <li>
         <button
+          type="button"
           onClick={() => setActiveInfoModal(modalType)}
-          className={`group flex items-center gap-1.5 transition-all cursor-pointer text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3B82F6] rounded-sm py-0.5 ${
+          className={`text-left text-xs transition cursor-pointer py-0.5 ${
             isActive
-              ? 'text-[#3B82F6] font-bold'
-              : 'text-[#B8C4D6] hover:text-[#3B82F6] font-normal hover:translate-x-0.5'
+              ? 'text-[#60A5FA] font-semibold'
+              : 'text-[#AAB6CC] hover:text-white'
           }`}
         >
-          <span
-            className={`w-1.5 h-1.5 rounded-full transition-all shrink-0 ${
-              isActive
-                ? 'bg-[#3B82F6] scale-100'
-                : 'bg-transparent group-hover:bg-[#3B82F6]/60 scale-0 group-hover:scale-100'
-            }`}
-          />
-          <span>{label}</span>
+          {label}
         </button>
       </li>
     );
   };
 
   return (
-    <footer className="w-full bg-[#0F172A] text-[#F8FAFC] border-t border-[#1E293B] transition-colors mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
-        {/* Engineering Guarantees Strip */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6 rounded-2xl bg-[#111827] border border-[#1E293B] mb-14 shadow-lg">
-          <div className="flex items-start gap-3.5">
-            <div className="p-2.5 rounded-xl bg-emerald-950/70 border border-emerald-800/60 text-emerald-400 shrink-0">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="font-semibold text-sm text-[#F8FAFC]">
-                100% In-Browser Privacy
-              </h4>
-              <p className="text-xs text-[#CBD5E1] mt-1 leading-relaxed">
-                Your files never touch external servers. All rendering and conversions occur strictly inside your local browser memory streams.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5">
-            <div className="p-2.5 rounded-xl bg-blue-950/70 border border-blue-800/60 text-[#3B82F6] shrink-0">
-              <Cpu className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="font-semibold text-sm text-[#F8FAFC]">
-                High-Fidelity Vector Engine
-              </h4>
-              <p className="text-xs text-[#CBD5E1] mt-1 leading-relaxed">
-                Page geometry, vector paths, text layers, and embedded media are parsed with sub-pixel precision to prevent distortion or quality loss.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5">
-            <div className="p-2.5 rounded-xl bg-indigo-950/70 border border-indigo-800/60 text-[#60A5FA] shrink-0">
-              <Layers className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="font-semibold text-sm text-[#F8FAFC]">
-                Instant Batch Processing
-              </h4>
-              <p className="text-xs text-[#CBD5E1] mt-1 leading-relaxed">
-                Asynchronous worker pipelines and automatic memory garbage-collection ensure fast, seamless execution even with heavy multi-page files.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Primary Multi-Column Directory */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-12 gap-8 lg:gap-8 pb-12 border-b border-[#1E293B]">
-          {/* Brand & Overview Column */}
-          <div className="col-span-2 md:col-span-3 lg:col-span-3 space-y-4 pr-0 lg:pr-4">
+    <footer className="w-full bg-[#080B14] text-[#F8FAFC] border-t border-[#1F2A3E] mt-auto">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-10">
+        {/* Main Directory Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-12 gap-8 lg:gap-10 pb-12 border-b border-[#1F2A3E]">
+          {/* Brand Column */}
+          <div className="col-span-2 md:col-span-3 lg:col-span-4 space-y-4">
             <button
+              type="button"
               onClick={() => {
                 setActiveToolId(null);
                 scrollToTop();
@@ -149,153 +85,140 @@ export const Footer: React.FC = () => {
               className="group text-left cursor-pointer focus-visible:outline-none"
               aria-label="ToolTrack Home"
             >
-              <ToolTrackBrand iconClassName="w-9 h-9" showTextOnMobile={true} />
+              <ToolTrackBrand iconClassName="w-9 h-9" showTextOnMobile={true} inverted={true} />
             </button>
 
-            <p className="text-xs text-[#CBD5E1] leading-relaxed max-w-sm">
-              Work with PDFs, Word and Excel documents, images, an online/offline Python, C, and C++ compiler, Whiteboard, OCR, and everyday productivity tools in one fast, clean web platform.
+            <p className="text-xs sm:text-sm text-[#AAB6CC] leading-relaxed max-w-sm">
+              All-in-one browser workspace for PDFs, Office conversions, images, an online and offline Python/C/C++ compiler, Whiteboard, and student tools.
             </p>
 
-            <div className="pt-1 text-[11px] text-[#94A3B8]">
-              Zero server uploads · 100% private in-browser execution
+            <div className="pt-1 flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={triggerSearch}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#101522] hover:bg-[#171E2E] border border-[#1F2A3E] text-xs text-[#AAB6CC] hover:text-white transition cursor-pointer"
+              >
+                <Search className="w-3.5 h-3.5 text-[#60A5FA]" />
+                <span>Quick search</span>
+                <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#171E2E] border border-[#2E3A54] text-[#CBD5E1]">
+                  ⌘K
+                </kbd>
+              </button>
+              <span className="text-[11px] text-[#94A3B8] tabular-nums">
+                {TOOLS_LIST.length} tools · Local-first
+              </span>
             </div>
           </div>
 
-          {/* PDF & Documents Column */}
+          {/* PDF & Office */}
           <div className="col-span-1 lg:col-span-2 space-y-3">
-            <h5 className="text-xs font-bold text-[#F2F4F7] uppercase tracking-wider">
-              PDF & Documents
-            </h5>
-            <ul className="space-y-1.5 text-xs text-[#B8C4D6]">
+            <h4 className="text-xs font-semibold text-white tracking-wide">
+              PDF &amp; Office
+            </h4>
+            <ul className="space-y-2">
               {renderToolLink('normalize-pdf-page-size', 'Normalize Page Size')}
-              {renderToolLink('organize-pdf', 'Organize & Reorder')}
-              {renderToolLink('merge-pdf', 'Merge PDF Files')}
-              {renderToolLink('split-pdf', 'Split & Extract Pages')}
-              {renderToolLink('compress-pdf', 'Compress PDF Size')}
-              {renderToolLink('pdf-edit', 'Edit & Annotate')}
-              {renderToolLink('pdf-security', 'Protect & Secure')}
+              {renderToolLink('merge-pdf', 'Merge PDF')}
+              {renderToolLink('split-pdf', 'Split PDF')}
+              {renderToolLink('compress-pdf', 'Compress PDF')}
+              {renderToolLink('pdf-to-word', 'PDF to Word')}
+              {renderToolLink('word-to-pdf', 'Word to PDF')}
+              {renderToolLink('excel-to-pdf', 'Excel to PDF')}
             </ul>
           </div>
 
-          {/* Convert & Office Column */}
+          {/* Image & Design */}
           <div className="col-span-1 lg:col-span-2 space-y-3">
-            <h5 className="text-xs font-bold text-[#F2F4F7] uppercase tracking-wider">
-              Convert & Office
-            </h5>
-            <ul className="space-y-1.5 text-xs text-[#B8C4D6]">
-              {renderToolLink('pdf-to-word', 'PDF to Word (.docx)')}
-              {renderToolLink('word-to-pdf', 'Word (.docx) to PDF')}
-              {renderToolLink('excel-to-pdf', 'Excel (.xlsx) to PDF')}
-              {renderToolLink('pdf-to-excel', 'PDF to Excel Table')}
-              {renderToolLink('images-to-pdf', 'Images to PDF')}
-              {renderToolLink('pdf-to-images', 'PDF to JPG / PNG')}
-              {renderToolLink('image-converter', 'Image Converter')}
-            </ul>
-          </div>
-
-          {/* Image & Design Column */}
-          <div className="col-span-1 lg:col-span-2 space-y-3">
-            <h5 className="text-xs font-bold text-[#F2F4F7] uppercase tracking-wider">
-              Image & Design
-            </h5>
-            <ul className="space-y-1.5 text-xs text-[#B8C4D6]">
+            <h4 className="text-xs font-semibold text-white tracking-wide">
+              Image &amp; Design
+            </h4>
+            <ul className="space-y-2">
+              {renderToolLink('image-compressor', 'Image Compressor')}
               {renderToolLink('image-background-remover', 'Remove Background')}
               {renderToolLink('image-background-changer', 'Change Background')}
-              {renderToolLink('image-compressor', 'Batch Image Compressor')}
-              {renderToolLink('image-cropper', 'Resize & Crop Image')}
-              {renderToolLink('image-watermark', 'Watermark Image')}
-              {renderToolLink('image-color-picker', 'Color Palette Picker')}
-              {renderToolLink('image-text', 'Add Text to Image')}
+              {renderToolLink('image-converter', 'Image Converter')}
+              {renderToolLink('image-resizer', 'Image Resizer')}
+              {renderToolLink('image-cropper', 'Crop & Geometry')}
+              {renderToolLink('image-watermark', 'Image Watermark')}
             </ul>
           </div>
 
-          {/* Coding & Productivity Column */}
-          <div className="col-span-1 lg:col-span-1 space-y-3">
-            <h5 className="text-xs font-bold text-[#F2F4F7] uppercase tracking-wider">
-              Code &amp; Studio
-            </h5>
-            <ul className="space-y-1.5 text-xs text-[#B8C4D6]">
-              {renderToolLink('compiler', 'Compiler & IDE', 'PY/C++')}
-              {renderToolLink('whiteboard', 'Whiteboard', 'PRO')}
-              {renderToolLink('ocr-pdf', 'OCR Text Scan')}
-              {renderToolLink('assignment-pdf-maker', 'Assignment Maker')}
+          {/* Workspaces */}
+          <div className="col-span-1 lg:col-span-2 space-y-3">
+            <h4 className="text-xs font-semibold text-white tracking-wide">
+              Workspaces
+            </h4>
+            <ul className="space-y-2">
+              {renderToolLink('compiler', 'Python / C / C++ IDE')}
+              {renderToolLink('whiteboard', 'Infinite Whiteboard')}
+              {renderToolLink('ocr-pdf', 'OCR Text Recognition')}
+              {renderToolLink('assignment-pdf-maker', 'Assignment PDF Maker')}
               {renderToolLink('notes-to-pdf', 'Notes to PDF')}
-              {renderToolLink('pdf-submission-compressor', 'Portal Compressor')}
-              {renderToolLink('pdf-compare', 'Compare PDFs')}
+              {renderToolLink('pdf-submission-compressor', 'PDF Portal Reducer')}
+              {renderToolLink('image-submission-compressor', 'Target KB Photo')}
             </ul>
           </div>
 
-          {/* Legal & Platform Column */}
-          <div className="col-span-2 md:col-span-1 lg:col-span-2 space-y-3">
-            <h5 className="text-xs font-bold text-[#F2F4F7] uppercase tracking-wider">
-              Trust & Legal
-            </h5>
-            <ul className="space-y-1.5 text-xs text-[#B8C4D6]">
+          {/* Platform */}
+          <div className="col-span-1 lg:col-span-2 space-y-3">
+            <h4 className="text-xs font-semibold text-white tracking-wide">
+              Platform
+            </h4>
+            <ul className="space-y-2">
               {renderModalLink('about', 'About ToolTrack')}
               {renderModalLink('privacy', 'Privacy Policy')}
               {renderModalLink('terms', 'Terms of Service')}
               {renderModalLink('contact', 'Contact & Feedback')}
-              {renderModalLink('faq', 'Frequently Asked Questions')}
+              {renderModalLink('faq', 'FAQ')}
               <li>
                 <button
+                  type="button"
                   onClick={navigateToDirectory}
-                  className="group flex items-center gap-1.5 transition-all cursor-pointer text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3B82F6] rounded-sm py-0.5 text-[#B8C4D6] hover:text-[#3B82F6] hover:translate-x-0.5 font-medium"
+                  className="text-left text-xs text-[#AAB6CC] hover:text-white transition cursor-pointer py-0.5 tabular-nums"
                 >
-                  <span>All 60+ Tools Directory</span>
+                  All {TOOLS_LIST.length} Tools
                 </button>
-              </li>
-              <li className="pt-2">
-                <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-mono bg-[#172338] border border-[#1E2D47] text-[#B8C4D6]">
-                  <Command className="w-3 h-3 text-[#3B82F6]" />
-                  <span>K for Quick Search</span>
-                </span>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Global Footer Sub-bar */}
-        <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#8292A9]">
-          {/* Copyright & Core Statement */}
-          <div className="flex flex-wrap items-center gap-2 text-center md:text-left">
-            <span>© {new Date().getFullYear()} ToolTrack. All Your Files, Coding &amp; Productivity Tools in One Place.</span>
-          </div>
+        {/* Bottom Sub-bar with exact creator attribution */}
+        <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
+          <p className="text-center md:text-left">
+            © {new Date().getFullYear()} ToolTrack. Most tools run locally in your browser without permanent file storage.
+          </p>
 
-          {/* Actions & Designer Credit */}
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-            {/* Premium Developer Attribution Badge */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#111C2E] border border-[#1E2D47] text-xs shadow-xs transition-all hover:border-[#3B82F6]/60">
-              <span className="text-[#8292A9] font-medium">Build and Design by</span>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#101522] border border-[#1F2A3E] hover:border-[#2563EB]/60 transition text-xs">
+              <span className="text-[#94A3B8] font-medium">Build and Design by</span>
               <a
                 href="https://www.facebook.com/m13hmahadi250/"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Visit Mohammad Mahadi Hossain on Facebook"
-                className="group/dev inline-flex items-center gap-1 font-bold text-[#3B82F6] hover:text-[#60A5FA] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-1 focus-visible:ring-offset-[#101828] rounded-md px-1 py-0.5 -my-0.5 cursor-pointer"
+                className="group/dev inline-flex items-center gap-1 font-bold text-[#60A5FA] hover:text-[#93C5FD] transition-colors cursor-pointer"
               >
-                <span className="tracking-tight hover:underline underline-offset-4 decoration-[#3B82F6]/60">
+                <span className="tracking-tight group-hover/dev:underline underline-offset-4 decoration-[#60A5FA]/70">
                   Mohammad Mahadi Hossain
                 </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-[#3B82F6] group-hover/dev:text-[#60A5FA] group-hover/dev:translate-x-0.5 group-hover/dev:-translate-y-0.5 transition-transform shrink-0" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#60A5FA] group-hover/dev:translate-x-0.5 group-hover/dev:-translate-y-0.5 transition-transform shrink-0" />
               </a>
             </div>
 
-            {/* Back to top button */}
             <button
+              type="button"
               onClick={scrollToTop}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[#B8C4D6] hover:text-white hover:bg-[#172338] border border-[#1E2D47] transition cursor-pointer text-xs font-medium"
-              aria-label="Scroll to top"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#101522] hover:bg-[#171E2E] border border-[#1F2A3E] text-[#CBD5E1] hover:text-white transition cursor-pointer text-xs font-medium"
+              aria-label="Scroll back to top"
             >
-              <span>Back to Top</span>
+              <span>Top</span>
               <ChevronUp className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Functional Info Modal */}
       <InfoModal type={activeInfoModal} onClose={() => setActiveInfoModal(null)} />
     </footer>
   );
 };
-

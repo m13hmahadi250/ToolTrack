@@ -215,6 +215,7 @@ interface ParsedFn {
   returnType: string;
   params: string[];
   vectorRefParams: string[];
+  vectorParamTypes: Array<[string, string]>;
   body: string;
 }
 
@@ -332,10 +333,12 @@ function splitTopLevelDecls(src: string): {
         const rawParams = fnMatch[3].trim();
         const params: string[] = [];
         const vectorRefParams: string[] = [];
+        const vectorParamTypes: Array<[string, string]> = [];
         if (rawParams && rawParams !== 'void') {
           const splitParams = splitTopLevelArgs(rawParams);
           splitParams.forEach((p, idx) => {
-            const isVecRef = /\b(?:std::)?vector\s*<[\s\S]+>\s*&/.test(p);
+            const vecTypeMatch = p.match(/\b(?:std::)?vector\s*<([\s\S]+?)>\s*([&*])?/);
+            const isVecRef = /\b(?:std::)?vector\s*<[\s\S]+>\s*&/.test(p) && !/^\s*const\b/.test(p);
             const clean = p
               .replace(/=[^,]+$/, '')
               .replace(/\[[^\]]*\]/g, '')
@@ -351,12 +354,15 @@ function splitTopLevelDecls(src: string): {
             if (!isTypeOnly && /^[A-Za-z_]\w*$/.test(lastTok)) {
               params.push(lastTok);
               if (isVecRef) vectorRefParams.push(lastTok);
+              if (vecTypeMatch) {
+                vectorParamTypes.push([lastTok, vecTypeMatch[1].replace(/\b(?:const|struct)\b/g, '').trim()]);
+              }
             } else {
               params.push(`__unused_arg_${idx}`);
             }
           });
         }
-        functions.set(fnName, { name: fnName, returnType, params, vectorRefParams, body });
+        functions.set(fnName, { name: fnName, returnType, params, vectorRefParams, vectorParamTypes, body });
       } else {
         let endIdx = closeBrace + 1;
         while (endIdx < src.length && /\s/.test(src[endIdx])) endIdx++;
@@ -543,7 +549,7 @@ function translateVectorDeclarations(
   vecElemTypes: Map<string, string>
 ): string {
   let out = code;
-  const vecRe = /\b(?:const\s+|static\s+)?(?:std::)?vector\s*</g;
+  const vecRe = /\b(?:(?:const|static|constexpr)\s+)*(?:std::)?vector\s*</g;
   let safety = 0;
   while (safety++ < 128) {
     vecRe.lastIndex = 0;
@@ -555,12 +561,17 @@ function translateVectorDeclarations(
     const angleClose = findBalancedAngles(out, angleOpen);
     if (angleClose === -1) break;
 
-    const innerType = out.slice(angleOpen + 1, angleClose).trim();
+    const innerType = out
+      .slice(angleOpen + 1, angleClose)
+      .replace(/\b(?:const|struct)\b/g, '')
+      .trim();
     const elemStruct = structNames.has(innerType) ? innerType : undefined;
 
     let pos = angleClose + 1;
     while (pos < out.length && /\s/.test(out[pos])) pos++;
+    let isRef = false;
     if (out[pos] === '&' || out[pos] === '*') {
+      isRef = true;
       pos++;
       while (pos < out.length && /\s/.test(out[pos])) pos++;
     }
@@ -579,6 +590,18 @@ function translateVectorDeclarations(
     if (out[pos] === ';') {
       declEnd = pos + 1;
       replacement = `let ${varName} = [];`;
+    } else if (out[pos] === ',') {
+      const semi = out.indexOf(';', pos);
+      if (semi === -1) break;
+      const tailRaw = out.slice(pos + 1, semi);
+      const extraVars = splitTopLevelArgs(tailRaw)
+        .map((x) => x.replace(/^[*&\s]+/, '').trim())
+        .filter((x) => /^[A-Za-z_]\w*$/.test(x));
+      if (elemStruct) {
+        extraVars.forEach((v) => vecElemTypes.set(v, elemStruct));
+      }
+      declEnd = semi + 1;
+      replacement = `let ${[varName, ...extraVars].map((v) => `${v} = []`).join(', ')};`;
     } else if (out[pos] === '(') {
       const parenClose = findMatchingDelimiter(out, pos, '(', ')');
       if (parenClose === -1) break;
@@ -612,7 +635,9 @@ function translateVectorDeclarations(
         if (semi === -1) break;
         const rhsExpr = out.slice(rhsStart, semi).trim();
         declEnd = semi + 1;
-        replacement = `let ${varName} = __glCloneVec(${rhsExpr});`;
+        replacement = isRef
+          ? `let ${varName} = ${rhsExpr};`
+          : `let ${varName} = __glCloneVec(${rhsExpr});`;
       }
     } else if (out[pos] === '{') {
       const braceClose = findMatchingDelimiter(out, pos, '{', '}');
@@ -655,13 +680,80 @@ function convertBraceInitializersToArrays(code: string, structNames: Set<string>
   return out;
 }
 
+const JS_RESERVED_IDENTIFIERS = new Set([
+  'in',
+  'var',
+  'let',
+  'function',
+  'with',
+  'delete',
+  'default',
+  'debugger',
+  'package',
+  'implements',
+  'interface',
+  'private',
+  'protected',
+  'public',
+  'yield',
+  'eval',
+  'arguments',
+]);
+
+function safeIdentifier(name: string): string {
+  return JS_RESERVED_IDENTIFIERS.has(name) ? `__cpp_${name}` : name;
+}
+
+function renameIdentifiersOutsideStrings(code: string, renames: Map<string, string>): string {
+  if (renames.size === 0) return code;
+  const pattern = new RegExp(`(?<!\\.)\\b(${Array.from(renames.keys()).join('|')})\\b`, 'g');
+  let out = '';
+  let i = 0;
+  let last = 0;
+  while (i < code.length) {
+    const ch = code[i];
+    if (ch === '"' || ch === "'") {
+      out += code.slice(last, i).replace(pattern, (m) => renames.get(m) ?? m);
+      const q = ch;
+      const start = i;
+      i++;
+      while (i < code.length) {
+        if (code[i] === '\\' && i + 1 < code.length) i += 2;
+        else if (code[i] === q) {
+          i++;
+          break;
+        } else i++;
+      }
+      out += code.slice(start, i);
+      last = i;
+      continue;
+    }
+    i++;
+  }
+  out += code.slice(last).replace(pattern, (m) => renames.get(m) ?? m);
+  return out;
+}
+
 function translateCppStatementsToJs(
   body: string,
   structNames: Set<string>,
-  options: { returnType?: string; vectorRefParams?: string[] } = {}
+  options: {
+    returnType?: string;
+    vectorRefParams?: string[];
+    vectorParamTypes?: Array<[string, string]>;
+  } = {}
 ): string {
   let js = body;
   const vecElemTypes = new Map<string, string>();
+  const structVars = new Map<string, string>();
+
+  if (options.vectorParamTypes) {
+    for (const [paramName, elemType] of options.vectorParamTypes) {
+      if (structNames.has(elemType)) {
+        vecElemTypes.set(paramName, elemType);
+      }
+    }
+  }
 
   // Strip `(void)var;` unused-parameter silencers
   js = js.replace(/\(\s*void\s*\)\s*[A-Za-z_]\w*\s*;/g, '');
@@ -698,8 +790,9 @@ function translateCppStatementsToJs(
     /\bstd::(min|max|abs|fabs|sin|cos|tan|atan|atan2|sqrt|pow|floor|ceil|round|fmod|exp|log|make_pair)\b/g,
     '$1'
   );
+  js = js.replace(/\bstd::move\s*\(([^)]+)\)/g, '($1)');
   js = js.replace(
-    /\b(?:std::)?swap\s*\(\s*([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*\)/g,
+    /\b(?:std::)?swap\s*\(\s*([^,()]+)\s*,\s*([^,()]+)\s*\)/g,
     '([$1, $2] = [$2, $1])'
   );
 
@@ -713,32 +806,78 @@ function translateCppStatementsToJs(
       : `(?:auto|int|float|double|char|bool|GL\\w+)`;
   js = js.replace(
     new RegExp(
-      `\\bfor\\s*\\(\\s*(?:const\\s+)?${structOrType}(?:\\s*[&*])?\\s+([A-Za-z_]\\w*)\\s*:\\s*([^)]+)\\)`,
+      `\\bfor\\s*\\(\\s*(?:const\\s+)?${structOrType}(?:\\s*[&*]\\s*|\\s+)([A-Za-z_]\\w*)\\s*:\\s*([^)]+)\\)`,
       'g'
     ),
     'for (let $1 of $2)'
   );
 
-  // std::vector<T> / vector<T> declarations (including copy-init, brace-init, nested types)
+  // std::vector<T> / vector<T> declarations (including ref aliases, multi-decls, copy-init, brace-init)
   js = translateVectorDeclarations(js, structNames, vecElemTypes);
 
-  // Convert vec.push_back({a, b}) -> vec.push(new Struct(a, b)) when struct type is known
-  for (const [vecName, elemStruct] of vecElemTypes.entries()) {
-    const pushBraceRe = new RegExp(`\\b${vecName}\\.push_back\\s*\\(\\s*\\{([^}]*)\\}\\s*\\)`, 'g');
-    js = js.replace(pushBraceRe, `${vecName}.push(new ${elemStruct}($1))`);
+  // Convert struct brace-literal construction anywhere in expressions: Point{x, y} -> new Point(x, y)
+  if (structNames.size > 0) {
+    const structUnion = Array.from(structNames).join('|');
+    const structBraceRe = new RegExp(`\\b(${structUnion})\\s*\\{`, 'g');
+    let safety = 0;
+    while (safety++ < 128) {
+      structBraceRe.lastIndex = 0;
+      const m = structBraceRe.exec(js);
+      if (!m) break;
+      const openIdx = js.indexOf('{', m.index + m[0].length - 1);
+      if (openIdx === -1) break;
+      const closeIdx = findMatchingDelimiter(js, openIdx, '{', '}');
+      if (closeIdx === -1) break;
+      const inner = js.slice(openIdx + 1, closeIdx).trim();
+      js = js.slice(0, m.index) + `new ${m[1]}(${inner})` + js.slice(closeIdx + 1);
+    }
   }
 
+  // Convert vec.push_back({a, b}) / vec.emplace_back({a, b}) -> vec.push(new Struct(a, b))
+  for (const [vecName, elemStruct] of vecElemTypes.entries()) {
+    const pushBraceRe = new RegExp(
+      `\\b${vecName}\\.(?:push_back|emplace_back)\\s*\\(\\s*\\{([^}]*)\\}\\s*\\)`,
+      'g'
+    );
+    js = js.replace(pushBraceRe, `${vecName}.push(new ${elemStruct}($1))`);
+    const assignIdxBraceRe = new RegExp(`\\b${vecName}\\s*\\[([^\\]]+)\\]\\s*=\\s*\\{([^}]*)\\}`, 'g');
+    js = js.replace(assignIdxBraceRe, `${vecName}[$1] = new ${elemStruct}($2)`);
+  }
+
+  // Strip no-op vector reserve / shrink_to_fit calls
+  js = js.replace(/\b[A-Za-z_]\w*\.(?:reserve|shrink_to_fit)\s*\([^;]*\)\s*;/g, '');
   js = js.replace(/\.push_back\s*\(/g, '.push(');
+  js = js.replace(/\.emplace_back\s*\(/g, '.push(');
   js = js.replace(/\.pop_back\s*\(\s*\)/g, '.pop()');
   js = js.replace(/\.size\s*\(\s*\)/g, '.length');
-  js = js.replace(/\.empty\s*\(\s*\)/g, '(.length === 0)');
+  js = js.replace(/\.empty\s*\(\s*\)/g, '.length === 0');
   js = js.replace(/\.clear\s*\(\s*\)/g, '.length = 0');
+  js = js.replace(/\.back\s*\(\s*\)/g, '.at(-1)');
+  js = js.replace(/\.front\s*\(\s*\)/g, '[0]');
 
-  // If function returns a struct type, convert `return {a, b};` -> `return new Struct(a, b);`
-  const retStruct =
-    options.returnType && structNames.has(options.returnType) ? options.returnType : undefined;
+  // If function returns a struct or vector<T>, convert `return {...};`
+  const retClean = (options.returnType || '').replace(/\b(?:const|static|inline|constexpr)\b/g, '').trim();
+  const retStruct = structNames.has(retClean) ? retClean : undefined;
+  const retVecMatch = retClean.match(/^(?:std::)?vector\s*<([\s\S]+?)>$/);
+  const retVecElem = retVecMatch
+    ? retVecMatch[1].replace(/\b(?:const|struct)\b/g, '').trim()
+    : undefined;
+  const retVecElemStruct = retVecElem && structNames.has(retVecElem) ? retVecElem : undefined;
   if (retStruct) {
     js = js.replace(/\breturn\s*\{([^}]*)\}\s*;/g, `return new ${retStruct}($1);`);
+  } else if (retVecMatch) {
+    const retRe = /\breturn\s*\{/g;
+    let rm: RegExpExecArray | null;
+    while ((rm = retRe.exec(js)) !== null) {
+      const openIdx = js.indexOf('{', rm.index + rm[0].length - 1);
+      if (openIdx === -1) break;
+      const closeIdx = findMatchingDelimiter(js, openIdx, '{', '}');
+      if (closeIdx === -1) break;
+      const braceText = js.slice(openIdx, closeIdx + 1);
+      const converted = convertBraceInitToJsValue(braceText, retVecElemStruct);
+      js = js.slice(0, rm.index) + `return ${converted}` + js.slice(closeIdx + 1);
+      retRe.lastIndex = rm.index + 7;
+    }
   }
 
   // Pair declarations: std::pair<A, B> p = ...;
@@ -761,23 +900,27 @@ function translateCppStatementsToJs(
   // Array declarations with brace initializers (1D, 2D, structs, scalars)
   js = convertBraceInitializersToArrays(js, structNames);
 
-  // Uninitialized 2D fixed arrays (with optional trailing comma-separated scalars)
-  js = js.replace(
-    /\b(?:static\s+)?(?:unsigned\s+|long\s+long\s+|long\s+|short\s+)?(?:int|float|double|char|bool|GLfloat|GLdouble|GLint|GLuint|GLubyte)\s+([A-Za-z_]\w*)\s*\[\s*([^\]]+)\s*\]\s*\[\s*([^\]]+)\s*\]\s*(?:,\s*([^;]+))?;/g,
-    (_m, arrName: string, r: string, c: string, extra?: string) => {
-      const arrDecl = `let ${arrName} = Array.from({ length: ${r} }, () => new Array(${c}).fill(0));`;
-      return extra ? `${arrDecl} let ${extra};` : arrDecl;
+  // Uninitialized 1D/2D fixed arrays, supporting comma-separated multi-declarations like `float nx[20], ny[20], z = 0;`
+  const scalarArrDeclRe =
+    /\b(?:(?:const|static|constexpr)\s+)*(?:unsigned\s+|long\s+long\s+|long\s+|short\s+|signed\s+)?(?:int|float|double|char|bool|GLfloat|GLdouble|GLint|GLuint|GLubyte|size_t)\s+([A-Za-z_]\w*\s*\[[^\]]+\][^;]*);/g;
+  js = js.replace(scalarArrDeclRe, (_m, declList: string) => {
+    const items = splitTopLevelArgs(declList);
+    const outParts: string[] = [];
+    for (const item of items) {
+      const m2d = item.match(/^([A-Za-z_]\w*)\s*\[\s*([^\]]+)\s*\]\s*\[\s*([^\]]+)\s*\]$/);
+      if (m2d) {
+        outParts.push(`${m2d[1]} = Array.from({ length: ${m2d[2]} }, () => new Array(${m2d[3]}).fill(0))`);
+        continue;
+      }
+      const m1d = item.match(/^([A-Za-z_]\w*)\s*\[\s*([^\]]+)\s*\]$/);
+      if (m1d) {
+        outParts.push(`${m1d[1]} = new Array(${m1d[2]}).fill(0)`);
+        continue;
+      }
+      outParts.push(item.trim());
     }
-  );
-
-  // Uninitialized 1D fixed arrays (with optional trailing comma-separated declarations)
-  js = js.replace(
-    /\b(?:static\s+)?(?:unsigned\s+|long\s+long\s+|long\s+|short\s+)?(?:int|float|double|char|bool|GLfloat|GLdouble|GLint|GLuint|GLubyte)\s+([A-Za-z_]\w*)\s*\[\s*([^\]]+)\s*\]\s*(?:,\s*([^;]+))?;/g,
-    (_m, arrName: string, lenExpr: string, extra?: string) => {
-      const arrDecl = `let ${arrName} = new Array(${lenExpr}).fill(0);`;
-      return extra ? `${arrDecl} let ${extra};` : arrDecl;
-    }
-  );
+    return `let ${outParts.join(', ')};`;
+  });
 
   // static_cast<T>(expr)
   js = js.replace(
@@ -792,52 +935,93 @@ function translateCppStatementsToJs(
   // Balanced C-style casts: (float)x, (int)(a+b), (GLfloat)expr
   js = replaceCStyleCasts(js);
 
-  // Struct declarations (brace init, copy init, uninitialized arrays, multi-var, single-var)
+  // Structured binding: auto [x, y] = expr; -> let [x, y] = expr;
+  js = js.replace(/\b(?:const\s+)?auto\s*(&?\s*\[[^\]]+\])\s*=/g, (_m, binding: string) => {
+    return `let ${binding.replace(/^&\s*/, '')} =`;
+  });
+
+  // Struct declarations (references, pointers, brace init, copy init, uninitialized arrays, multi-var)
   if (structNames.size > 0) {
     const structUnion = Array.from(structNames).join('|');
-    js = js.replace(
-      new RegExp(
-        `\\b(?:const\\s+|static\\s+)?(${structUnion})\\s+([A-Za-z_]\\w*)\\s*=\\s*\\{([^}]*)\\}\\s*;`,
-        'g'
-      ),
-      'let $2 = new $1($3);'
+    const structDeclRe = new RegExp(
+      `\\b(?:(?:const|static|constexpr)\\s+)*(${structUnion})(\\s*[*&])?\\s+([^;]+);`,
+      'g'
     );
-    js = js.replace(
-      new RegExp(
-        `\\b(?:const\\s+|static\\s+)?(${structUnion})\\s+([A-Za-z_]\\w*)\\s*=\\s*([^;]+);`,
-        'g'
-      ),
-      'let $2 = __glCloneObj($3);'
-    );
-    js = js.replace(
-      new RegExp(
-        `\\b(?:static\\s+)?(${structUnion})\\s+([A-Za-z_]\\w*)\\s*\\[\\s*([^\\]]+)\\s*\\]\\s*;`,
-        'g'
-      ),
-      'let $2 = Array.from({ length: $3 }, () => new $1());'
-    );
-    js = js.replace(
-      new RegExp(`\\b(?:const\\s+|static\\s+)?(${structUnion})\\s+([^;=]+);`, 'g'),
-      (_m, sType: string, varsRaw: string) => {
-        const names = varsRaw
-          .split(',')
-          .map((v) => v.replace(/[*&]/g, '').trim())
-          .filter((v) => /^[A-Za-z_]\w*$/.test(v));
-        if (names.length === 0) return `let ${varsRaw};`;
-        return `let ${names.map((n) => `${n} = new ${sType}()`).join(', ')};`;
+    js = js.replace(structDeclRe, (full, sType: string, ptrRef: string | undefined, declList: string) => {
+      const trimmedList = declList.trim();
+      if (!trimmedList || trimmedList.startsWith('{') || trimmedList.startsWith('(')) return full;
+      const isPtrOrRefDecl = Boolean(ptrRef);
+      const items = splitTopLevelArgs(trimmedList);
+      const outParts: string[] = [];
+      let valid = true;
+      for (const rawItem of items) {
+        const item = rawItem.trim();
+        const itemRefMatch = item.match(/^([*&])\s*/);
+        const isRef = isPtrOrRefDecl || Boolean(itemRefMatch);
+        const cleanItem = item.replace(/^[*&]\s*/, '');
+
+        const arrMatch = cleanItem.match(/^([A-Za-z_]\w*)\s*\[\s*([^\]]+)\s*\]$/);
+        if (arrMatch) {
+          outParts.push(`${arrMatch[1]} = Array.from({ length: ${arrMatch[2]} }, () => new ${sType}())`);
+          continue;
+        }
+        const eqIdx = cleanItem.indexOf('=');
+        if (eqIdx >= 0) {
+          const vname = cleanItem.slice(0, eqIdx).trim();
+          if (!/^[A-Za-z_]\w*$/.test(vname)) {
+            valid = false;
+            break;
+          }
+          structVars.set(vname, sType);
+          let rhs = cleanItem.slice(eqIdx + 1).trim();
+          if (isRef && rhs.startsWith('&') && !rhs.startsWith('&&')) {
+            rhs = rhs.slice(1).trim();
+          }
+          if (rhs.startsWith('{') && rhs.endsWith('}')) {
+            const inner = rhs.slice(1, -1).trim();
+            outParts.push(`${vname} = new ${sType}(${inner})`);
+          } else if (isRef) {
+            // Preserve reference aliasing semantics (e.g. `Point& p = poly[i]; p.x += 1;`)
+            outParts.push(`${vname} = ${rhs}`);
+          } else {
+            outParts.push(`${vname} = __glCloneObj(${rhs})`);
+          }
+          continue;
+        }
+        const ctorMatch = cleanItem.match(/^([A-Za-z_]\w*)\s*\(([\s\S]*)\)$/);
+        if (ctorMatch) {
+          structVars.set(ctorMatch[1], sType);
+          outParts.push(`${ctorMatch[1]} = new ${sType}(${ctorMatch[2]})`);
+          continue;
+        }
+        if (/^[A-Za-z_]\w*$/.test(cleanItem)) {
+          structVars.set(cleanItem, sType);
+          outParts.push(`${cleanItem} = new ${sType}()`);
+          continue;
+        }
+        valid = false;
+        break;
       }
-    );
+      if (!valid || outParts.length === 0) return full;
+      return `let ${outParts.join(', ')};`;
+    });
+
+    // Convert brace literal reassignment to known struct vars: `p = {1, 2};` -> `p = new Point(1, 2);`
+    for (const [vname, sType] of structVars.entries()) {
+      const assignBraceRe = new RegExp(`\\b${vname}\\s*=\\s*\\{([^}]*)\\}`, 'g');
+      js = js.replace(assignBraceRe, `${vname} = new ${sType}($1)`);
+    }
   }
 
-  // Standard C/C++/OpenGL variable declarations
+  // Standard C/C++/OpenGL variable declarations (allow const/static/constexpr in any order)
   const typePat =
-    '(?:const\\s+)?(?:static\\s+)?(?:unsigned\\s+|long\\s+long\\s+|long\\s+|short\\s+|signed\\s+)?(?:int|float|double|char|bool|std::string|string|GLfloat|GLdouble|GLclampf|GLint|GLuint|GLsizei|GLenum|GLboolean|GLubyte|auto|size_t)(?:\\s*[*&])?';
+    '(?:(?:const|static|constexpr|volatile|mutable)\\s+)*(?:unsigned\\s+|long\\s+long\\s+|long\\s+|short\\s+|signed\\s+)?(?:int|float|double|char|bool|std::string|string|GLfloat|GLdouble|GLclampf|GLint|GLuint|GLsizei|GLenum|GLboolean|GLubyte|auto|size_t)(?:\\s*[*&])?';
   js = js.replace(new RegExp(`\\b${typePat}\\s+`, 'g'), 'let ');
 
   // Mutate vector reference parameters in-place when reassigned (e.g. `poly = newPoly;`)
   if (options.vectorRefParams && options.vectorRefParams.length > 0) {
     for (const refParam of options.vectorRefParams) {
-      const assignRe = new RegExp(`(^|[;{}]\\s*)\\b${refParam}\\s*=\\s*([^;]+);`, 'gm');
+      const assignRe = new RegExp(`(^|[;{}]\\s*)\\b${refParam}\\s*=\\s*([^=;][^;]*);`, 'gm');
       js = js.replace(
         assignRe,
         `$1(${refParam}.splice(0, ${refParam}.length, ...($2)), ${refParam});`
@@ -1704,11 +1888,24 @@ export function runClientOpenGL(
 
     const fnDefsJs = Array.from(functions.values())
       .map((fn) => {
-        const jsBody = translateCppStatementsToJs(fn.body, structNames, {
-          returnType: fn.returnType,
-          vectorRefParams: fn.vectorRefParams,
+        const renames = new Map<string, string>();
+        const safeParams = fn.params.map((p) => {
+          const sp = safeIdentifier(p);
+          if (sp !== p) renames.set(p, sp);
+          return sp;
         });
-        return `function ${fn.name}(${fn.params.join(', ')}) {\n${jsBody}\n}`;
+        const safeVecRefParams = fn.vectorRefParams.map((p) => renames.get(p) ?? p);
+        const safeVecParamTypes: Array<[string, string]> = fn.vectorParamTypes.map(([p, t]) => [
+          renames.get(p) ?? p,
+          t,
+        ]);
+        const safeBodyRaw = renames.size > 0 ? renameIdentifiersOutsideStrings(fn.body, renames) : fn.body;
+        const jsBody = translateCppStatementsToJs(safeBodyRaw, structNames, {
+          returnType: fn.returnType,
+          vectorRefParams: safeVecRefParams,
+          vectorParamTypes: safeVecParamTypes,
+        });
+        return `function ${fn.name}(${safeParams.join(', ')}) {\n${jsBody}\n}`;
       })
       .join('\n\n');
 

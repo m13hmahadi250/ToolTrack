@@ -499,22 +499,19 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 sm:py-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <Code2 className="w-5 h-5" />
-            </div>
-            <span>Developer & Data Tools</span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+            Developer & Data Tools
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Format JSON, convert CSV, encode Base64, generate cryptographically secure UUIDs & compute SHA/MD5 hashes.
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700/60 scrollbar-none">
+      <div className="tt-ws-subpanel flex items-center gap-1 overflow-x-auto p-1 scrollbar-none">
         {[
           { id: 'json', label: 'JSON Formatter', icon: FileCode },
           { id: 'csv-json', label: 'CSV / JSON', icon: FileSpreadsheet },
@@ -531,8 +528,8 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
               onClick={() => setActiveTab(tab.id as DevUtilityTab)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                 isActive
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-700/50'
+                  ? 'bg-white dark:bg-[#101522] text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/70 dark:border-[#1F2A3E]'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-transparent'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -549,19 +546,19 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
             <div className="flex items-center gap-2">
               <button
                 onClick={() => formatJson(2)}
-                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer shadow-xs"
+                className="tt-ws-btn-primary px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Beautify (2 Spaces)
               </button>
               <button
                 onClick={() => formatJson(4)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer"
+                className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Beautify (4 Spaces)
               </button>
               <button
                 onClick={minifyJson}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer"
+                className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Minify JSON
               </button>
@@ -570,14 +567,14 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
             <div className="flex items-center gap-2">
               <button
                 onClick={() => copyVal(jsonInput)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center gap-1.5"
+                className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
               <button
                 onClick={() => downloadText('formatted.json', jsonInput)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center gap-1.5"
+                className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download</span>
@@ -586,13 +583,13 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
           </div>
 
           {jsonError && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
               <span>{jsonError}</span>
             </div>
           )}
 
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 overflow-hidden shadow-xs">
+          <div className="tt-ws-card overflow-hidden">
             <textarea
               value={jsonInput}
               onChange={(e) => {
@@ -610,14 +607,14 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
       {/* TAB 2: CSV <-> JSON CONVERTER */}
       {activeTab === 'csv-json' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div className="tt-ws-card flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="flex items-center gap-4 text-xs font-semibold">
               <div className="flex items-center gap-2">
-                <span className="text-slate-500">Mode:</span>
+                <span className="text-slate-500 dark:text-slate-400">Mode:</span>
                 <select
                   value={csvDirection}
                   onChange={(e) => setCsvDirection(e.target.value as any)}
-                  className="p-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+                  className="tt-ws-input p-1.5 text-xs"
                 >
                   <option value="csv2json">CSV → JSON</option>
                   <option value="json2csv">JSON → CSV</option>
@@ -625,11 +622,11 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-slate-500">Delimiter:</span>
+                <span className="text-slate-500 dark:text-slate-400">Delimiter:</span>
                 <select
                   value={csvDelimiter}
                   onChange={(e) => setCsvDelimiter(e.target.value as any)}
-                  className="p-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono"
+                  className="tt-ws-input p-1.5 text-xs font-mono"
                 >
                   <option value=",">Comma (,)</option>
                   <option value=";">Semicolon (;)</option>
@@ -640,7 +637,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
 
             <button
               onClick={convertCsvJson}
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+              className="tt-ws-btn-primary px-4 py-2 text-xs font-semibold cursor-pointer"
             >
               Convert Now
             </button>
@@ -708,13 +705,13 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
       {/* TAB 3: BASE64 ENCODER / DECODER */}
       {activeTab === 'base64' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div className="tt-ws-card flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setB64Mode('encode')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   b64Mode === 'encode'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-blue-600 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                 }`}
               >
@@ -724,7 +721,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
                 onClick={() => setB64Mode('decode')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   b64Mode === 'decode'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-blue-600 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                 }`}
               >
@@ -733,7 +730,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
             </div>
 
             <div className="flex items-center gap-2">
-              <label className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center gap-1.5">
+              <label className="tt-ws-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer flex items-center gap-1.5">
                 <Upload className="w-3.5 h-3.5" />
                 <span>Encode File</span>
                 <input type="file" onChange={handleB64FileUpload} className="hidden" />
@@ -741,7 +738,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
 
               <button
                 onClick={processBase64}
-                className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                className="tt-ws-btn-primary px-4 py-1.5 text-xs font-semibold cursor-pointer"
               >
                 Process
               </button>
@@ -794,14 +791,14 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
       {/* TAB 4: URL ENCODER / DECODER */}
       {activeTab === 'url' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div className="tt-ws-card flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setUrlMode('encode')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                     urlMode === 'encode'
-                      ? 'bg-indigo-600 text-white shadow-xs'
+                      ? 'bg-blue-600 text-white'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}
                 >
@@ -811,7 +808,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
                   onClick={() => setUrlMode('decode')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                     urlMode === 'decode'
-                      ? 'bg-indigo-600 text-white shadow-xs'
+                      ? 'bg-blue-600 text-white'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}
                 >
@@ -824,7 +821,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
                   type="checkbox"
                   checked={urlComponentOnly}
                   onChange={(e) => setUrlComponentOnly(e.target.checked)}
-                  className="rounded text-indigo-600"
+                  className="rounded accent-blue-600"
                 />
                 <span>Component Mode (encodeURIComponent)</span>
               </label>
@@ -832,7 +829,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
 
             <button
               onClick={processUrl}
-              className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+              className="tt-ws-btn-primary px-4 py-1.5 text-xs font-semibold cursor-pointer"
             >
               Convert URL
             </button>
@@ -877,7 +874,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
       {/* TAB 5: UUID GENERATOR */}
       {activeTab === 'uuid' && (
         <div className="max-w-2xl mx-auto space-y-4">
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs">
+          <div className="tt-ws-card p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -889,7 +886,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
                   max="100"
                   value={uuidCount}
                   onChange={(e) => setUuidCount(parseInt(e.target.value) || 1)}
-                  className="w-20 p-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono text-center focus:outline-none"
+                  className="tt-ws-input w-20 p-2 text-xs font-mono text-center tabular-nums"
                 />
               </div>
 
@@ -899,7 +896,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
                     type="checkbox"
                     checked={uuidHyphens}
                     onChange={(e) => setUuidHyphens(e.target.checked)}
-                    className="rounded text-indigo-600"
+                    className="rounded accent-blue-600"
                   />
                   <span>Hyphens</span>
                 </label>
@@ -908,7 +905,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
                     type="checkbox"
                     checked={uuidUppercase}
                     onChange={(e) => setUuidUppercase(e.target.checked)}
-                    className="rounded text-indigo-600"
+                    className="rounded accent-blue-600"
                   />
                   <span>Uppercase</span>
                 </label>
@@ -916,7 +913,7 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
 
               <button
                 onClick={generateUuids}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                className="tt-ws-btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Generate UUIDs</span>
@@ -969,19 +966,19 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
       {/* TAB 6: HASH GENERATOR */}
       {activeTab === 'hash' && (
         <div className="max-w-3xl mx-auto space-y-4">
-          <div className="p-6 rounded-3xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4 shadow-xs">
-            <div className="space-y-1">
+          <div className="tt-ws-card p-6 space-y-4">
+            <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Input String to Hash</label>
               <textarea
                 value={hashInput}
                 onChange={(e) => setHashInput(e.target.value)}
                 rows={3}
                 placeholder="Type or paste text to compute hashes..."
-                className="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                className="tt-ws-input w-full p-3 text-xs font-mono"
               />
             </div>
 
-            <div className="space-y-3 pt-2">
+            <div className="space-y-3 pt-1">
               {[
                 { label: 'MD5 (128-bit)', val: hashResults.md5 },
                 { label: 'SHA-1 (160-bit)', val: hashResults.sha1 },
@@ -991,14 +988,14 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
               ].map((h) => (
                 <div
                   key={h.label}
-                  className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1"
+                  className="tt-ws-subpanel p-3 space-y-1"
                 >
-                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     <span>{h.label}</span>
                     <button
                       onClick={() => copyVal(h.val)}
                       disabled={!h.val}
-                      className="text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-40 disabled:hover:no-underline disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 font-semibold"
+                      className="text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-40 disabled:hover:no-underline disabled:cursor-not-allowed cursor-pointer flex items-center gap-1"
                     >
                       <Copy className="w-3 h-3" />
                       <span>Copy</span>

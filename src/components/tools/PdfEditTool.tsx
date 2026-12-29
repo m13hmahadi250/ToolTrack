@@ -621,17 +621,13 @@ export const PdfEditTool: React.FC = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-300">
-      <div className="space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 text-xs font-bold">
-          <Edit3 className="w-3.5 h-3.5" />
-          <span>Full Interactive PDF Studio</span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+    <div className="max-w-6xl mx-auto space-y-6 animate-in fade-in duration-300">
+      <div className="space-y-1.5 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
           Edit & Annotate PDF
         </h1>
-        <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400">
-          Add vector text, draw signatures, stamp blackout redactions, highlight content, rotate pages, and insert watermarks directly onto PDF pages.
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Add vector text, draw signatures, stamp blackout redactions, highlight passages, rotate pages, and insert watermarks directly onto PDF pages.
         </p>
       </div>
 
@@ -644,15 +640,15 @@ export const PdfEditTool: React.FC = () => {
           description="Interactive multi-page canvas studio"
         />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Top Bar with File Name and Change File */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className="font-bold text-sm text-slate-900 dark:text-white truncate max-w-sm">
+          <div className="tt-ws-toolbar rounded-2xl px-4 py-3 flex items-center justify-between gap-3 sticky top-[76px] z-20">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="font-semibold text-sm text-slate-900 dark:text-white truncate max-w-sm">
                 {file.name}
               </span>
-              <span className="text-xs text-slate-400 font-medium">
-                ({pagesInfo.length} Total Pages)
+              <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                {pagesInfo.length} page{pagesInfo.length === 1 ? '' : 's'}
               </span>
             </div>
 
@@ -662,40 +658,40 @@ export const PdfEditTool: React.FC = () => {
                 setResultBlob(null);
                 pdfDocProxyRef.current = null;
               }}
-              className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="tt-ws-btn-secondary px-3 py-1.5 text-xs shrink-0"
             >
-              Change File
+              Change file
             </button>
           </div>
 
           {/* Main Studio Grid: Toolbar / Settings (Left 4 cols) + Interactive Canvas View (Right 8 cols) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left Control Panel (5 Cols) */}
-            <div className="lg:col-span-5 space-y-5">
+            <div className="lg:col-span-5 space-y-4">
               {/* Tool Mode Tabs */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
-                  Select Action
+              <div className="tt-ws-card p-4 space-y-3">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+                  Editing tool
                 </span>
 
                 <div className="grid grid-cols-3 gap-1.5 text-xs">
                   {[
-                    { id: 'text', label: 'Add Text', icon: Type },
-                    { id: 'draw', label: 'Signature / Pen', icon: PenTool },
-                    { id: 'redact', label: 'Blackout Redact', icon: ShieldAlert },
+                    { id: 'text', label: 'Add text', icon: Type },
+                    { id: 'draw', label: 'Pen / Sign', icon: PenTool },
+                    { id: 'redact', label: 'Redact', icon: ShieldAlert },
                     { id: 'highlight', label: 'Highlight', icon: Highlighter },
                     { id: 'watermark', label: 'Watermark', icon: Bookmark },
-                    { id: 'pages', label: 'Page Actions', icon: Layers },
+                    { id: 'pages', label: 'Pages', icon: Layers },
                   ].map((t) => {
                     const Icon = t.icon;
                     return (
                       <button
                         key={t.id}
                         onClick={() => setActiveEditorTool(t.id as any)}
-                        className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 text-center font-bold transition cursor-pointer ${
+                        className={`p-2.5 rounded-xl border flex flex-col items-center justify-center gap-1.5 text-center font-medium transition cursor-pointer ${
                           activeEditorTool === t.id
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                            : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                            : 'border-slate-200 dark:border-[#1F2A3E] bg-white dark:bg-[#0B101B] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#141B2D]'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
@@ -707,7 +703,7 @@ export const PdfEditTool: React.FC = () => {
               </div>
 
               {/* Tool Specific Config Box */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4 text-xs">
+              <div className="tt-ws-card p-5 space-y-4 text-xs">
                 {activeEditorTool === 'text' && (
                   <div className="space-y-3">
                     <span className="font-bold text-slate-900 dark:text-white block">
@@ -937,43 +933,43 @@ export const PdfEditTool: React.FC = () => {
               </div>
 
               {/* Export Action Card */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+              <div className="tt-ws-card p-5 space-y-3">
                 <button
                   onClick={handleApplyAndExport}
                   disabled={processing}
-                  className="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="tt-ws-btn-primary w-full py-3 px-5 text-sm flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {processing ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      <span>Embedding Modifications & Building PDF...</span>
+                      <span>Building PDF...</span>
                     </>
                   ) : (
                     <>
                       <FileCheck className="w-4 h-4" />
-                      <span>Apply & Export PDF</span>
+                      <span>Apply & export PDF</span>
                     </>
                   )}
                 </button>
 
                 {resultBlob && (
-                  <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 space-y-2 text-xs">
-                    <div className="flex items-center justify-between font-bold text-emerald-800 dark:text-emerald-300">
+                  <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/90 dark:border-emerald-800/70 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between font-semibold text-emerald-800 dark:text-emerald-300">
                       <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                        <span>PDF Ready!</span>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        <span>PDF ready</span>
                       </div>
-                      <span className="font-mono">
+                      <span className="font-mono tabular-nums">
                         {outputSize ? `${(outputSize / 1024).toFixed(1)} KB` : ''}
                       </span>
                     </div>
 
                     <button
                       onClick={handleDownload}
-                      className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center justify-center gap-2 cursor-pointer transition"
                     >
                       <Download className="w-4 h-4" />
-                      <span>Download Edited PDF</span>
+                      <span>Download edited PDF</span>
                     </button>
                   </div>
                 )}
@@ -982,9 +978,9 @@ export const PdfEditTool: React.FC = () => {
 
             {/* Right Interactive Page Viewer (7 Cols) */}
             <div className="lg:col-span-7 space-y-4">
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col items-center">
+              <div className="tt-ws-card p-4 sm:p-5 flex flex-col items-center">
                 {/* Page Navigation Header */}
-                <div className="w-full flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-3 text-xs">
+                <div className="w-full flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-[#1F2A3E] mb-3 text-xs">
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}

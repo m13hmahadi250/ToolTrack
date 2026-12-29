@@ -41,8 +41,9 @@ import { WhiteboardShortcutsModal } from './WhiteboardShortcutsModal';
 import { WhiteboardTemplatesModal } from './WhiteboardTemplatesModal';
 import { WhiteboardSearchModal } from './WhiteboardSearchModal';
 import { WhiteboardContextMenu } from './WhiteboardContextMenu';
+import { WhiteboardFloatingMenu } from './WhiteboardFloatingMenu';
 import { useToolTrack } from '../../context/ToolTrackContext';
-import { Minimize2, Maximize2, Maximize, Sparkles } from 'lucide-react';
+import { Minimize2, Maximize, Trash2 } from 'lucide-react';
 
 export const WhiteboardView: React.FC = () => {
   const { setActiveToolId } = useToolTrack();
@@ -135,6 +136,7 @@ export const WhiteboardView: React.FC = () => {
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
   const [isPresentationMode, setIsPresentationMode] = useState(false);
   const [isFocusMode, setIsFocusMode] = useState<boolean>(() => {
     try {
@@ -246,6 +248,8 @@ export const WhiteboardView: React.FC = () => {
 
   // Hidden file inputs
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const replaceImageInputRef = useRef<HTMLInputElement>(null);
+  const replaceTargetIdRef = useRef<string | null>(null);
   const backupFileInputRef = useRef<HTMLInputElement>(null);
 
   // -------------------------------------------------------------
@@ -273,6 +277,11 @@ export const WhiteboardView: React.FC = () => {
   // -------------------------------------------------------------
   // Smart Pen Color Contrast Based on Canvas Background
   // -------------------------------------------------------------
+  const handleChangeStrokeColor = useCallback((color: string) => {
+    setIsAutoContrastColor(false);
+    setCurrentStrokeColor(color);
+  }, []);
+
   useEffect(() => {
     if (isAutoContrastColor) {
       const isDark = isDarkColor(board.backgroundColor);
@@ -509,6 +518,20 @@ export const WhiteboardView: React.FC = () => {
       elements: nonInkElements,
     });
     setSelectedElementIds((prev) => prev.filter((id) => nonInkElements.some((el) => el.id === id)));
+  }, [board, recordHistory]);
+
+  const handleConfirmClearCanvas = useCallback(() => {
+    if (board.elements.length === 0) {
+      setIsClearConfirmOpen(false);
+      return;
+    }
+    recordHistory({
+      ...board,
+      elements: [],
+      pdfDocuments: [],
+    });
+    setSelectedElementIds([]);
+    setIsClearConfirmOpen(false);
   }, [board, recordHistory]);
 
   const handleDuplicateSelected = useCallback(() => {
@@ -1105,48 +1128,172 @@ export const WhiteboardView: React.FC = () => {
   // -------------------------------------------------------------
   // Clipboard Paste (Images, PDFs, Text, and Elements)
   // -------------------------------------------------------------
+  const computeFittedImageSize = useCallback((natW: number, natH: number) => {
+    const baseW = Math.max(1, natW || 400);
+    const baseH = Math.max(1, natH || 300);
+    const maxW = Math.max(240, Math.round(window.innerWidth * 0.65));
+    const maxH = Math.max(200, Math.round(window.innerHeight * 0.62));
+    if (baseW <= maxW && baseH <= maxH) {
+      return { w: baseW, h: baseH };
+    }
+    const ratio = Math.min(maxW / baseW, maxH / baseH);
+    return {
+      w: Math.max(24, Math.round(baseW * ratio)),
+      h: Math.max(24, Math.round(baseH * ratio)),
+    };
+  }, []);
+
   const insertImageUrl = useCallback(
-    (dataUrl: string) => {
+    (dataUrl: string, dropPos?: { x: number; y: number }) => {
       const img = new Image();
       img.onload = () => {
-        const maxDim = 800; // High resolution
-        let w = img.naturalWidth || 400;
-        let h = img.naturalHeight || 300;
-        if (w > maxDim || h > maxDim) {
-          const ratio = Math.min(maxDim / w, maxDim / h);
-          w = Math.round(w * ratio);
-          h = Math.round(h * ratio);
-        }
+        const natW = img.naturalWidth || 400;
+        const natH = img.naturalHeight || 300;
+        const { w, h } = computeFittedImageSize(natW, natH);
 
-        // Place near center of viewport
-        const centerWorldX = (-board.viewport.x + window.innerWidth / 2) / board.viewport.zoom - w / 2;
-        const centerWorldY = (-board.viewport.y + window.innerHeight / 2) / board.viewport.zoom - h / 2;
+        // Scale nicely in world coordinates so oversized images fit current viewport zoom
+        const worldW = Math.max(24, Math.round(w / Math.max(board.viewport.zoom, 0.25)));
+        const worldH = Math.max(24, Math.round(h / Math.max(board.viewport.zoom, 0.25)));
+        const finalW = Math.min(natW, w) > 0 && board.viewport.zoom >= 1 ? w : Math.min(natW, Math.max(w, worldW));
+        const finalH = Math.round(finalW * (natH / natW));
+
+        const posX = dropPos
+          ? dropPos.x - finalW / 2
+          : (-board.viewport.x + window.innerWidth / 2) / board.viewport.zoom - finalW / 2;
+        const posY = dropPos
+          ? dropPos.y - finalH / 2
+          : (-board.viewport.y + window.innerHeight / 2) / board.viewport.zoom - finalH / 2;
 
         const newEl: WhiteboardElement = {
           id: `el_img_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
           type: 'image',
-          x: Math.round(centerWorldX),
-          y: Math.round(centerWorldY),
-          width: w,
-          height: h,
-          strokeColor: '#6366f1',
+          x: Math.round(posX),
+          y: Math.round(posY),
+          width: finalW,
+          height: finalH,
+          strokeColor: '#2563EB',
           strokeWidth: 0,
           opacity: 1,
           zIndex: board.elements.length + 1,
           imageUrl: dataUrl,
-          naturalWidth: img.naturalWidth,
-          naturalHeight: img.naturalHeight,
+          naturalWidth: natW,
+          naturalHeight: natH,
+          aspectLocked: true,
         };
 
         handleAddElement(newEl);
-        // Pasted images remain unselected by default
+        setSelectedElementIds([newEl.id]);
+        setActiveTool('select');
       };
       img.onerror = () => {
-        console.error('Failed to decode pasted image data');
+        console.error('Failed to decode inserted image data');
       };
       img.src = dataUrl;
     },
-    [board.viewport, board.elements.length, handleAddElement]
+    [board.viewport, board.elements.length, computeFittedImageSize, handleAddElement]
+  );
+
+  const handleImageFileDropped = useCallback(
+    (file: File, worldPos: { x: number; y: number }) => {
+      const reader = new FileReader();
+      reader.onload = (loadEvt) => {
+        const dataUrl = loadEvt.target?.result as string;
+        if (dataUrl) {
+          insertImageUrl(dataUrl, worldPos);
+        }
+      };
+      reader.readAsDataURL(file);
+    },
+    [insertImageUrl]
+  );
+
+  const handleReplaceImage = useCallback((el: WhiteboardElement) => {
+    replaceTargetIdRef.current = el.id;
+    replaceImageInputRef.current?.click();
+  }, []);
+
+  const handleReplaceImageFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const targetId = replaceTargetIdRef.current;
+    e.target.value = '';
+    if (!file || !targetId) return;
+
+    const reader = new FileReader();
+    reader.onload = (loadEvt) => {
+      const dataUrl = loadEvt.target?.result as string;
+      if (!dataUrl) return;
+      const img = new Image();
+      img.onload = () => {
+        const natW = img.naturalWidth || 400;
+        const natH = img.naturalHeight || 300;
+        recordHistory({
+          ...board,
+          elements: board.elements.map((el) => {
+            if (el.id !== targetId) return el;
+            const nextH = el.aspectLocked !== false ? Math.max(20, Math.round(el.width * (natH / natW))) : el.height;
+            return {
+              ...el,
+              imageUrl: dataUrl,
+              naturalWidth: natW,
+              naturalHeight: natH,
+              height: nextH,
+            };
+          }),
+        });
+        setSelectedElementIds([targetId]);
+        setActiveTool('select');
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+    replaceTargetIdRef.current = null;
+  };
+
+  const handleFitImageToViewport = useCallback(
+    (el: WhiteboardElement) => {
+      const natW = el.naturalWidth || el.width;
+      const natH = el.naturalHeight || el.height;
+      const { w, h } = computeFittedImageSize(natW, natH);
+      const centerWorldX = (-board.viewport.x + window.innerWidth / 2) / board.viewport.zoom - w / 2;
+      const centerWorldY = (-board.viewport.y + window.innerHeight / 2) / board.viewport.zoom - h / 2;
+      handleUpdateSelected({
+        x: Math.round(centerWorldX),
+        y: Math.round(centerWorldY),
+        width: w,
+        height: h,
+      });
+    },
+    [board.viewport, computeFittedImageSize, handleUpdateSelected]
+  );
+
+  const handleRestoreImageOriginalSize = useCallback(
+    (el: WhiteboardElement) => {
+      if (!el.naturalWidth || !el.naturalHeight) return;
+      const cx = el.x + el.width / 2;
+      const cy = el.y + el.height / 2;
+      handleUpdateSelected({
+        x: Math.round(cx - el.naturalWidth / 2),
+        y: Math.round(cy - el.naturalHeight / 2),
+        width: el.naturalWidth,
+        height: el.naturalHeight,
+      });
+    },
+    [handleUpdateSelected]
+  );
+
+  const handleSetImageAsBackground = useCallback(
+    (el: WhiteboardElement) => {
+      const minZ = Math.min(...board.elements.map((item) => item.zIndex), 0);
+      recordHistory({
+        ...board,
+        elements: board.elements.map((item) =>
+          item.id === el.id
+            ? { ...item, zIndex: minZ - 1, locked: true, isBackground: true }
+            : item
+        ),
+      });
+    },
+    [board, recordHistory]
   );
 
   const insertImageBlob = useCallback(
@@ -1432,40 +1579,9 @@ export const WhiteboardView: React.FC = () => {
     const reader = new FileReader();
     reader.onload = (loadEvt) => {
       const dataUrl = loadEvt.target?.result as string;
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 500;
-        let w = img.naturalWidth;
-        let h = img.naturalHeight;
-        if (w > maxDim || h > maxDim) {
-          const ratio = Math.min(maxDim / w, maxDim / h);
-          w = Math.round(w * ratio);
-          h = Math.round(h * ratio);
-        }
-
-        const centerWorldX = (-board.viewport.x + window.innerWidth / 2) / board.viewport.zoom - w / 2;
-        const centerWorldY = (-board.viewport.y + window.innerHeight / 2) / board.viewport.zoom - h / 2;
-
-        const newEl: WhiteboardElement = {
-          id: `el_img_${Date.now()}`,
-          type: 'image',
-          x: Math.round(centerWorldX),
-          y: Math.round(centerWorldY),
-          width: w,
-          height: h,
-          strokeColor: '#6366f1',
-          strokeWidth: 0,
-          opacity: 1,
-          zIndex: board.elements.length + 1,
-          imageUrl: dataUrl,
-          naturalWidth: img.naturalWidth,
-          naturalHeight: img.naturalHeight,
-        };
-
-        handleAddElement(newEl);
-        // Uploaded images remain unselected by default
-      };
-      img.src = dataUrl;
+      if (dataUrl) {
+        insertImageUrl(dataUrl);
+      }
     };
     reader.readAsDataURL(file);
     e.target.value = '';
@@ -1508,6 +1624,14 @@ export const WhiteboardView: React.FC = () => {
         type="file"
         accept="image/*,application/pdf,.pdf"
         onChange={handleImageFileSelected}
+        className="hidden"
+      />
+      {/* Hidden File Input for Replacing Selected Image */}
+      <input
+        ref={replaceImageInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleReplaceImageFileSelected}
         className="hidden"
       />
 
@@ -1609,7 +1733,39 @@ export const WhiteboardView: React.FC = () => {
         onCommitElements={handleCommitElements}
         onDrawingActiveChange={handleDrawingActiveChange}
         onPdfFileDropped={(file) => handlePdfUpload(file)}
+        onImageFileDropped={handleImageFileDropped}
       />
+
+      {/* Contextual Floating Object Editing Menu */}
+      {!isPresentationMode && !isFocusMode && !isDrawingActive && selectedElementIds.length > 0 && !editingElementId && (
+        <WhiteboardFloatingMenu
+          selectedElements={board.elements.filter((el) => selectedElementIds.includes(el.id))}
+          viewport={board.viewport}
+          onEdit={() => {
+            if (selectedElementIds.length === 1) {
+              setEditingElementId(selectedElementIds[0]);
+            }
+          }}
+          onDuplicate={handleDuplicateSelected}
+          onCopy={handleCopySelected}
+          onLockToggle={handleLockToggle}
+          onLayerChange={handleLayerChange}
+          onGroupToggle={handleGroupToggle}
+          onRotate90={() => {
+            const single = board.elements.find((el) => el.id === selectedElementIds[0]);
+            if (single) {
+              handleUpdateSelected({ rotation: ((single.rotation || 0) + 90) % 360 });
+            }
+          }}
+          onFlipH={() => {
+            const single = board.elements.find((el) => el.id === selectedElementIds[0]);
+            if (single) {
+              handleUpdateSelected({ flipH: !single.flipH });
+            }
+          }}
+          onDelete={() => handleDeleteElements(selectedElementIds)}
+        />
+      )}
 
       {/* Left-Side Contextual Properties Panel (Hidden in Presentation or Focus Mode) */}
       {!isPresentationMode && !isFocusMode && (
@@ -1619,7 +1775,7 @@ export const WhiteboardView: React.FC = () => {
           selectedElements={board.elements.filter((el) => selectedElementIds.includes(el.id))}
           onUpdateSelected={handleUpdateSelected}
           currentStrokeColor={currentStrokeColor}
-          onChangeStrokeColor={setCurrentStrokeColor}
+          onChangeStrokeColor={handleChangeStrokeColor}
           currentFillColor={currentFillColor}
           onChangeFillColor={setCurrentFillColor}
           currentStrokeWidth={currentStrokeWidth}
@@ -1651,6 +1807,19 @@ export const WhiteboardView: React.FC = () => {
           onChangeEraserMode={setEraserMode}
           onClearAllInk={handleClearAllInk}
           isDrawingActive={isDrawingActive}
+          onRotatePdfPage={handleRotatePdfPage}
+          onDuplicatePdfPage={handleDuplicatePdfPage}
+          onDeletePdfPage={handleDeletePdfPage}
+          onMovePdfPage={handleMovePdfPage}
+          onNavigatePdfPage={handleNavigatePdfPage}
+          onRemovePdfDocument={handleRemovePdfDocument}
+          onExportAnnotatedPdf={handleExportAnnotatedPdf}
+          backgroundColor={board.backgroundColor}
+          onReplaceImage={handleReplaceImage}
+          onFitImageToViewport={handleFitImageToViewport}
+          onRestoreImageOriginalSize={handleRestoreImageOriginalSize}
+          onSetImageAsBackground={handleSetImageAsBackground}
+          onClearCanvas={() => setIsClearConfirmOpen(true)}
         />
       )}
 
@@ -1665,6 +1834,8 @@ export const WhiteboardView: React.FC = () => {
           onUndo={handleUndo}
           onRedo={handleRedo}
           isPresentationMode={isPresentationMode}
+          currentStrokeColor={currentStrokeColor}
+          onChangeStrokeColor={setCurrentStrokeColor}
           currentStrokeWidth={currentStrokeWidth}
           onChangeStrokeWidth={setCurrentStrokeWidth}
           currentPenStyle={currentPenStyle}
@@ -1787,6 +1958,52 @@ export const WhiteboardView: React.FC = () => {
         elements={board.elements}
         onFocusElement={handleFocusElement}
       />
+
+      {/* Inline Clear Entire Canvas Confirmation Modal */}
+      {isClearConfirmOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          onClick={() => setIsClearConfirmOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="clear-canvas-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#293548] shadow-2xl p-5 space-y-4 text-[#0F172A] dark:text-[#F8FAFC]"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h2 id="clear-canvas-title" className="text-base font-semibold">
+                  Clear entire canvas?
+                </h2>
+                <p className="text-sm text-[#475569] dark:text-[#B6C2D4] leading-relaxed">
+                  This removes all {board.elements.length} object{board.elements.length === 1 ? '' : 's'} from this board. You can restore them immediately with Undo (Ctrl+Z).
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setIsClearConfirmOpen(false)}
+                className="px-3.5 py-2 rounded-xl text-sm font-medium text-[#475569] dark:text-[#B6C2D4] hover:bg-[#F1F5F9] dark:hover:bg-[#1E293B] transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmClearCanvas}
+                className="px-3.5 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer"
+              >
+                Clear Canvas
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

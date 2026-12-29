@@ -36,7 +36,7 @@ export const WhiteboardBottomBar: React.FC<WhiteboardBottomBarProps> = ({
   return (
     <aside
       aria-label="Whiteboard Viewport Navigation"
-      className={`fixed bottom-4 sm:bottom-6 right-4 sm:right-6 z-30 flex items-center gap-2 transition-all duration-300 ease-out ${
+      className={`fixed bottom-3 sm:bottom-5 right-3 sm:right-5 z-30 flex items-center gap-2 transition-all duration-300 ease-out ${
         isDrawingActive
           ? 'opacity-0 translate-y-6 pointer-events-none'
           : 'opacity-100 translate-y-0 pointer-events-auto'
@@ -44,25 +44,25 @@ export const WhiteboardBottomBar: React.FC<WhiteboardBottomBarProps> = ({
     >
       {/* Frames Navigation (if frames exist) */}
       {frames && frames.length > 0 && (
-        <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800/90 shadow-xl text-xs text-slate-700 dark:text-slate-200">
-          <Layers className="w-3.5 h-3.5 text-indigo-500 mr-1" />
+        <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-2xl tt-wb-glass text-xs text-[#0F172A] dark:text-[#F8FAFC]">
+          <Layers className="w-3.5 h-3.5 text-violet-500 mr-0.5" />
           <button
             onClick={() => onNavigateFrame('prev')}
             disabled={activeFrameIndex <= 0}
-            className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 cursor-pointer"
+            className="p-1 rounded-lg hover:bg-slate-900/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
             title="Previous Frame"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
 
-          <span className="font-medium text-[11px] px-1 truncate max-w-[100px]">
+          <span className="font-semibold text-[11px] px-1 truncate max-w-[100px] tabular-nums">
             {frames[activeFrameIndex]?.title || `Frame ${activeFrameIndex + 1}`} ({activeFrameIndex + 1}/{frames.length})
           </span>
 
           <button
             onClick={() => onNavigateFrame('next')}
             disabled={activeFrameIndex >= frames.length - 1}
-            className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 cursor-pointer"
+            className="p-1 rounded-lg hover:bg-slate-900/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
             title="Next Frame"
           >
             <ChevronRight className="w-3.5 h-3.5" />
@@ -71,10 +71,10 @@ export const WhiteboardBottomBar: React.FC<WhiteboardBottomBarProps> = ({
       )}
 
       {/* Zoom Controls */}
-      <div className="flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800/90 shadow-xl text-xs text-slate-700 dark:text-slate-200">
+      <div className="flex items-center gap-0.5 px-1.5 py-1.5 rounded-2xl tt-wb-glass text-xs text-[#0F172A] dark:text-[#F8FAFC]">
         <button
           onClick={onZoomOut}
-          className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition cursor-pointer"
+          className="p-1.5 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition cursor-pointer active:scale-95"
           title="Zoom Out (Ctrl -)"
         >
           <ZoomOut className="w-4 h-4" />
@@ -82,7 +82,7 @@ export const WhiteboardBottomBar: React.FC<WhiteboardBottomBarProps> = ({
 
         <button
           onClick={onResetZoom}
-          className="px-2 py-1 rounded-lg font-mono font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          className="min-w-[48px] px-1.5 py-1 rounded-lg font-mono font-bold text-xs hover:bg-slate-900/5 dark:hover:bg-white/10 transition cursor-pointer tabular-nums"
           title="Reset Zoom to 100%"
         >
           {zoomPct}%
@@ -90,17 +90,17 @@ export const WhiteboardBottomBar: React.FC<WhiteboardBottomBarProps> = ({
 
         <button
           onClick={onZoomIn}
-          className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition cursor-pointer"
+          className="p-1.5 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition cursor-pointer active:scale-95"
           title="Zoom In (Ctrl +)"
         >
           <ZoomIn className="w-4 h-4" />
         </button>
 
-        <div className="w-px h-4 bg-slate-200 dark:bg-slate-800 mx-0.5" />
+        <div className="w-px h-4 bg-slate-300/70 dark:bg-white/15 mx-1" />
 
         <button
           onClick={onFitToContent}
-          className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition cursor-pointer"
+          className="p-1.5 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition cursor-pointer active:scale-95"
           title="Fit All Content to Screen (Shift + 1)"
         >
           <Maximize2 className="w-4 h-4" />
@@ -108,13 +108,13 @@ export const WhiteboardBottomBar: React.FC<WhiteboardBottomBarProps> = ({
 
         {onToggleFocusMode && (
           <>
-            <div className="w-px h-4 bg-slate-200 dark:bg-slate-800 mx-0.5" />
+            <div className="w-px h-4 bg-slate-300/70 dark:bg-white/15 mx-1" />
             <button
               onClick={onToggleFocusMode}
-              className={`p-1.5 rounded-xl transition cursor-pointer ${
+              className={`p-1.5 rounded-xl transition cursor-pointer active:scale-95 ${
                 isFocusMode
-                  ? 'bg-indigo-600 text-white'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400'
               }`}
               title="Focus Mode — Distraction-free drawing (Shift + F / F11)"
             >

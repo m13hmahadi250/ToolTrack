@@ -245,17 +245,13 @@ export const ImageWatermarkTool: React.FC = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 text-xs font-bold mb-2">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Batch Copyright & Brand Protection</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Image Watermark
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
-            Stamp custom text or transparent logos onto single or batch images. Control opacity, rotation, tile patterns, and 9-point anchor positions.
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
+            Stamp custom text or transparent logos onto single or batch images with opacity, rotation, tile patterns, and anchor controls.
           </p>
         </div>
 
@@ -266,9 +262,9 @@ export const ImageWatermarkTool: React.FC = () => {
               setResults([]);
               setZipBlob(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-4 py-2 text-xs font-medium cursor-pointer"
           >
-            Clear Selection
+            Clear selection
           </button>
         )}
       </div>
@@ -288,8 +284,8 @@ export const ImageWatermarkTool: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Controls (1 Col) */}
           <div className="space-y-6">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Watermark Mode</h3>
+            <div className="tt-ws-card p-5 space-y-4">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white">Watermark mode</h3>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <button
                   onClick={() => setWatermarkType('text')}
@@ -393,8 +389,8 @@ export const ImageWatermarkTool: React.FC = () => {
             </div>
 
             {/* Position & Opacity Box */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4 text-xs">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white">Placement & Style</h3>
+            <div className="tt-ws-card p-5 space-y-4 text-xs">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white">Placement & style</h3>
 
               <div>
                 <label className="font-bold block mb-2">Position Anchor:</label>
@@ -460,27 +456,27 @@ export const ImageWatermarkTool: React.FC = () => {
             <button
               onClick={handleProcessBatch}
               disabled={processing}
-              className="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="tt-ws-btn-primary w-full py-3.5 px-6 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
-              <RefreshCw className={`w-5 h-5 ${processing ? 'animate-spin' : ''}`} />
-              <span>Apply to {files.length} {files.length === 1 ? 'Image' : 'Images'}</span>
+              <RefreshCw className={`w-4 h-4 ${processing ? 'animate-spin' : ''}`} />
+              <span>Apply to {files.length} {files.length === 1 ? 'image' : 'images'}</span>
             </button>
           </div>
 
           {/* Right: Live Preview & Batch Results (2 Cols) */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center justify-between">
-                <span>Real-Time Watermark Preview</span>
-                <span className="text-xs text-slate-500 font-normal">{files[0]?.name}</span>
+            <div className="tt-ws-card p-5 space-y-3">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center justify-between gap-2">
+                <span>Live watermark preview</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-normal truncate max-w-[240px]">{files[0]?.name}</span>
               </h3>
 
-              <div className="min-h-[360px] max-h-[500px] overflow-auto rounded-2xl bg-slate-100 dark:bg-slate-900 flex items-center justify-center p-4 border border-slate-200 dark:border-slate-800">
+              <div className="tt-ws-preview min-h-[380px] max-h-[540px] overflow-auto flex items-center justify-center p-4">
                 {previewUrl ? (
                   <img
                     src={previewUrl}
                     alt="Watermark preview"
-                    className="max-w-full max-h-[460px] rounded-xl shadow-md object-contain"
+                    className="max-w-full max-h-[480px] rounded-xl shadow-lg object-contain"
                   />
                 ) : (
                   <span className="text-xs text-slate-400">Rendering preview...</span>

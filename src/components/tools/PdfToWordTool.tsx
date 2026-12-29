@@ -216,18 +216,12 @@ export const PdfToWordTool: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in duration-300">
       {/* Header */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800">
-            Redesigned Layout Engine
-          </span>
-          <span className="text-xs font-medium text-slate-400">Authentic OpenXML Architecture</span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      <div className="space-y-1.5">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
           PDF to Word (.docx) Converter
         </h1>
-        <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 max-w-3xl leading-relaxed">
-          High-fidelity layout reconstruction. Preserves exact page dimensions, boxes, borders, tables, columns, font styles, colors, and coordinates so your Word document visually matches the original PDF.
+        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-3xl leading-relaxed">
+          High-fidelity layout reconstruction preserving page dimensions, boxes, borders, tables, columns, font styles, and coordinates in an editable Word document.
         </p>
       </div>
 
@@ -242,16 +236,16 @@ export const PdfToWordTool: React.FC = () => {
       ) : (
         <div className="space-y-6">
           {/* File summary */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between">
+          <div className="tt-ws-card p-4 sm:p-5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                 <FileText className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                <h3 className="font-semibold text-sm text-slate-900 dark:text-white truncate">
                   {file.name}
                 </h3>
-                <p className="text-xs text-slate-400">{formatBytes(file.size)}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">{formatBytes(file.size)}</p>
               </div>
             </div>
 
@@ -262,21 +256,21 @@ export const PdfToWordTool: React.FC = () => {
                 setLayoutAnalysis(null);
                 setComparisonResult(null);
               }}
-              className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition inline-flex items-center gap-1.5"
+              className="tt-ws-btn-secondary text-xs font-medium px-3 py-1.5 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             >
-              <span>Change File</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300">Esc</kbd>
+              <span>Change file</span>
+              <span className="text-[10px] text-slate-400 font-mono hidden sm:inline">Esc</span>
             </button>
           </div>
 
           {/* Conversion Mode Selection */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="tt-ws-card p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-indigo-600" />
-                <span>Conversion Mode</span>
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <Sliders className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span>Conversion mode</span>
               </h3>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">Select fidelity balance</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">Select fidelity balance</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -305,23 +299,23 @@ export const PdfToWordTool: React.FC = () => {
                   onClick={() => setConversionMode(m.id)}
                   className={`p-4 rounded-xl border text-left transition relative cursor-pointer ${
                     conversionMode === m.id
-                      ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/60 text-slate-900 dark:text-white ring-1 ring-indigo-500/20'
-                      : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/35 text-slate-900 dark:text-white ring-1 ring-blue-500/20'
+                      : 'border-slate-200 dark:border-[#1F2A3E] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#141B2D]'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="font-bold text-xs sm:text-sm">{m.title}</span>
+                  <div className="flex items-center justify-between mb-1.5 gap-2">
+                    <span className="font-semibold text-xs sm:text-sm">{m.title}</span>
                     <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                      className={`text-[11px] font-medium shrink-0 ${
                         conversionMode === m.id
-                          ? 'bg-indigo-600 text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                          ? 'text-blue-600 dark:text-blue-400'
+                          : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
                       {m.badge}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
                     {m.desc}
                   </p>
                 </button>
@@ -538,25 +532,25 @@ export const PdfToWordTool: React.FC = () => {
 
           {/* Action Button */}
           {!resultBlob && (
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+            <div className="tt-ws-card p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
-                <h4 className="font-bold text-base text-slate-900 dark:text-white">
-                  Ready to Reconstruct
+                <h4 className="font-semibold text-base text-slate-900 dark:text-white">
+                  Ready to reconstruct
                 </h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  High-fidelity OpenXML generator ({conversionMode})
+                  OpenXML layout engine · {conversionMode}
                 </p>
               </div>
 
               <button
                 onClick={handleConvert}
                 disabled={processing}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition cursor-pointer disabled:opacity-50"
+                className="tt-ws-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold text-sm cursor-pointer"
               >
                 {processing ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span>Reconstructing Layout...</span>
+                    <span>Reconstructing layout...</span>
                   </>
                 ) : (
                   <>

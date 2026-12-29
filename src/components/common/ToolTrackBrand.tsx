@@ -6,15 +6,18 @@ interface ToolTrackIconProps {
 }
 
 /**
- * Minimalist, Modern, High-Precision Vector Icon for ToolTrack
- * Clean geometric mark combining:
- * - Refined dark obsidian rounded squircle
- * - Dual-layer precision geometric "T" monogram & document track
- * - High-contrast electric indigo & ice-cyan minimalist accents
+ * ToolTrack Geometric Brand Mark
+ * Minimal interlocking dual-"T" monogram representing precision tools on a unified track.
+ * Designed for razor-sharp clarity at every size (16px favicon to 512px icon) in Light and Dark modes.
  */
 export const ToolTrackIcon: React.FC<ToolTrackIconProps> = ({
-  className = 'w-10 h-10',
+  className = 'w-9 h-9',
 }) => {
+  const uid = React.useId().replace(/:/g, '');
+  const bgId = `tt-bg-${uid}`;
+  const rimId = `tt-rim-${uid}`;
+  const accentId = `tt-accent-${uid}`;
+
   return (
     <svg
       viewBox="0 0 512 512"
@@ -24,115 +27,59 @@ export const ToolTrackIcon: React.FC<ToolTrackIconProps> = ({
       aria-hidden="true"
     >
       <defs>
-        {/* Deep Navy Background Gradient */}
-        <linearGradient id="ttBgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#101828" />
-          <stop offset="50%" stopColor="#0B1220" />
+        <linearGradient id={bgId} x1="40" y1="24" x2="472" y2="488" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#172036" />
+          <stop offset="50%" stopColor="#0E1526" />
           <stop offset="100%" stopColor="#070B14" />
         </linearGradient>
 
-        {/* Primary Electric Blue Gradient */}
-        <linearGradient id="ttPrimaryGrad" x1="120" y1="120" x2="390" y2="390" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#3B82F6" />
-          <stop offset="50%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#1D4ED8" />
+        <linearGradient id={rimId} x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.34" />
+          <stop offset="38%" stopColor="#60A5FA" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.06" />
         </linearGradient>
 
-        {/* Cyan / Ice Accent Gradient */}
-        <linearGradient id="ttAccentGrad" x1="260" y1="120" x2="400" y2="260" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38BDF8" />
-          <stop offset="100%" stopColor="#0EA5E9" />
+        <linearGradient id={accentId} x1="230" y1="120" x2="404" y2="396" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#7DD3FC" />
+          <stop offset="42%" stopColor="#3B82F6" />
+          <stop offset="100%" stopColor="#4F46E5" />
         </linearGradient>
-
-        {/* Crisp Border Rim Gradient */}
-        <linearGradient id="ttRimGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.25" />
-          <stop offset="40%" stopColor="#2563EB" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.08" />
-        </linearGradient>
-
-        {/* Subtle glow filter */}
-        <filter id="ttGlow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="4" stdDeviation="12" floodColor="#2563EB" floodOpacity="0.35" />
-        </filter>
       </defs>
 
-      {/* Base Rounded Squircle with Subtle Rim */}
+      {/* Rounded squircle badge */}
       <rect
-        x="32"
-        y="32"
-        width="448"
-        height="448"
-        rx="112"
-        fill="url(#ttBgGrad)"
-        stroke="url(#ttRimGrad)"
-        strokeWidth="3.5"
+        x="24"
+        y="24"
+        width="464"
+        height="464"
+        rx="116"
+        fill={`url(#${bgId})`}
+      />
+      {/* Subtle top-left glass specular edge */}
+      <rect
+        x="26"
+        y="26"
+        width="460"
+        height="460"
+        rx="114"
+        stroke={`url(#${rimId})`}
+        strokeWidth="4"
       />
 
-      {/* Background Micro Precision Grid Lines */}
-      <g opacity="0.08" stroke="#ffffff" strokeWidth="2">
-        <line x1="128" y1="32" x2="128" y2="480" />
-        <line x1="256" y1="32" x2="256" y2="480" />
-        <line x1="384" y1="32" x2="384" y2="480" />
-        <line x1="32" y1="128" x2="480" y2="128" />
-        <line x1="32" y1="256" x2="480" y2="256" />
-        <line x1="32" y1="384" x2="480" y2="384" />
-      </g>
+      {/* Primary "T" — crisp architectural white */}
+      <path
+        d="M118 158C118 143.641 129.641 132 144 132H300C314.359 132 326 143.641 326 158C326 172.359 314.359 184 300 184H248V358C248 372.359 236.359 384 222 384C207.641 384 196 372.359 196 358V184H144C129.641 184 118 172.359 118 158Z"
+        fill="#F8FAFC"
+      />
 
-      {/* Main Glyph: Modern Geometric Monogram "T" with Precision File Track */}
-      <g filter="url(#ttGlow)">
-        {/* Horizontal Top Bar - Left Segment */}
-        <path
-          d="M 140 148
-             C 140 134.745 150.745 124 164 124
-             L 246 124
-             L 246 196
-             L 164 196
-             C 150.745 196 140 185.255 140 172
-             Z"
-          fill="url(#ttPrimaryGrad)"
-        />
+      {/* Interlocking stepped "T" rail — luminous electric blue to indigo */}
+      <path
+        d="M276 214C276 199.641 287.641 188 302 188H378C392.359 188 404 199.641 404 214C404 228.359 392.359 240 378 240H352V358C352 372.359 340.359 384 326 384C311.641 384 300 372.359 300 358V240H276V214Z"
+        fill={`url(#${accentId})`}
+      />
 
-        {/* Horizontal Top Bar - Right Segment (Fold Accent) */}
-        <path
-          d="M 266 124
-             L 348 124
-             C 361.255 124 372 134.745 372 148
-             L 372 172
-             C 372 185.255 361.255 196 348 196
-             L 266 196
-             Z"
-          fill="url(#ttAccentGrad)"
-        />
-
-        {/* Vertical Track Pillar (Center Column) */}
-        <path
-          d="M 220 216
-             L 292 216
-             L 292 344
-             C 292 357.255 281.255 368 268 368
-             L 244 368
-             C 230.745 368 220 357.255 220 344
-             Z"
-          fill="url(#ttPrimaryGrad)"
-        />
-
-        {/* Precision Geometric File-Track Chevrons / Fast Track Dots */}
-        <g className="transition-transform duration-200 ease-out group-hover:translate-x-2">
-          <path
-            d="M 330 252
-               L 358 280
-               L 330 308"
-            stroke="#38bdf8"
-            strokeWidth="16"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </g>
-
-        {/* Left Companion Precision Dot */}
-        <circle cx="168" cy="280" r="10" fill="#2563EB" className="transition-transform duration-200 ease-out group-hover:scale-125" style={{ transformOrigin: '168px 280px' }} />
-      </g>
+      {/* Precision track dot connecting the dual-T identity */}
+      <circle cx="378" cy="148" r="22" fill="#60A5FA" />
     </svg>
   );
 };
@@ -141,37 +88,61 @@ interface ToolTrackBrandProps {
   className?: string;
   iconClassName?: string;
   showTextOnMobile?: boolean;
+  showTagline?: boolean;
+  inverted?: boolean;
 }
 
 /**
- * Official ToolTrack Brand Logo & Wordmark
- * Clean, minimalistic, and professional SaaS typography with subtle reveal & hover micro-interactions
+ * Official ToolTrack Brand Lockup
+ * Minimal, balanced typography inspired by Linear, Vercel, and Apple product marks.
  */
 export const ToolTrackBrand: React.FC<ToolTrackBrandProps> = ({
   className = '',
-  iconClassName = 'w-9 h-9',
+  iconClassName = 'w-8 h-8 sm:w-9 sm:h-9',
   showTextOnMobile = false,
+  showTagline = false,
+  inverted = false,
 }) => {
   return (
     <div className={`flex items-center gap-2.5 select-none ${className}`}>
-      {/* Minimalist Brand Icon with initial reveal & restrained hover micro-lift */}
-      <div className="shrink-0 animate-brand-reveal transition-all duration-200 ease-out group-hover:scale-[1.04] group-hover:drop-shadow-[0_4px_12px_rgba(99,102,241,0.22)]">
-        <ToolTrackIcon className={iconClassName} />
+      <div className="shrink-0 transition-transform duration-200 ease-out group-hover:scale-[1.04]">
+        <ToolTrackIcon
+          className={`${iconClassName} drop-shadow-[0_4px_12px_rgba(37,99,235,0.22)] dark:drop-shadow-[0_4px_14px_rgba(59,130,246,0.28)]`}
+        />
       </div>
 
-      {/* Brand Wordmark (ToolTrack + Minimal Tag) */}
-      <div className={`flex-col justify-center animate-brand-reveal ${showTextOnMobile ? 'flex' : 'hidden sm:flex'}`}>
-        <div className="flex items-center text-[20px] tracking-tight leading-tight">
-          <span className="font-bold text-[#101828] dark:text-[#F2F4F7] transition-colors duration-160">
+      <div
+        className={`flex-col justify-center ${
+          showTextOnMobile ? 'flex' : 'hidden sm:flex'
+        }`}
+      >
+        <div className="flex items-baseline text-[17px] sm:text-[18px] tracking-[-0.03em] leading-none">
+          <span
+            className={`font-semibold transition-colors ${
+              inverted ? 'text-[#F8FAFC]' : 'text-[#0F172A] dark:text-[#F8FAFC]'
+            }`}
+          >
             Tool
           </span>
-          <span className="font-extrabold text-[#2563EB] dark:text-[#3B82F6] ml-0.5 transition-colors duration-160 group-hover:text-[#1D4ED8] dark:group-hover:text-[#60A5FA]">
+          <span
+            className={`font-bold transition-colors ${
+              inverted
+                ? 'text-[#60A5FA] group-hover:text-[#93C5FD]'
+                : 'text-[#2563EB] dark:text-[#60A5FA] group-hover:text-[#1D4ED8] dark:group-hover:text-[#93C5FD]'
+            }`}
+          >
             Track
           </span>
         </div>
-        <span className="text-[9px] font-bold tracking-[0.14em] group-hover:tracking-[0.16em] text-[#2563EB] dark:text-[#3B82F6] uppercase leading-none mt-0.5 transition-all duration-160">
-          Files · Code · Studio
-        </span>
+        {showTagline && (
+          <span
+            className={`text-[10px] font-medium tracking-[0.06em] leading-none mt-1 ${
+              inverted ? 'text-[#AAB6CC]' : 'text-[#475569] dark:text-[#AAB6CC]'
+            }`}
+          >
+            Files · Code · Studio
+          </span>
+        )}
       </div>
     </div>
   );

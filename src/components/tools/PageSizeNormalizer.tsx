@@ -250,18 +250,12 @@ export const PageSizeNormalizer: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in duration-300">
       {/* Tool Header */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800">
-            Flagship Engineering Tool
-          </span>
-          <span className="text-xs font-medium text-slate-400">100% Vector Preserved</span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      <div className="space-y-1.5 pb-5 border-b border-slate-200/80 dark:border-[#1F2A3E]">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
           Normalize PDF Page Size
         </h1>
-        <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 max-w-3xl leading-relaxed">
-          Detect mixed or irregular page dimensions in scanned, merged, or legacy documents and standardize all pages to a consistent target standard (A4, Letter, A3, etc.) without content distortion.
+        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-3xl leading-relaxed">
+          Detect mixed or irregular page dimensions and standardize every page to A4, Letter, A3, or a custom size with vector quality preserved.
         </p>
       </div>
 
@@ -276,13 +270,13 @@ export const PageSizeNormalizer: React.FC = () => {
       ) : (
         <div className="space-y-6">
           {/* Analysis Banner */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="tt-ws-card p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2.5">
-                <span className="font-bold text-base text-slate-900 dark:text-white truncate max-w-md">
+                <span className="font-semibold text-sm text-slate-900 dark:text-white truncate max-w-md">
                   {file.name}
                 </span>
-                <span className="text-xs text-slate-400">({formatBytes(file.size)})</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">({formatBytes(file.size)})</span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {pagesInfo.length} Total Pages Analyzed
@@ -318,10 +312,10 @@ export const PageSizeNormalizer: React.FC = () => {
             {/* Left Column: Configuration Controls (7 cols) */}
             <div className="lg:col-span-7 space-y-6">
               {/* Presets & Target Size */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Sliders className="w-4 h-4 text-indigo-600" />
-                  <span>Target Standard Page Size</span>
+              <div className="tt-ws-card p-5 space-y-4">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Sliders className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span>Target page size</span>
                 </h3>
 
                 {/* Quick Presets */}
@@ -330,15 +324,15 @@ export const PageSizeNormalizer: React.FC = () => {
                     <button
                       key={sz}
                       onClick={() => setTargetSize(sz)}
-                      className={`p-2.5 rounded-xl border text-center transition ${
+                      className={`p-2.5 rounded-xl border text-center transition cursor-pointer ${
                         targetSize === sz
-                          ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold'
-                          : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold'
+                          ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold'
+                          : 'border-slate-200 dark:border-[#1F2A3E] bg-white dark:bg-[#0B101B] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#141B2D] text-xs font-medium'
                       }`}
                     >
                       <div>{sz}</div>
-                      <div className="text-[10px] text-slate-400 font-normal">
-                        {STANDARD_SIZES_MM[sz]?.width} × {STANDARD_SIZES_MM[sz]?.height} mm
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-normal font-mono tabular-nums">
+                        {STANDARD_SIZES_MM[sz]?.width}×{STANDARD_SIZES_MM[sz]?.height} mm
                       </div>
                     </button>
                   ))}
@@ -646,13 +640,13 @@ export const PageSizeNormalizer: React.FC = () => {
 
           {/* Action & Result Section */}
           {!resultBlob && (
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="tt-ws-card p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <h4 className="font-bold text-base text-slate-900 dark:text-white">
-                  Ready to Normalize All Pages
+                <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
+                  Ready to normalize all pages
                 </h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Every page will be adapted to {targetSize} standard dimensions without vector loss.
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                  Every page will adapt to {targetSize} ({orientation}) with vector content preserved.
                 </p>
               </div>
 
@@ -660,17 +654,17 @@ export const PageSizeNormalizer: React.FC = () => {
                 <button
                   onClick={handleNormalize}
                   disabled={processing}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-sm shadow-md shadow-indigo-600/20 transition cursor-pointer"
+                  className="tt-ws-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm disabled:opacity-50"
                 >
                   {processing ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      <span>Processing ({Math.round(progress * 100)}%)...</span>
+                      <span className="tabular-nums">Processing ({Math.round(progress * 100)}%)...</span>
                     </>
                   ) : (
                     <>
                       <Maximize2 className="w-4 h-4" />
-                      <span>Normalize All Pages</span>
+                      <span>Normalize all pages</span>
                     </>
                   )}
                 </button>

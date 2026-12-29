@@ -542,29 +542,44 @@ export async function compressImage(
       statusMessage = `Successfully compressed by ${reduction}% (saved ${((originalSizeBytes - outputBlob.size) / 1024).toFixed(1)} KB)`;
     }
   } else {
-    // Retry fallback: drop quality and dimensions aggressively
-    const retryQ = Math.max(0.05, actualQuality * 0.5);
-    const retryW = Math.round(targetWidth * 0.7);
-    const retryH = Math.round(targetHeight * 0.7);
-    const retryBlob = await renderAndEncode(retryW, retryH, targetFormat, retryQ, true);
+    const canDownscaleDimensions =
+      !options.preserveDimensions &&
+      !(Boolean(options.maxWidth || options.maxHeight) && !options.targetSizeKb);
 
-    if (retryBlob.size < originalSizeBytes) {
-      outputBlob = retryBlob;
-      actualQuality = retryQ;
-      targetWidth = retryW;
-      targetHeight = retryH;
-      wasCompressed = true;
-      const reduction = (((originalSizeBytes - outputBlob.size) / originalSizeBytes) * 100).toFixed(1);
-      statusMessage = `Compressed with adaptive optimization (-${reduction}%)`;
+    if (canDownscaleDimensions) {
+      // Retry fallback: drop quality and dimensions aggressively for compression-only jobs
+      const retryQ = Math.max(0.05, actualQuality * 0.5);
+      const retryW = Math.round(targetWidth * 0.7);
+      const retryH = Math.round(targetHeight * 0.7);
+      const retryBlob = await renderAndEncode(retryW, retryH, targetFormat, retryQ, true);
+
+      if (retryBlob.size < originalSizeBytes) {
+        outputBlob = retryBlob;
+        actualQuality = retryQ;
+        targetWidth = retryW;
+        targetHeight = retryH;
+        wasCompressed = true;
+        const reduction = (((originalSizeBytes - outputBlob.size) / originalSizeBytes) * 100).toFixed(1);
+        statusMessage = `Compressed with adaptive optimization (-${reduction}%)`;
+      } else {
+        // Safe fallback: Return original file
+        outputBlob = file instanceof Blob ? file : new Blob([file]);
+        targetWidth = originalWidth;
+        targetHeight = originalHeight;
+        wasCompressed = false;
+        isAlreadyOptimized = true;
+        engineUsed = 'preserved-original';
+        statusMessage = 'Original file is already highly optimized. Preserved original to avoid unnecessary quality degradation.';
+      }
     } else {
-      // Safe fallback: Return original file
+      // Preserve exact dimensions and original file when size cannot be reduced without shrinking
       outputBlob = file instanceof Blob ? file : new Blob([file]);
       targetWidth = originalWidth;
       targetHeight = originalHeight;
       wasCompressed = false;
       isAlreadyOptimized = true;
       engineUsed = 'preserved-original';
-      statusMessage = 'Original file is already highly optimized. Preserved original to avoid unnecessary quality degradation.';
+      statusMessage = 'Preserved exact dimensions and original file to avoid unexpected downscaling.';
     }
   }
 

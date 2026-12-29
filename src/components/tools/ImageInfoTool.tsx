@@ -55,16 +55,12 @@ export const ImageInfoTool: React.FC = () => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 text-xs font-bold mb-2">
-            <Info className="w-3.5 h-3.5" />
-            <span>EXIF, Dimensions, Aspect Ratio & Print DPI</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#1F2A3E]">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Image Information & Dimension Checker
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
             Inspect exact image dimensions, simplified aspect ratios, megapixels, file sizes, transparency, and calculate proportional scaling.
           </p>
         </div>
@@ -77,9 +73,9 @@ export const ImageInfoTool: React.FC = () => {
               if (previewUrl) URL.revokeObjectURL(previewUrl);
               setPreviewUrl(null);
             }}
-            className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="tt-ws-btn-secondary self-start sm:self-auto px-4 py-2 text-xs font-medium cursor-pointer"
           >
-            Inspect Another Image
+            Inspect another image
           </button>
         )}
       </div>
@@ -100,17 +96,17 @@ export const ImageInfoTool: React.FC = () => {
           {/* Main Inspection Grid (2 cols) */}
           <div className="lg:col-span-2 space-y-6">
             {/* Visual Preview */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center justify-between">
-                <span>{details?.fileName}</span>
-                <span className="text-xs text-slate-500 font-normal">
+            <div className="tt-ws-card p-5 space-y-3">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center justify-between gap-2">
+                <span className="truncate">{details?.fileName}</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-normal tabular-nums shrink-0">
                   {(details?.sizeBytes || 0) / 1024 > 1024
                     ? `${((details?.sizeBytes || 0) / (1024 * 1024)).toFixed(2)} MB`
                     : `${((details?.sizeBytes || 0) / 1024).toFixed(1)} KB`}
                 </span>
               </h3>
 
-              <div className="max-h-[400px] overflow-hidden rounded-2xl bg-slate-900 flex items-center justify-center p-4">
+              <div className="tt-ws-preview tt-checkerboard max-h-[400px] overflow-hidden flex items-center justify-center p-4">
                 {previewUrl && (
                   <img
                     src={previewUrl}
@@ -123,47 +119,47 @@ export const ImageInfoTool: React.FC = () => {
 
             {/* Spec Metric Cards */}
             {details && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-1">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase">Width & Height</span>
-                  <p className="text-lg font-extrabold font-mono text-slate-900 dark:text-white">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 tabular-nums">
+                <div className="tt-ws-card p-4 space-y-1">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Dimensions</span>
+                  <p className="text-lg font-bold font-mono text-slate-900 dark:text-white">
                     {details.width} × {details.height}
                   </p>
-                  <span className="text-[11px] text-slate-400">Total Pixels</span>
+                  <span className="text-[11px] text-slate-400">Pixels</span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-1">
-                  <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase">Aspect Ratio</span>
-                  <p className="text-lg font-extrabold font-mono text-indigo-600 dark:text-indigo-400">
+                <div className="tt-ws-card p-4 space-y-1">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Aspect ratio</span>
+                  <p className="text-lg font-bold font-mono text-blue-600 dark:text-blue-400">
                     {details.aspectRatio}
                   </p>
-                  <span className="text-[11px] text-slate-400">({details.aspectRatioValue.toFixed(2)}:1)</span>
+                  <span className="text-[11px] text-slate-400">{details.aspectRatioValue.toFixed(2)}:1</span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-1">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase">Resolution</span>
-                  <p className="text-lg font-extrabold font-mono text-slate-900 dark:text-white">
+                <div className="tt-ws-card p-4 space-y-1">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Resolution</span>
+                  <p className="text-lg font-bold font-mono text-slate-900 dark:text-white">
                     {details.megapixels} MP
                   </p>
                   <span className="text-[11px] text-slate-400">Megapixels</span>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-1">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase">Transparency</span>
-                  <p className="text-lg font-extrabold text-slate-900 dark:text-white">
-                    {details.hasTransparency ? 'Alpha Channel' : 'Opaque'}
+                <div className="tt-ws-card p-4 space-y-1">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Transparency</span>
+                  <p className="text-lg font-bold text-slate-900 dark:text-white">
+                    {details.hasTransparency ? 'Alpha' : 'Opaque'}
                   </p>
-                  <span className="text-[11px] text-slate-400">{details.hasTransparency ? 'Transparent PNG/WEBP' : 'Solid pixels'}</span>
+                  <span className="text-[11px] text-slate-400">{details.hasTransparency ? 'Alpha channel' : 'Solid pixels'}</span>
                 </div>
               </div>
             )}
 
             {/* Print Dimensions at DPI */}
             {details && (
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4">
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                  <Printer className="w-4 h-4 text-indigo-600" />
-                  <span>Physical Print Dimensions at Various DPIs</span>
+              <div className="tt-ws-card p-5 space-y-4">
+                <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  <Printer className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <span>Print dimensions by DPI</span>
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -203,10 +199,10 @@ export const ImageInfoTool: React.FC = () => {
 
           {/* Aspect Ratio Calculator (1 col) */}
           <div className="space-y-6">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-4 text-xs">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <Calculator className="w-4 h-4 text-indigo-600" />
-                <span>Aspect Ratio Scaling Calculator</span>
+            <div className="tt-ws-card p-5 space-y-4 text-xs">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <Calculator className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span>Aspect ratio calculator</span>
               </h3>
 
               <p className="text-slate-500 leading-relaxed">

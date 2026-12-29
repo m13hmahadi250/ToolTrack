@@ -1,128 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="ttOuterGrad" x1="0.1" y1="0.95" x2="0.9" y2="0.05">
-      <stop offset="0%" stop-color="#7c3aed" />
-      <stop offset="22%" stop-color="#6366f1" />
-      <stop offset="50%" stop-color="#2563eb" />
-      <stop offset="78%" stop-color="#0284c7" />
-      <stop offset="100%" stop-color="#38bdf8" />
+    <linearGradient id="bg" x1="40" y1="24" x2="472" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172036" />
+      <stop offset="50%" stop-color="#0E1526" />
+      <stop offset="100%" stop-color="#070B14" />
     </linearGradient>
-
-    <linearGradient id="ttFoldGrad" x1="0.1" y1="0.9" x2="0.85" y2="0.15">
-      <stop offset="0%" stop-color="#0284c7" />
-      <stop offset="45%" stop-color="#38bdf8" />
-      <stop offset="100%" stop-color="#7dd3fc" />
+    <linearGradient id="rim" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34" />
+      <stop offset="38%" stop-color="#60A5FA" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06" />
     </linearGradient>
-
-    <linearGradient id="ttInnerBg" x1="0.2" y1="0.1" x2="0.8" y2="0.9">
-      <stop offset="0%" stop-color="#0d1b3e" />
-      <stop offset="100%" stop-color="#070c1e" />
+    <linearGradient id="accent" x1="230" y1="120" x2="404" y2="396" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC" />
+      <stop offset="42%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#4F46E5" />
     </linearGradient>
-
-    <filter id="ttFoldShadow" x="-20%" y="-20%" width="160%" height="160%">
-      <feDropShadow dx="-4" dy="8" stdDeviation="10" flood-color="#020817" flood-opacity="0.55" />
-    </filter>
-
-    <filter id="ttIconGlow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="12" stdDeviation="24" flood-color="#2563eb" flood-opacity="0.3" />
-    </filter>
   </defs>
 
-  <g filter="url(#ttIconGlow)">
-    <path
-      d="M 148 48
-         L 326 48
-         L 464 186
-         L 464 364
-         C 464 419.23 419.23 464 364 464
-         L 148 464
-         C 92.77 464 48 419.23 48 364
-         L 48 148
-         C 48 92.77 92.77 48 148 48 Z"
-      fill="url(#ttOuterGrad)"
-    />
+  <rect x="24" y="24" width="464" height="464" rx="116" fill="url(#bg)" />
+  <rect x="26" y="26" width="460" height="460" rx="114" stroke="url(#rim)" stroke-width="4" />
 
-    <path
-      d="M 148 76
-         L 306 76
-         L 436 206
-         L 436 364
-         C 436 403.76 403.76 436 364 436
-         L 148 436
-         C 108.24 436 76 403.76 76 364
-         L 76 148
-         C 76 108.24 108.24 76 148 76 Z"
-      fill="url(#ttInnerBg)"
-    />
-
-    <path
-      d="M 326 48
-         C 326 48 332 186 332 186
-         C 332 186 464 186 464 186
-         L 326 48 Z"
-      fill="url(#ttFoldGrad)"
-      filter="url(#ttFoldShadow)"
-    />
-    <path
-      d="M 326 48
-         C 328 130 334 186 334 186
-         L 464 186
-         C 464 150 440 90 410 72
-         L 326 48 Z"
-      fill="url(#ttFoldGrad)"
-    />
-
-    <g transform="translate(242, 268) rotate(-45)">
-      <path
-        d="M -18 30
-           L -14 135
-           C -14 148 14 148 14 135
-           L 18 30
-           Z"
-        fill="#ffffff"
-      />
-      <circle cx="0" cy="132" r="16" fill="#ffffff" />
-      <circle cx="0" cy="132" r="7" fill="#0d1b3e" />
-
-      <path
-        d="M -38 32
-           C -46 -2 -24 -36 0 -42
-           C 24 -36 46 -2 38 32
-           C 30 46 16 48 0 48
-           C -16 48 -30 46 -38 32 Z"
-        fill="#ffffff"
-      />
-      <path
-        d="M -16 -46
-           L -16 -12
-           L 16 -12
-           L 16 -46
-           L 0 -54
-           Z"
-        fill="#0d1b3e"
-      />
-    </g>
-
-    <g transform="translate(345, 275)">
-      <path
-        d="M 0 -24
-           Q 0 0 24 0
-           Q 0 0 0 24
-           Q 0 0 -24 0
-           Q 0 0 0 -24 Z"
-        fill="#ffffff"
-      />
-    </g>
-
-    <g transform="translate(295, 340)">
-      <path
-        d="M 0 -15
-           Q 0 0 15 0
-           Q 0 0 0 15
-           Q 0 0 -15 0
-           Q 0 0 0 -15 Z"
-        fill="#ffffff"
-      />
-    </g>
-  </g>
+  <path
+    d="M118 158C118 143.641 129.641 132 144 132H300C314.359 132 326 143.641 326 158C326 172.359 314.359 184 300 184H248V358C248 372.359 236.359 384 222 384C207.641 384 196 372.359 196 358V184H144C129.641 184 118 172.359 118 158Z"
+    fill="#F8FAFC"
+  />
+  <path
+    d="M276 214C276 199.641 287.641 188 302 188H378C392.359 188 404 199.641 404 214C404 228.359 392.359 240 378 240H352V358C352 372.359 340.359 384 326 384C311.641 384 300 372.359 300 358V240H276V214Z"
+    fill="url(#accent)"
+  />
+  <circle cx="378" cy="148" r="22" fill="#60A5FA" />
 </svg>

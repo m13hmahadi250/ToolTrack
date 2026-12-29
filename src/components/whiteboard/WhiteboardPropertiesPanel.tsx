@@ -43,6 +43,14 @@ import {
   Download,
   ArrowUp,
   ArrowDown,
+  FlipHorizontal,
+  FlipVertical,
+  Maximize2,
+  RefreshCw,
+  Image as ImageIcon,
+  AlertTriangle,
+  Link2,
+  Unlink2,
 } from 'lucide-react';
 
 interface WhiteboardPropertiesPanelProps {
@@ -95,6 +103,13 @@ interface WhiteboardPropertiesPanelProps {
   onNavigatePdfPage?: (docId: string, currentNum: number, dir: 'prev' | 'next') => void;
   onRemovePdfDocument?: (docId: string) => void;
   onExportAnnotatedPdf?: (docId: string) => void;
+  // Image-specific actions
+  backgroundColor?: string;
+  onReplaceImage?: (el: WhiteboardElement) => void;
+  onFitImageToViewport?: (el: WhiteboardElement) => void;
+  onRestoreImageOriginalSize?: (el: WhiteboardElement) => void;
+  onSetImageAsBackground?: (el: WhiteboardElement) => void;
+  onClearCanvas?: () => void;
 }
 
 const COLOR_SWATCHES = [
@@ -169,6 +184,12 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
   onNavigatePdfPage,
   onRemovePdfDocument,
   onExportAnnotatedPdf,
+  backgroundColor = '#0f172a',
+  onReplaceImage,
+  onFitImageToViewport,
+  onRestoreImageOriginalSize,
+  onSetImageAsBackground,
+  onClearCanvas,
 }) => {
   const hasSelection = selectedElements.length > 0;
   const singleElement = hasSelection && selectedElements.length === 1 ? selectedElements[0] : null;
@@ -204,9 +225,36 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
 
   const isTextElement = singleElement?.type === 'text';
   const isStickyElement = singleElement?.type === 'sticky';
+  const isImageElement = singleElement?.type === 'image' && !singleElement?.pdfDocumentId;
+  const isPdfElement = singleElement?.type === 'image' && Boolean(singleElement?.pdfDocumentId);
+  const isMediaElement = isImageElement || isPdfElement;
   const isFreehandElement =
     (singleElement && ['pencil', 'pen', 'highlighter'].includes(singleElement.type)) ||
     (!hasSelection && ['pencil', 'pen', 'highlighter'].includes(activeTool));
+
+  // Detect low-contrast ink against current canvas background (suggest without overwriting user choice)
+  const getRelativeLum = (hex: string): number => {
+    if (!hex || !hex.startsWith('#')) return 0.5;
+    const clean = hex.replace('#', '');
+    const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.slice(0, 6);
+    const num = parseInt(full, 16);
+    if (Number.isNaN(num)) return 0.5;
+    const r = ((num >> 16) & 255) / 255;
+    const g = ((num >> 8) & 255) / 255;
+    const b = (num & 255) / 255;
+    const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  };
+  const lumBg = getRelativeLum(backgroundColor);
+  const lumInk = getRelativeLum(strokeColor);
+  const contrastRatio = (Math.max(lumBg, lumInk) + 0.05) / (Math.min(lumBg, lumInk) + 0.05);
+  const isLowContrastInk =
+    !isMediaElement &&
+    !isStickyElement &&
+    strokeColor !== 'transparent' &&
+    contrastRatio < 2.2 &&
+    (['pencil', 'pen', 'text'].includes(activeTool) || (singleElement && ['pencil', 'pen', 'text'].includes(singleElement.type)));
+  const suggestedContrastColor = lumBg < 0.4 ? '#FFFFFF' : '#0F172A';
   const isShapeOrLine =
     singleElement &&
     [
@@ -270,14 +318,14 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
         layout: { duration: 0.3, ease: [0.16, 1, 0.3, 1] },
       }}
       aria-label="Whiteboard Control Panel"
-      className={`fixed top-16 sm:top-20 z-30 select-none overflow-hidden backdrop-blur-md border border-slate-200/90 dark:border-slate-800/90 bg-white/95 dark:bg-slate-900/95 transition-opacity duration-200 ${
+      className={`tt-wb-glass fixed top-16 sm:top-20 z-30 select-none overflow-hidden transition-opacity duration-200 ${
         isDrawingActive
           ? 'opacity-0 pointer-events-none'
           : 'opacity-100 pointer-events-auto'
       } ${
         isCollapsed
-          ? 'left-0 rounded-r-2xl border-l-0 shadow-lg'
-          : 'left-3 sm:left-4 rounded-2xl shadow-2xl w-64 sm:w-72 max-h-[82vh]'
+          ? 'left-0 rounded-r-2xl border-l-0'
+          : 'left-3 sm:left-4 rounded-2xl w-64 sm:w-[272px] max-h-[82vh]'
       }`}
     >
       <AnimatePresence mode="wait" initial={false}>
@@ -290,23 +338,22 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             type="button"
             onClick={toggleCollapsed}
-            className="flex items-center gap-1.5 h-8 pl-2 pr-2.5 rounded-r-2xl text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100/90 dark:hover:bg-slate-800/90 active:scale-95 cursor-pointer group select-none whitespace-nowrap"
-            title="Expand control panel"
+            className="flex items-center gap-2 h-9 pl-2.5 pr-3 rounded-r-2xl text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100/70 dark:hover:bg-white/[0.06] active:scale-95 cursor-pointer group select-none whitespace-nowrap"
+            title="Expand inspector"
             aria-label="Expand Whiteboard control panel"
           >
-            {/* Tiny color or tool preview indicator */}
             <span
-              className="w-2.5 h-2.5 rounded-full border border-slate-300 dark:border-slate-600 shrink-0 shadow-2xs group-hover:ring-1 group-hover:ring-indigo-500/50 transition-all"
+              className="w-2.5 h-2.5 rounded-full border border-black/15 dark:border-white/25 shrink-0"
               style={{ backgroundColor: strokeColor !== 'transparent' ? strokeColor : '#6366f1' }}
             />
-            <span className="text-[11px] font-semibold capitalize text-slate-800 dark:text-slate-100 truncate max-w-[70px] sm:max-w-[85px]">
+            <span className="text-xs font-semibold capitalize text-slate-800 dark:text-slate-100 truncate max-w-[90px]">
               {hasSelection
                 ? selectedElements.length > 1
                   ? `${selectedElements.length} items`
                   : `${singleElement?.type?.replace('_', ' ') || 'Object'}`
                 : `${activeTool.replace('_', ' ')}`}
             </span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-transform group-hover:translate-x-0.5 shrink-0" />
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 transition-transform group-hover:translate-x-0.5 shrink-0" />
           </motion.button>
         ) : (
           <motion.div
@@ -318,57 +365,59 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
             className="p-3.5 space-y-4 text-xs max-h-[82vh] overflow-y-auto"
           >
             {/* Header bar / Title */}
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
-        <span className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
-          <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-          {hasSelection
-            ? selectedElements.length > 1
-              ? `${selectedElements.length} Objects Selected`
-              : `${singleElement?.type?.replace('_', ' ') || 'Object'} Properties`
-            : `${activeTool.replace('_', ' ')} Settings`}
-        </span>
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/70 dark:border-white/[0.08]">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 text-xs capitalize truncate">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                <span className="truncate">
+                  {hasSelection
+                    ? selectedElements.length > 1
+                      ? `${selectedElements.length} selected`
+                      : `${singleElement?.type?.replace('_', ' ') || 'Object'}`
+                    : `${activeTool.replace('_', ' ')}`}
+                </span>
+              </span>
 
-        <div className="flex items-center gap-1">
-          {hasSelection && (
-            <>
-              <button
-                onClick={onLockToggle}
-                className={`p-1.5 rounded-lg transition cursor-pointer ${
-                  isLocked
-                    ? 'bg-red-500/20 text-red-500 border border-red-500/30'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400'
-                }`}
-                title={isLocked ? 'Unlock Object' : 'Lock Object'}
-              >
-                {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-              </button>
-              <button
-                onClick={onDuplicate}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition cursor-pointer"
-                title="Duplicate (Ctrl+D)"
-              >
-                <Copy className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={onDelete}
-                className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 text-red-500 transition cursor-pointer"
-                title="Delete (Backspace)"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition cursor-pointer"
-            title="Minimize to side edge"
-            aria-label="Minimize control panel"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
+              <div className="flex items-center gap-0.5 shrink-0">
+                {hasSelection && (
+                  <>
+                    <button
+                      onClick={onLockToggle}
+                      className={`p-1.5 rounded-lg transition cursor-pointer ${
+                        isLocked
+                          ? 'bg-rose-500/15 text-rose-500'
+                          : 'hover:bg-slate-100/80 dark:hover:bg-white/[0.06] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                      }`}
+                      title={isLocked ? 'Unlock Object' : 'Lock Object'}
+                    >
+                      {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      onClick={onDuplicate}
+                      className="p-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-white/[0.06] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition cursor-pointer"
+                      title="Duplicate (Ctrl+D)"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={onDelete}
+                      className="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-500/15 text-rose-500 transition cursor-pointer"
+                      title="Delete (Backspace)"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={toggleCollapsed}
+                  className="p-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-white/[0.06] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition cursor-pointer"
+                  title="Collapse panel"
+                  aria-label="Minimize control panel"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
 
       <>
           {/* PDF Document & Page Controls */}
@@ -601,24 +650,260 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
                 </div>
               </div>
 
-              {/* Clear All Ink Quick Action */}
-              {onClearAllInk && (
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+              {/* Clear All Ink & Clear Canvas Actions */}
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+                {onClearAllInk && (
                   <button
                     type="button"
                     onClick={onClearAllInk}
                     className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-700 dark:text-rose-300 font-semibold transition cursor-pointer text-xs"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Clear All Ink Annotations</span>
+                    <span>Clear Ink Annotations</span>
                   </button>
-                </div>
-              )}
+                )}
+                {onClearCanvas && (
+                  <button
+                    type="button"
+                    onClick={onClearCanvas}
+                    className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-600 dark:hover:text-rose-400 text-slate-600 dark:text-slate-300 font-medium transition cursor-pointer text-[11px]"
+                  >
+                    <span>Clear Entire Canvas...</span>
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
-          {/* Standard Element / Creation Property Controls */}
-          {!(activeTool === 'eraser' && !hasSelection) && (
+          {/* Dedicated Image Properties Panel (no irrelevant stroke controls!) */}
+          {isImageElement && singleElement && (
+            <div className="space-y-3.5">
+              {/* Dimensions & Aspect Lock */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                    <span>Dimensions (px)</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateSelected({ aspectLocked: singleElement.aspectLocked === false ? true : false })
+                    }
+                    className={`flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border transition cursor-pointer ${
+                      singleElement.aspectLocked !== false
+                        ? 'border-[#2563EB]/40 bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#60A5FA]'
+                        : 'border-slate-200 dark:border-slate-700 text-slate-500'
+                    }`}
+                    title={singleElement.aspectLocked !== false ? 'Unlock aspect ratio' : 'Lock aspect ratio'}
+                  >
+                    {singleElement.aspectLocked !== false ? (
+                      <>
+                        <Link2 className="w-3 h-3" />
+                        <span>Locked</span>
+                      </>
+                    ) : (
+                      <>
+                        <Unlink2 className="w-3 h-3" />
+                        <span>Free</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[10px] text-slate-500 block mb-0.5">Width</label>
+                    <input
+                      type="number"
+                      min={20}
+                      value={Math.round(singleElement.width)}
+                      onChange={(e) => {
+                        const newW = Math.max(20, parseInt(e.target.value, 10) || 20);
+                        if (singleElement.aspectLocked !== false && singleElement.width > 0) {
+                          const ratio =
+                            singleElement.naturalWidth && singleElement.naturalHeight
+                              ? singleElement.naturalHeight / singleElement.naturalWidth
+                              : singleElement.height / singleElement.width;
+                          onUpdateSelected({ width: newW, height: Math.max(20, Math.round(newW * ratio)) });
+                        } else {
+                          onUpdateSelected({ width: newW });
+                        }
+                      }}
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-500 block mb-0.5">Height</label>
+                    <input
+                      type="number"
+                      min={20}
+                      value={Math.round(singleElement.height)}
+                      onChange={(e) => {
+                        const newH = Math.max(20, parseInt(e.target.value, 10) || 20);
+                        if (singleElement.aspectLocked !== false && singleElement.height > 0) {
+                          const ratio =
+                            singleElement.naturalWidth && singleElement.naturalHeight
+                              ? singleElement.naturalWidth / singleElement.naturalHeight
+                              : singleElement.width / singleElement.height;
+                          onUpdateSelected({ height: newH, width: Math.max(20, Math.round(newH * ratio)) });
+                        } else {
+                          onUpdateSelected({ height: newH });
+                        }
+                      }}
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                {singleElement.naturalWidth && singleElement.naturalHeight && (
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                    Original asset: {singleElement.naturalWidth} × {singleElement.naturalHeight} px
+                  </p>
+                )}
+              </div>
+
+              {/* Position X / Y */}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] text-slate-500 block mb-0.5">Position X</label>
+                  <input
+                    type="number"
+                    value={Math.round(singleElement.x)}
+                    onChange={(e) => onUpdateSelected({ x: parseInt(e.target.value, 10) || 0 })}
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-slate-500 block mb-0.5">Position Y</label>
+                  <input
+                    type="number"
+                    value={Math.round(singleElement.y)}
+                    onChange={(e) => onUpdateSelected({ y: parseInt(e.target.value, 10) || 0 })}
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs tabular-nums"
+                  />
+                </div>
+              </div>
+
+              {/* Rotation & Flip */}
+              <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-between">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300">Rotation</label>
+                  <span className="font-mono text-slate-500 tabular-nums">{Math.round(singleElement.rotation || 0)}°</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={360}
+                  step={1}
+                  value={Math.round(singleElement.rotation || 0)}
+                  onChange={(e) => onUpdateSelected({ rotation: parseInt(e.target.value, 10) })}
+                  className="w-full accent-[#2563EB] cursor-pointer"
+                />
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSelected({ rotation: ((singleElement.rotation || 0) + 90) % 360 })}
+                    className="py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-1 text-[11px] font-medium cursor-pointer"
+                  >
+                    <RotateCw className="w-3.5 h-3.5" />
+                    <span>+90°</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSelected({ flipH: !singleElement.flipH })}
+                    className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1 text-[11px] font-medium cursor-pointer ${
+                      singleElement.flipH
+                        ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <FlipHorizontal className="w-3.5 h-3.5" />
+                    <span>Flip H</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSelected({ flipV: !singleElement.flipV })}
+                    className={`py-1.5 px-2 rounded-lg border flex items-center justify-center gap-1 text-[11px] font-medium cursor-pointer ${
+                      singleElement.flipV
+                        ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <FlipVertical className="w-3.5 h-3.5" />
+                    <span>Flip V</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Opacity */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300">Opacity</label>
+                  <span className="font-mono text-slate-500 tabular-nums">{Math.round(opacity * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.1"
+                  max="1"
+                  step="0.05"
+                  value={opacity}
+                  onChange={(e) => handleOpacityChange(parseFloat(e.target.value))}
+                  className="w-full accent-[#2563EB] cursor-pointer"
+                />
+              </div>
+
+              {/* Image Quick Actions */}
+              <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <div className="grid grid-cols-2 gap-1.5">
+                  {onFitImageToViewport && (
+                    <button
+                      type="button"
+                      onClick={() => onFitImageToViewport(singleElement)}
+                      className="py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-1 text-[11px] font-medium cursor-pointer"
+                    >
+                      <Maximize2 className="w-3 h-3" />
+                      <span>Fit View</span>
+                    </button>
+                  )}
+                  {onRestoreImageOriginalSize && (
+                    <button
+                      type="button"
+                      onClick={() => onRestoreImageOriginalSize(singleElement)}
+                      className="py-1.5 px-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-1 text-[11px] font-medium cursor-pointer"
+                    >
+                      <span>Original Size</span>
+                    </button>
+                  )}
+                </div>
+
+                {onReplaceImage && (
+                  <button
+                    type="button"
+                    onClick={() => onReplaceImage(singleElement)}
+                    className="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>Replace Image</span>
+                  </button>
+                )}
+
+                {onSetImageAsBackground && (
+                  <button
+                    type="button"
+                    onClick={() => onSetImageAsBackground(singleElement)}
+                    className="w-full py-1.5 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 text-[11px] font-medium cursor-pointer"
+                  >
+                    <Layers className="w-3 h-3" />
+                    <span>Set as Background (Lock Behind)</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Standard Element / Creation Property Controls (Hidden for Images, PDFs & Eraser) */}
+          {!(activeTool === 'eraser' && !hasSelection) && !isMediaElement && (
             <>
           {/* Sticky Note Color Palette */}
       {isStickyElement && (
@@ -639,6 +924,23 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
               />
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Low-Contrast Ink Suggestion (non-destructive) */}
+      {isLowContrastInk && (
+        <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-[11px] text-amber-800 dark:text-amber-200 flex items-start justify-between gap-2">
+          <div className="flex items-start gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+            <span className="leading-snug">Low contrast on this background.</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleColorChange(suggestedContrastColor)}
+            className="px-2 py-0.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0 cursor-pointer"
+          >
+            Use {suggestedContrastColor === '#FFFFFF' ? 'White' : 'Dark'}
+          </button>
         </div>
       )}
 

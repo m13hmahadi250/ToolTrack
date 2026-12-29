@@ -1,41 +1,42 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Search,
   ArrowRight,
-  Sparkles,
-  CheckCircle2,
   ChevronDown,
-  ChevronUp,
-  FileText,
   Clock,
-  Trash2,
   Star,
-  PenTool,
-  Image as ImageIcon,
-  FileSpreadsheet,
-  Layers,
-  ArrowRightLeft,
+  Trash2,
   X,
+  ShieldCheck,
+  WifiOff,
+  Zap,
   FileQuestion,
-  FileCode2,
-  Wand2,
-  Scissors,
-  Minimize2,
-  LayoutGrid,
   Code2,
-  Terminal,
 } from 'lucide-react';
 import { useToolTrack } from '../../context/ToolTrackContext';
 import { TOOLS_LIST } from '../../data/toolsList';
 import { getIconComponent } from '../common/MegaMenu';
 import { GlobalToolSearch } from '../common/GlobalToolSearch';
 import { searchTools, getCategoryLabel } from '../../lib/searchEngine';
+import { getToolAccent, getAccentByKey, type CategoryAccentKey } from '../../lib/categoryAccents';
 import { ToolCardSkeletonGrid } from '../common/SkeletonLoader';
+import { HeroShowcase } from './HeroShowcase';
+import { FeaturedBentoGrid } from './FeaturedBentoGrid';
+import { FlagshipSuites } from './FlagshipSuites';
+
+const DEFAULT_QUICK_ACCESS_IDS = [
+  'compress-pdf',
+  'merge-pdf',
+  'image-compressor',
+  'image-submission-compressor',
+  'compiler',
+  'whiteboard',
+];
 
 export const HomePage: React.FC = () => {
   const {
     setActiveToolId,
-    t,
     recentToolIds,
     clearRecentTools,
     favoriteToolIds,
@@ -44,72 +45,66 @@ export const HomePage: React.FC = () => {
     clearFavoriteTools,
   } = useToolTrack();
 
+  const shouldReduceMotion = useReducedMotion();
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [isSwitchingCategory, setIsSwitchingCategory] = useState(false);
   const [directoryFilter, setDirectoryFilter] = useState('');
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  // Derive recently accessed tools list
-  const recentTools = useMemo(() => {
-    return (recentToolIds || [])
-      .map((id) => TOOLS_LIST.find((t) => t.id === id))
-      .filter(Boolean) as typeof TOOLS_LIST;
-  }, [recentToolIds]);
+  const recentTools = useMemo(
+    () =>
+      (recentToolIds || [])
+        .map((id) => TOOLS_LIST.find((t) => t.id === id))
+        .filter((t): t is (typeof TOOLS_LIST)[number] => Boolean(t)),
+    [recentToolIds]
+  );
 
-  // Derive favorite tools list
-  const favoriteTools = useMemo(() => {
-    return (favoriteToolIds || [])
+  const favoriteTools = useMemo(
+    () =>
+      (favoriteToolIds || [])
+        .map((id) => TOOLS_LIST.find((t) => t.id === id))
+        .filter((t): t is (typeof TOOLS_LIST)[number] => Boolean(t)),
+    [favoriteToolIds]
+  );
+
+  const quickAccessTools = useMemo(() => {
+    if (recentTools.length >= 4) return recentTools.slice(0, 6);
+    const seen = new Set(recentTools.map((t) => t.id));
+    const fill = DEFAULT_QUICK_ACCESS_IDS.filter((id) => !seen.has(id))
       .map((id) => TOOLS_LIST.find((t) => t.id === id))
-      .filter(Boolean) as typeof TOOLS_LIST;
-  }, [favoriteToolIds]);
+      .filter((t): t is (typeof TOOLS_LIST)[number] => Boolean(t));
+    return [...recentTools, ...fill].slice(0, 6);
+  }, [recentTools]);
 
   const handleCategorySelect = (categoryId: string) => {
     if (categoryId === activeCategory) return;
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!prefersReducedMotion) {
+    if (!shouldReduceMotion) {
       setIsSwitchingCategory(true);
-      setTimeout(() => {
-        setIsSwitchingCategory(false);
-      }, 140);
+      setTimeout(() => setIsSwitchingCategory(false), 120);
     }
     setActiveCategory(categoryId);
   };
 
-  // Listen for category selection events (e.g. from header dropdown "View All")
   useEffect(() => {
     const handleSelectCategory = (e: Event) => {
       const customEvent = e as CustomEvent<{ categoryId: string }>;
-      if (customEvent.detail && customEvent.detail.categoryId) {
-        const catId = customEvent.detail.categoryId;
-        const prefersReducedMotion =
-          typeof window !== 'undefined' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!prefersReducedMotion) {
-          setIsSwitchingCategory(true);
-          setTimeout(() => {
-            setIsSwitchingCategory(false);
-          }, 140);
-        }
-        setActiveCategory(catId);
+      if (customEvent.detail?.categoryId) {
+        setActiveCategory(customEvent.detail.categoryId);
       }
     };
-
     window.addEventListener('tooltrack:select-category', handleSelectCategory);
-    return () => {
-      window.removeEventListener('tooltrack:select-category', handleSelectCategory);
-    };
+    return () => window.removeEventListener('tooltrack:select-category', handleSelectCategory);
   }, []);
 
-  const categories: { id: string; label: string; count: number }[] = [
-    { id: 'all', label: 'All Tools', count: TOOLS_LIST.length },
+  const categories: { id: string; label: string; count: number; accent: CategoryAccentKey }[] = [
+    { id: 'all', label: 'All Tools', count: TOOLS_LIST.length, accent: 'default' },
     {
       id: 'pdf',
-      label: 'PDF & Documents',
+      label: 'PDF Tools',
       count: TOOLS_LIST.filter((t) =>
         ['page-tools', 'organize', 'optimize', 'security', 'inspector'].includes(t.category)
       ).length,
+      accent: 'pdf',
     },
     {
       id: 'convert',
@@ -117,55 +112,40 @@ export const HomePage: React.FC = () => {
       count: TOOLS_LIST.filter((t) =>
         ['convert-to-pdf', 'convert-from-pdf'].includes(t.category)
       ).length,
+      accent: 'office',
     },
     {
       id: 'image-tools',
-      label: 'Image Studio',
+      label: 'Image Tools',
       count: TOOLS_LIST.filter((t) => t.category === 'image-tools').length,
-    },
-    {
-      id: 'ocr',
-      label: 'OCR & Scanner',
-      count: TOOLS_LIST.filter((t) => t.category === 'ocr').length,
-    },
-    {
-      id: 'student-tools',
-      label: 'Student Suite',
-      count: TOOLS_LIST.filter((t) => t.category === 'student-tools').length,
+      accent: 'image',
     },
     {
       id: 'design-tools',
-      label: 'Design & Canvas',
+      label: 'Whiteboard & Design',
       count: TOOLS_LIST.filter((t) => t.category === 'design-tools').length,
+      accent: 'whiteboard',
+    },
+    {
+      id: 'student-tools',
+      label: 'Student Tools',
+      count: TOOLS_LIST.filter((t) => t.category === 'student-tools').length,
+      accent: 'student',
+    },
+    {
+      id: 'ocr',
+      label: 'OCR',
+      count: TOOLS_LIST.filter((t) => t.category === 'ocr').length,
+      accent: 'student',
     },
     {
       id: 'utilities',
-      label: 'Everyday Utilities',
+      label: 'Developer & Utilities',
       count: TOOLS_LIST.filter((t) => t.category === 'utilities').length,
-    },
-    {
-      id: 'security',
-      label: 'Security',
-      count: TOOLS_LIST.filter((t) => t.category === 'security').length,
+      accent: 'developer',
     },
   ];
 
-  // Exactly 8 high-utility quick action tools near the top
-  const popularTools = useMemo(() => {
-    const curatedIds = [
-      'compiler',
-      'pdf-to-word',
-      'compress-pdf',
-      'merge-pdf',
-      'image-compressor',
-      'image-background-remover',
-      'whiteboard',
-      'image-converter',
-    ];
-    return curatedIds.map((id) => TOOLS_LIST.find((t) => t.id === id)).filter(Boolean) as typeof TOOLS_LIST;
-  }, []);
-
-  // Filtered tools directory
   const displayedTools = useMemo(() => {
     let baseList = TOOLS_LIST;
 
@@ -178,10 +158,6 @@ export const HomePage: React.FC = () => {
         baseList = TOOLS_LIST.filter((tool) =>
           ['convert-to-pdf', 'convert-from-pdf'].includes(tool.category)
         );
-      } else if (activeCategory === 'ocr') {
-        baseList = TOOLS_LIST.filter((tool) => tool.category === 'ocr');
-      } else if (activeCategory === 'utilities') {
-        baseList = TOOLS_LIST.filter((tool) => tool.category === 'utilities');
       } else {
         baseList = TOOLS_LIST.filter((tool) => tool.category === activeCategory);
       }
@@ -191,650 +167,506 @@ export const HomePage: React.FC = () => {
       return baseList;
     }
 
-    const scoredResults = searchTools(directoryFilter, 40);
+    const scoredResults = searchTools(directoryFilter, 50);
     const scoredIds = new Set(scoredResults.map((s) => s.tool.id));
     return baseList.filter((tool) => scoredIds.has(tool.id));
   }, [directoryFilter, activeCategory]);
 
+  const scrollToDirectory = () => {
+    document.getElementById('tools-directory')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   const faqs = [
     {
-      q: 'How does the Online & Offline Python, C & C++ Compiler work?',
-      a: 'The ToolTrack Compiler (/compiler) lets you write, compile, and run Python 3.12, C17, and C++20 directly in your browser with syntax highlighting, STDIN input, terminal output, and scientific Python libraries (NumPy, pandas, Matplotlib, scikit-learn). Once the core runtime and selected packages are cached locally via the Offline Manager, supported programs run even without an internet connection.',
+      q: 'Do my files stay on my device?',
+      a: 'Most ToolTrack utilities — including PDF merging, splitting, compression, OCR, Whiteboard, image utilities, and core browser compiler features — run locally inside your browser. When optional server-assisted routes are used, files are handled transiently and are not permanently stored.',
     },
     {
-      q: 'Are my files and source code uploaded or stored on any server?',
-      a: 'No. ToolTrack processes your PDFs, documents, images, and code locally in your browser memory using WebAssembly and HTML5 APIs. Your private files remain on your device.',
+      q: 'Can I use the Python, C, and C++ Compiler offline?',
+      a: 'Yes for supported browser runtimes. Open the Compiler and download the runtime packages you need via the Offline Manager. Once cached locally, Python 3.12 (including NumPy, pandas, Matplotlib, and scikit-learn) runs without an active internet connection.',
     },
     {
-      q: 'Do tools like calculators, password generators, and QR codes work offline?',
-      a: 'Yes. Once loaded, ToolTrack functions as a Progressive Web App (PWA). Text utilities, QR generators, calculators, the Whiteboard, cached Compiler runtimes, and local PDF tools continue working without an active internet connection.',
+      q: 'Do I need an account or subscription?',
+      a: 'No sign-up, account, or payment is required to use ToolTrack. Your favorite tools, recent history, searches, and local whiteboard drafts stay saved in your browser storage.',
     },
     {
-      q: 'How does the Whiteboard tool work and do I need to register?',
-      a: 'The Whiteboard is an infinite vector canvas for drawing, diagramming, classroom presentations, and PDF annotations. No login, account, or credit card is ever required.',
+      q: 'Are the homepage previews real processing outputs?',
+      a: 'No. The interactive previews in the hero and flagship showcase sections are lightweight visual examples so the homepage loads instantly without pulling down compiler, PDF, or OCR runtimes. Open any tool for live file processing or code execution.',
     },
     {
-      q: 'Can I use ToolTrack on mobile phones and tablets?',
-      a: 'Yes. Every tool interface is responsive and optimized for smartphones, iPads, Android tablets, Chromebooks, laptops, and desktop browsers.',
-    },
-    {
-      q: 'How are my favorites, projects, and recent tools stored?',
-      a: 'Your favorites, compiler projects, and recent tool history are saved inside your local browser storage (localStorage and IndexedDB) on your device.',
+      q: 'Does ToolTrack work on phones and tablets?',
+      a: 'Yes. Layouts adapt cleanly across desktop monitors, laptops, tablets, and mobile phones, and you can install ToolTrack as a Progressive Web App (PWA) for quick launching.',
     },
   ];
 
+  const heroFade = shouldReduceMotion
+    ? {}
+    : {
+        initial: { opacity: 0, y: 14 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.32, ease: [0.16, 1, 0.3, 1] as const },
+      };
+
   return (
-    <div className="space-y-14 sm:space-y-16 pb-12 animate-fade-in">
-      {/* ========================================================================= */}
-      {/* 1. DISTINCTIVE CENTERED HERO EXPERIENCE                                   */}
-      {/* ========================================================================= */}
-      <section className="relative pt-4 pb-2 sm:pt-8 sm:pb-4 max-w-3xl mx-auto text-center space-y-6">
-        {/* Subtle decorative glow element in background */}
+    <div className="w-full">
+      {/* ================================================================= */}
+      {/* 1. ASYMMETRIC SPLIT-SCREEN HERO                                   */}
+      {/* ================================================================= */}
+      <section className="relative overflow-x-clip border-b border-[#E2E8F0]/70 dark:border-[#1F2A3E]/70 tt-ambient-hero">
+        {/* Subtle hairline background pattern */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-full max-w-4xl h-80 bg-gradient-to-b from-[#2563EB]/10 via-[#7C3AED]/5 to-transparent blur-3xl -z-10"
+          className="pointer-events-none absolute inset-0 tt-subtle-grid [mask-image:radial-gradient(ellipse_75%_65%_at_50%_20%,#000_25%,transparent_100%)]"
         />
 
-        {/* Primary Headline */}
-        <div className="space-y-3">
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight leading-[1.08] text-balance">
-            One Workspace.{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#7C3AED] dark:from-[#3B82F6] dark:via-[#60A5FA] dark:to-[#8B5CF6]">
-              More Possibilities.
-            </span>
-          </h1>
-          <p className="text-base sm:text-lg text-[#475569] dark:text-[#CBD5E1] leading-relaxed max-w-2xl mx-auto text-balance font-normal">
-            Your all-in-one workspace for PDF, document, image, coding, Whiteboard, and productivity tools. Convert, compress, edit, and organize files, or write and run Python, C, and C++ directly in your browser.
-          </p>
-        </div>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Column: Value Prop + Smart Search + CTAs */}
+            <motion.div {...heroFade} className="lg:col-span-5 space-y-6 text-left">
+              <div className="space-y-4">
+                <p className="text-xs font-semibold tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
+                  ToolTrack · Local-first productivity workspace
+                </p>
 
-        {/* Prominent Search Field with Isolated Command Bar */}
-        <div className="pt-2 max-w-2xl mx-auto space-y-3.5">
-          <GlobalToolSearch
-            variant="home"
-            placeholder="Search 60+ tools (e.g., Python compiler, PDF to Word, compress, Whiteboard)..."
-          />
+                <h1 className="tt-display-hero font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  Create. Convert. Code.
+                  <span className="block text-transparent bg-clip-text bg-gradient-to-r from-[#2563EB] to-[#4F46E5] dark:from-[#60A5FA] dark:to-[#A5B4FC]">
+                    All in one place.
+                  </span>
+                </h1>
 
-          {/* Quick Jump Suggestions */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-            <span className="font-semibold text-[#475569] dark:text-[#CBD5E1] shrink-0">Popular:</span>
-            {[
-              { id: 'compiler', label: 'Python / C++ Compiler' },
-              { id: 'pdf-to-word', label: 'PDF to Word' },
-              { id: 'compress-pdf', label: 'Compress PDF' },
-              { id: 'merge-pdf', label: 'Merge PDF' },
-              { id: 'image-compressor', label: 'Compress Image' },
-              { id: 'image-background-remover', label: 'Remove BG' },
-              { id: 'whiteboard', label: 'Whiteboard' },
-              { id: 'qr-code-generator', label: 'QR Generator' },
-            ].map((s) => (
-              <button
-                key={s.id}
-                onClick={() => setActiveToolId(s.id)}
-                className="px-2.5 py-1 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] dark:bg-[#1E293B] dark:hover:bg-[#334155] text-[#0F172A] dark:text-[#F8FAFC] transition cursor-pointer text-[11px] font-medium border border-[#E2E8F0] dark:border-[#1E293B]"
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
+                <p className="text-base sm:text-[17px] text-[#475569] dark:text-[#AAB6CC] leading-relaxed max-w-lg">
+                  From everyday file conversions to coding and creative whiteboards, bring your entire workflow together.
+                </p>
+              </div>
 
-        {/* Core Value Props Guarantee Strip */}
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-[#64748B] dark:text-[#94A3B8] pt-4 border-t border-[#E2E8F0]/80 dark:border-[#1E293B]/80">
-          <div className="flex items-center gap-1.5 text-[#475569] dark:text-[#CBD5E1]">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-            <span>Zero Server Uploads</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-[#475569] dark:text-[#CBD5E1]">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#3B82F6] shrink-0" />
-            <span className="tabular-nums">{TOOLS_LIST.length}+ Built-In Utilities</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-[#475569] dark:text-[#CBD5E1]">
-            <CheckCircle2 className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-            <span>Free &amp; Offline-Ready</span>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 2. FREQUENTLY USED TOOLS (COMPACT, HIGH-VALUE CURATED 8 TOOLS)             */}
-      {/* ========================================================================= */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
-              Popular Tools
-            </h2>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-              Direct access to our most used coding, PDF, image, document, and canvas tools
-            </p>
-          </div>
-          <button
-            onClick={() => {
-              setActiveCategory('all');
-              const el = document.getElementById('tools-directory');
-              if (el) el.scrollIntoView({ behavior: 'smooth' });
-            }}
-            className="text-xs font-semibold text-[#2563EB] dark:text-[#3B82F6] hover:underline flex items-center gap-1 cursor-pointer tabular-nums"
-          >
-            <span>View All {TOOLS_LIST.length} Tools</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          {popularTools.map((tool) => {
-            const Icon = getIconComponent(tool.iconName);
-            const isFav = isFavoriteTool(tool.id);
-
-            return (
-              <div
-                key={tool.id}
-                onClick={() => setActiveToolId(tool.id)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setActiveToolId(tool.id);
-                  }
-                }}
-                className="p-4 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] hover:border-[#2563EB] dark:hover:border-[#3B82F6] hover:shadow-md tool-card-interactive text-left group cursor-pointer flex flex-col justify-between min-h-[148px] relative"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#3B82F6] flex items-center justify-center group-hover:scale-105 transition-transform">
-                      <Icon className="w-4.5 h-4.5" />
-                    </div>
-
+              {/* Intelligent Search Bar */}
+              <div className="space-y-2.5 max-w-xl">
+                <GlobalToolSearch
+                  variant="home"
+                  placeholder="Try “Reduce photo size”, “Write Python”, “200 KB photo”..."
+                />
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569] dark:text-[#AAB6CC] pl-0.5">
+                  <span>Quick jump:</span>
+                  {[
+                    { id: 'merge-pdf', label: 'Merge PDF' },
+                    { id: 'image-compressor', label: 'Compress Photo' },
+                    { id: 'compiler', label: 'Python IDE' },
+                    { id: 'whiteboard', label: 'Whiteboard' },
+                  ].map((item) => (
                     <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleFavoriteTool(tool.id);
-                      }}
-                      className="p-1 rounded-md text-slate-300 dark:text-slate-600 hover:text-amber-500 transition cursor-pointer"
-                      title={isFav ? 'Remove favorite' : 'Add to favorites'}
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveToolId(item.id)}
+                      className="font-medium text-[#0F172A] dark:text-[#E2E8F0] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition cursor-pointer"
                     >
-                      <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-amber-400 text-amber-500' : ''}`} />
+                      {item.label}
                     </button>
-                  </div>
-
-                  <div>
-                    <div className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] mb-0.5">
-                      {getCategoryLabel(tool.category)}
-                    </div>
-                    <h3 className="font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-[#2563EB] dark:group-hover:text-[#3B82F6] transition leading-snug break-words">
-                      {tool.name}
-                    </h3>
-                    <p className="text-xs text-[#64748B] dark:text-[#94A3B8] line-clamp-2 mt-1 leading-relaxed">
-                      {tool.description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="pt-2 text-xs font-semibold text-[#2563EB] dark:text-[#3B82F6] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                  <span>Open tool</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  ))}
                 </div>
               </div>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* ========================================================================= */}
-      {/* 3. FEATURED COMPILER PRESENTATION & INTERACTIVE WHITEBOARD                 */}
-      {/* ========================================================================= */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Dedicated Online & Offline Compiler Feature Presentation (7 cols on lg) */}
-        <div className="lg:col-span-7 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1220] via-[#111827] to-[#0F172A] border border-[#1E293B] p-6 sm:p-7 text-white shadow-xl flex flex-col justify-between gap-5">
-          <div className="space-y-3 text-left">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#60A5FA]">
-                <Code2 className="w-4 h-4 text-[#60A5FA]" />
-                <span>Featured IDE · Python 3.12, C17 &amp; C++20</span>
-              </div>
-              <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                Online &amp; Offline Ready
-              </span>
-            </div>
-
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-              Online &amp; Offline Python, C &amp; C++ Compiler
-            </h2>
-
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Write, compile, and execute Python, C, and C++ directly in your browser with VS Code-grade editing, STDIN/STDOUT console, scientific Python libraries, Matplotlib plot rendering, and local runtime caching for offline coding.
-            </p>
-
-            {/* Lightweight Static Code & Console Visual Preview (zero runtime overhead) */}
-            <div className="rounded-xl bg-[#070B14] border border-slate-800/90 overflow-hidden font-mono text-[11px] leading-relaxed shadow-inner">
-              <div className="px-3 py-1.5 bg-[#0F172A] border-b border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
-                <div className="flex items-center gap-2">
-                  <span className="text-blue-400 font-semibold">main.py</span>
-                  <span>·</span>
-                  <span>solution.cpp</span>
-                </div>
-                <span className="text-emerald-400 flex items-center gap-1">
-                  <Terminal className="w-3 h-3" /> Ready
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-800/80">
-                <div className="p-3 space-y-0.5 text-slate-200">
-                  <div>
-                    <span className="text-purple-400">import</span> numpy <span className="text-purple-400">as</span> np
-                  </div>
-                  <div>
-                    scores = np.array([<span className="text-amber-300">88, 92, 95, 99</span>])
-                  </div>
-                  <div>
-                    <span className="text-sky-400">print</span>(f<span className="text-emerald-300">"Mean: &#123;scores.mean():.1f&#125;"</span>)
-                  </div>
-                </div>
-                <div className="p-3 bg-[#090E1A] space-y-1 text-slate-300">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Console Output</div>
-                  <div className="text-emerald-400">Mean: 93.5</div>
-                  <div className="text-[10px] text-slate-400">Finished in 18 ms · 0 errors</div>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-xs text-slate-300 pt-1">
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                Python, C &amp; C++
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                NumPy, pandas &amp; Plots
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                Syntax &amp; Autocomplete
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                STDIN &amp; Console Output
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                Cached Offline Mode
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                Practice &amp; Classroom
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={() => setActiveToolId('compiler')}
-              className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-[#2563EB]/25 transition cursor-pointer"
-            >
-              <Code2 className="w-4 h-4" />
-              <span>Launch Compiler (/compiler)</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveCategory('utilities');
-                const el = document.getElementById('tools-directory');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-medium text-xs flex items-center justify-center gap-1.5 transition cursor-pointer border border-white/10"
-            >
-              <span>Developer &amp; Utility Tools</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Interactive Infinite Whiteboard Showcase (5 cols on lg) */}
-        <div className="lg:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#0B1220] border border-[#1E293B] p-6 sm:p-7 text-white shadow-xl flex flex-col justify-between gap-5">
-          <div className="space-y-3 text-left">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#60A5FA]">
-              <Sparkles className="w-3.5 h-3.5 text-[#60A5FA]" />
-              <span>Visual Studio · 100% Client-Side Vector Canvas</span>
-            </div>
-
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-              Interactive Infinite Whiteboard &amp; PDF Annotation
-            </h2>
-
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Sketch diagrams, brainstorm workflows, import and annotate PDF lecture slides, and draw with precision tools. Instant launch with hardware-accelerated rendering and export to vector PDF, PNG, or SVG.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs text-slate-300 pt-1">
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                Infinite Pan &amp; Zoom
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                PDF &amp; Image Markup
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                Smart Shapes &amp; Connectors
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                Vector PDF &amp; SVG Export
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={() => setActiveToolId('whiteboard')}
-              className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-[#2563EB]/25 transition cursor-pointer"
-            >
-              <PenTool className="w-4 h-4" />
-              <span>Launch Whiteboard</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveCategory('design-tools');
-                const el = document.getElementById('tools-directory');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-medium text-xs flex items-center justify-center gap-1.5 transition cursor-pointer border border-white/10"
-            >
-              <span>Design Tools</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* 4. MAIN TOOL CATEGORIES DIRECTORY & DEDICATED DIRECTORY FILTER            */}
-      {/* ========================================================================= */}
-      <section id="tools-directory" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
-              All Tool Categories
-            </h2>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-              Browse by domain or filter instantly with keyword search
-            </p>
-          </div>
-
-          {/* Dedicated Directory Filter Bar */}
-          <div className="flex items-center gap-2">
-            <div className="relative w-48 sm:w-60">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-[#94A3B8]" />
-              <input
-                type="text"
-                value={directoryFilter}
-                onChange={(e) => setDirectoryFilter(e.target.value)}
-                placeholder="Filter tools..."
-                className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-white dark:bg-[#111827] text-xs text-[#0F172A] dark:text-[#F8FAFC] border border-[#E2E8F0] dark:border-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
-              />
-              {directoryFilter && (
+              {/* Primary & Secondary CTAs */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
-                  onClick={() => setDirectoryFilter('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
+                  type="button"
+                  onClick={scrollToDirectory}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm shadow-[0_10px_24px_-10px_rgba(37,99,235,0.65)] transition cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <span>Explore all tools</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
-              )}
-            </div>
-            <span className="text-xs text-[#64748B] dark:text-[#94A3B8] font-semibold whitespace-nowrap tabular-nums">
-              {displayedTools.length} {displayedTools.length === 1 ? 'Tool' : 'Tools'}
-            </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveToolId('compiler')}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white dark:bg-[#101522] hover:bg-[#EEF2FF] dark:hover:bg-[#171E2E] text-[#0F172A] dark:text-[#F8FAFC] border border-[#E2E8F0] dark:border-[#1F2A3E] font-semibold text-sm transition cursor-pointer"
+                >
+                  <Code2 className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
+                  <span>Open Compiler</span>
+                </button>
+              </div>
+
+              {/* Honest Trust Line (no fake stats or pill soup) */}
+              <div className="pt-2 text-xs text-[#475569] dark:text-[#AAB6CC] flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+                <span>Runs locally in your browser</span>
+                <span aria-hidden="true">·</span>
+                <span>No sign-up required</span>
+                <span aria-hidden="true">·</span>
+                <span>{TOOLS_LIST.length} built-in utilities</span>
+              </div>
+            </motion.div>
+
+            {/* Right Column: Interactive 4-Tab Showcase */}
+            <motion.div
+              {...(shouldReduceMotion
+                ? {}
+                : {
+                    initial: { opacity: 0, y: 18 },
+                    animate: { opacity: 1, y: 0 },
+                    transition: { duration: 0.38, delay: 0.06, ease: [0.16, 1, 0.3, 1] as const },
+                  })}
+              className="lg:col-span-7"
+            >
+              <HeroShowcase onOpenTool={setActiveToolId} />
+            </motion.div>
           </div>
         </div>
+      </section>
 
-        {/* Category Segmented Tabs */}
-        <div
-          className="p-1 bg-[#F1F5F9] dark:bg-[#111827] rounded-xl flex items-center gap-1 overflow-x-auto scrollbar-none border border-[#E2E8F0] dark:border-[#1E293B]"
-          role="tablist"
-        >
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => handleCategorySelect(cat.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-                activeCategory === cat.id
-                  ? 'bg-white dark:bg-[#1E293B] text-[#0F172A] dark:text-[#F8FAFC] shadow-2xs font-bold border border-[#E2E8F0] dark:border-[#334155]'
-                  : 'text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:bg-white/60 dark:hover:bg-[#1E293B]/60'
-              }`}
-              role="tab"
-              aria-selected={activeCategory === cat.id}
-            >
-              <span>{cat.label}</span>
-              <span className={`text-[11px] tabular-nums ${
-                activeCategory === cat.id
-                  ? 'text-[#2563EB] dark:text-[#3B82F6] font-bold'
-                  : 'text-[#64748B] dark:text-[#94A3B8] font-normal'
-              }`}>
-                · {cat.count}
-              </span>
-            </button>
-          ))}
-        </div>
+      {/* Main Content Container */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-18 sm:space-y-22">
+        {/* ================================================================= */}
+        {/* 2. QUICK ACCESS, RECENTLY USED & FAVORITES                        */}
+        {/* ================================================================= */}
+        <section className="space-y-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              {recentTools.length > 0 ? (
+                <Clock className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+              ) : (
+                <Zap className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" />
+              )}
+              <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
+                {recentTools.length > 0 ? 'Quick access & recently used' : 'Quick access'}
+              </h2>
+            </div>
 
-        {/* Tools Grid */}
-        {isSwitchingCategory ? (
-          <ToolCardSkeletonGrid count={8} />
-        ) : displayedTools.length === 0 ? (
-          <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#3B82F6] flex items-center justify-center mx-auto">
-              <FileQuestion className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
-                No tools found for "{directoryFilter}"
-              </h3>
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1 max-w-sm mx-auto">
-                Try searching for common tools like PDF, Image, Word, Compress, Resize, OCR, QR, or Calculator.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {recentTools.length > 0 && (
               <button
                 type="button"
-                onClick={() => setDirectoryFilter('')}
-                className="px-3.5 py-2 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-xs font-semibold transition cursor-pointer shadow-2xs"
+                onClick={clearRecentTools}
+                className="text-xs text-[#475569] dark:text-[#AAB6CC] hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center gap-1 cursor-pointer transition"
               >
-                Clear Filter & Show All Tools
+                <Trash2 className="w-3 h-3" />
+                Clear history
               </button>
-            </div>
+            )}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
-            {displayedTools.map((tool, index) => {
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            {quickAccessTools.map((tool) => {
               const Icon = getIconComponent(tool.iconName);
-              const isFav = isFavoriteTool(tool.id);
-              const staggerDelayClass = `stagger-delay-${Math.min(index, 15)}`;
-
+              const accent = getToolAccent(tool.category, tool.id);
               return (
-                <div
+                <button
                   key={tool.id}
+                  type="button"
                   onClick={() => setActiveToolId(tool.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setActiveToolId(tool.id);
-                    }
-                  }}
-                  className={`p-4 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] hover:border-[#2563EB] dark:hover:border-[#3B82F6] hover:shadow-md tool-card-interactive text-left group flex flex-col justify-between h-40 cursor-pointer relative stagger-card-enter ${staggerDelayClass}`}
+                  className={`group p-3 rounded-xl bg-white dark:bg-[#101522] border border-[#E2E8F0] dark:border-[#1F2A3E] ${accent.hoverBorder} text-left flex items-center gap-2.5 transition-all hover:-translate-y-0.5 hover:shadow-sm cursor-pointer`}
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] dark:bg-[#1E293B] text-[#2563EB] dark:text-[#3B82F6] group-hover:bg-[#2563EB] group-hover:text-white dark:group-hover:bg-[#2563EB] dark:group-hover:text-white transition-colors flex items-center justify-center">
-                        <Icon className="w-4 h-4" />
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleFavoriteTool(tool.id);
-                          }}
-                          className="p-1 rounded-md text-[#64748B] dark:text-[#94A3B8] hover:text-amber-500 transition cursor-pointer"
-                          title={isFav ? 'Remove favorite' : 'Add to favorites'}
-                        >
-                          <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-amber-400 text-amber-500' : ''}`} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] mb-0.5">
-                        {getCategoryLabel(tool.category)}
-                        {tool.badge ? ` · ${tool.badge}` : ''}
-                      </div>
-                      <h3 className="font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-[#2563EB] dark:group-hover:text-[#3B82F6] transition truncate">
-                        {tool.name}
-                      </h3>
-                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8] line-clamp-2 mt-1 leading-snug">
-                        {tool.description}
-                      </p>
-                    </div>
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${accent.iconBg} ${accent.iconText}`}>
+                    <Icon className="w-4 h-4" />
                   </div>
-
-                  <div className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8] group-hover:text-[#2563EB] dark:group-hover:text-[#3B82F6] flex items-center gap-1 transition">
-                    <span>Use Tool</span>
-                    <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
-                </div>
+                  <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition">
+                    {tool.name}
+                  </span>
+                </button>
               );
             })}
           </div>
-        )}
-      </section>
 
-      {/* ========================================================================= */}
-      {/* 5. FAVORITES & RECENTLY USED                                              */}
-      {/* ========================================================================= */}
-      {(favoriteTools.length > 0 || recentTools.length > 0) && (
-        <section className="space-y-6 pt-2">
           {favoriteTools.length > 0 && (
-            <div className="space-y-3">
+            <div className="pt-2 space-y-2.5">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-1.5 tabular-nums">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-                  <span>Favorite Shortcuts · {favoriteTools.length}</span>
-                </h3>
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                  <span>Pinned favorites</span>
+                  <span className="text-[#475569] dark:text-[#AAB6CC] font-normal tabular-nums">
+                    · {favoriteTools.length}
+                  </span>
+                </div>
                 <button
+                  type="button"
                   onClick={clearFavoriteTools}
-                  className="text-[11px] text-[#64748B] hover:text-[#DC2626] cursor-pointer flex items-center gap-1 transition"
+                  className="text-[11px] text-[#475569] dark:text-[#AAB6CC] hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer transition"
                 >
-                  <Trash2 className="w-3 h-3" />
-                  <span>Clear</span>
+                  Clear
                 </button>
               </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
-                {favoriteTools.map((t) => {
-                  const Icon = getIconComponent(t.iconName);
+              <div className="flex flex-wrap gap-2">
+                {favoriteTools.map((tool) => {
+                  const Icon = getIconComponent(tool.iconName);
                   return (
-                    <div
-                      key={t.id}
-                      onClick={() => setActiveToolId(t.id)}
-                      className="p-2.5 rounded-xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] hover:border-amber-400 transition flex items-center gap-2 cursor-pointer"
+                    <button
+                      key={`pin-${tool.id}`}
+                      type="button"
+                      onClick={() => setActiveToolId(tool.id)}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/25 text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC] hover:border-amber-400 transition cursor-pointer"
                     >
-                      <Icon className="w-4 h-4 text-amber-500 shrink-0" />
-                      <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate">
-                        {t.name}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {recentTools.length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-1.5 tabular-nums">
-                  <Clock className="w-4 h-4 text-[#2563EB] dark:text-[#3B82F6]" />
-                  <span>Recently Used · {recentTools.length}</span>
-                </h3>
-                <button
-                  onClick={clearRecentTools}
-                  className="text-[11px] text-[#64748B] hover:text-[#DC2626] cursor-pointer flex items-center gap-1 transition"
-                >
-                  <Trash2 className="w-3 h-3" />
-                  <span>Clear History</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
-                {recentTools.map((t) => {
-                  const Icon = getIconComponent(t.iconName);
-                  return (
-                    <div
-                      key={t.id}
-                      onClick={() => setActiveToolId(t.id)}
-                      className="p-2.5 rounded-xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] hover:border-[#2563EB] dark:hover:border-[#3B82F6] transition flex items-center gap-2 cursor-pointer"
-                    >
-                      <Icon className="w-4 h-4 text-[#2563EB] dark:text-[#3B82F6] shrink-0" />
-                      <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate">
-                        {t.name}
-                      </span>
-                    </div>
+                      <Icon className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                      <span>{tool.name}</span>
+                    </button>
                   );
                 })}
               </div>
             </div>
           )}
         </section>
-      )}
 
-      {/* ========================================================================= */}
-      {/* 6. COMPACT FAQ ACCORDION                                                  */}
-      {/* ========================================================================= */}
-      <section className="max-w-3xl mx-auto space-y-4 pt-4">
-        <div className="text-center space-y-1">
-          <h2 className="text-lg sm:text-xl font-bold text-[#101828] dark:text-[#F2F4F7] tracking-tight">
-            Frequently Asked Questions
-          </h2>
-          <p className="text-xs text-[#667085] dark:text-[#8292A9]">
-            Clear answers regarding privacy, file limits, and offline capabilities
-          </p>
-        </div>
+        {/* ================================================================= */}
+        {/* 3. FEATURED TOOLS BENTO GRID                                      */}
+        {/* ================================================================= */}
+        <FeaturedBentoGrid onOpenTool={setActiveToolId} />
 
-        <div className="space-y-2">
-          {faqs.map((faq, idx) => {
-            const isOpen = openFaqIndex === idx;
-            return (
-              <div
-                key={idx}
-                className="rounded-xl border border-[#DCE3EF] dark:border-[#1E2D47] bg-white dark:bg-[#111C2E] overflow-hidden transition"
-              >
-                <button
-                  onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                  className="w-full p-3.5 text-left font-semibold text-xs sm:text-sm text-[#101828] dark:text-[#F2F4F7] flex items-center justify-between gap-3 cursor-pointer"
-                >
-                  <span>{faq.q}</span>
-                  {isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-[#2563EB] dark:text-[#3B82F6] shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-[#667085] shrink-0" />
-                  )}
-                </button>
+        {/* ================================================================= */}
+        {/* 4. FLAGSHIP PRODUCT SHOWCASE (Compiler, Whiteboard, Student Suite)*/}
+        {/* ================================================================= */}
+        <FlagshipSuites onOpenTool={setActiveToolId} />
 
-                {isOpen && (
-                  <div className="px-3.5 pb-3.5 text-xs text-[#344054] dark:text-[#B8C4D6] leading-relaxed border-t border-[#DCE3EF] dark:border-[#1E2D47] pt-2.5">
-                    {faq.a}
-                  </div>
+        {/* ================================================================= */}
+        {/* 5. COMPLETE SEARCHABLE TOOL DIRECTORY                             */}
+        {/* ================================================================= */}
+        <section id="tools-directory" className="scroll-mt-24 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="tt-display-section font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                All tools directory
+              </h2>
+              <p className="text-sm text-[#475569] dark:text-[#AAB6CC] tabular-nums">
+                Browse all {TOOLS_LIST.length} utilities by category or filter by keyword.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2 h-9 px-3 rounded-xl bg-white dark:bg-[#101522] border border-[#E2E8F0] dark:border-[#1F2A3E] focus-within:border-[#2563EB] dark:focus-within:border-[#60A5FA] focus-within:ring-2 focus-within:ring-[#2563EB]/15 w-56 sm:w-64 transition">
+                <Search className="w-3.5 h-3.5 text-[#475569] dark:text-[#AAB6CC] shrink-0" />
+                <input
+                  type="text"
+                  value={directoryFilter}
+                  onChange={(e) => setDirectoryFilter(e.target.value)}
+                  placeholder="Filter tools..."
+                  className="flex-1 min-w-0 bg-transparent border-none text-xs sm:text-sm text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none"
+                />
+                {directoryFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setDirectoryFilter('')}
+                    className="text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+                    aria-label="Clear filter"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
                 )}
               </div>
-            );
-          })}
-        </div>
-      </section>
+              <span className="text-xs font-medium text-[#475569] dark:text-[#AAB6CC] whitespace-nowrap tabular-nums">
+                {displayedTools.length} shown
+              </span>
+            </div>
+          </div>
+
+          {/* Category Filter Tabs */}
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1"
+            role="tablist"
+            aria-label="Tool categories"
+          >
+            {categories.map((cat) => {
+              const active = activeCategory === cat.id;
+              const accent = getAccentByKey(cat.accent);
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleCategorySelect(cat.id)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap cursor-pointer transition border ${
+                    active
+                      ? 'bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#080B14] border-transparent font-semibold'
+                      : 'bg-white dark:bg-[#101522] text-[#475569] dark:text-[#AAB6CC] border-[#E2E8F0] dark:border-[#1F2A3E] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:border-[#CBD5E1] dark:hover:border-[#2E3A54]'
+                  }`}
+                >
+                  {cat.id !== 'all' && (
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        active ? 'bg-current opacity-80' : accent.dot
+                      }`}
+                    />
+                  )}
+                  <span>{cat.label}</span>
+                  <span className="opacity-65 tabular-nums">{cat.count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Uniform Compact Grid */}
+          {isSwitchingCategory ? (
+            <ToolCardSkeletonGrid count={8} />
+          ) : displayedTools.length === 0 ? (
+            <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#101522] border border-[#E2E8F0] dark:border-[#1F2A3E] space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-[#EEF2FF] dark:bg-[#171E2E] text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center mx-auto">
+                <FileQuestion className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
+                  No tools found for “{directoryFilter}”
+                </h3>
+                <p className="text-xs text-[#475569] dark:text-[#AAB6CC] max-w-sm mx-auto">
+                  Try another keyword or clear your filter to browse all tools.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDirectoryFilter('');
+                  setActiveCategory('all');
+                }}
+                className="px-4 py-2 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-xs font-semibold transition cursor-pointer"
+              >
+                Show all tools
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              {displayedTools.map((tool) => {
+                const Icon = getIconComponent(tool.iconName);
+                const accent = getToolAccent(tool.category, tool.id);
+                const isFav = isFavoriteTool(tool.id);
+
+                return (
+                  <div
+                    key={tool.id}
+                    onClick={() => setActiveToolId(tool.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveToolId(tool.id);
+                      }
+                    }}
+                    className={`group p-4 rounded-2xl bg-white dark:bg-[#101522] border border-[#E2E8F0] dark:border-[#1F2A3E] ${accent.hoverBorder} hover:shadow-sm transition-all duration-150 hover:-translate-y-0.5 text-left flex flex-col justify-between min-h-[144px] cursor-pointer`}
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${accent.iconBg} ${accent.iconText}`}>
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFavoriteTool(tool.id);
+                          }}
+                          className="p-1 rounded-md text-[#475569]/45 dark:text-[#AAB6CC]/45 hover:text-amber-500 transition cursor-pointer"
+                          title={isFav ? 'Remove from favorites' : 'Pin to favorites'}
+                          aria-label={isFav ? `Remove ${tool.name} from favorites` : `Add ${tool.name} to favorites`}
+                        >
+                          <Star
+                            className={`w-3.5 h-3.5 ${
+                              isFav ? 'fill-amber-400 text-amber-500' : ''
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      <div>
+                        <div className="text-[11px] font-medium text-[#475569] dark:text-[#AAB6CC] mb-0.5">
+                          {getCategoryLabel(tool.category)}
+                        </div>
+                        <h3 className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition leading-snug">
+                          {tool.name}
+                        </h3>
+                        <p className="text-xs text-[#475569] dark:text-[#AAB6CC] line-clamp-2 mt-1 leading-relaxed">
+                          {tool.description}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* ================================================================= */}
+        {/* 6. CONCISE PLATFORM BENEFITS (Honest, No Fake Stats)              */}
+        {/* ================================================================= */}
+        <section className="rounded-3xl border border-[#E2E8F0] dark:border-[#1F2A3E] bg-white dark:bg-[#101522] p-6 sm:p-8 lg:p-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0] dark:divide-[#1F2A3E]">
+            <div className="space-y-2.5 md:pr-6">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <ShieldCheck className="w-4.5 h-4.5" />
+              </div>
+              <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                Local-first privacy
+              </h3>
+              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#AAB6CC] leading-relaxed">
+                Most PDF, image, whiteboard, and developer utilities run inside your browser tab so sensitive files stay on your device.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 pt-6 md:pt-0 md:px-6">
+              <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-[#2563EB] dark:text-[#60A5FA] flex items-center justify-center">
+                <Zap className="w-4.5 h-4.5" />
+              </div>
+              <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                No sign-up or clutter
+              </h3>
+              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#AAB6CC] leading-relaxed">
+                Open any tool directly, save favorites locally in your browser, and jump across tasks with Command-K search.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 pt-6 md:pt-0 md:pl-6">
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <WifiOff className="w-4.5 h-4.5" />
+              </div>
+              <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                Offline-capable PWA
+              </h3>
+              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#AAB6CC] leading-relaxed">
+                Core utilities, the Whiteboard, and cached Python compiler packages continue working even when your connection drops.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================= */}
+        {/* 7. MODERN FAQ ACCORDION                                           */}
+        {/* ================================================================= */}
+        <section className="max-w-3xl mx-auto space-y-5">
+          <div className="text-center space-y-1.5">
+            <h2 className="tt-display-section font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+              Frequently asked questions
+            </h2>
+            <p className="text-sm text-[#475569] dark:text-[#AAB6CC]">
+              Straightforward answers about privacy, offline support, and how ToolTrack runs.
+            </p>
+          </div>
+
+          <div className="divide-y divide-[#E2E8F0] dark:divide-[#1F2A3E] rounded-2xl border border-[#E2E8F0] dark:border-[#1F2A3E] bg-white dark:bg-[#101522] overflow-hidden">
+            {faqs.map((faq, idx) => {
+              const isOpen = openFaqIndex === idx;
+              return (
+                <div key={faq.q}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#F8FAFC] dark:hover:bg-[#171E2E]/60 transition cursor-pointer"
+                  >
+                    <span className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {faq.q}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#475569] dark:text-[#AAB6CC] shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-[#2563EB] dark:text-[#60A5FA]' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 pb-4 text-xs sm:text-sm text-[#475569] dark:text-[#AAB6CC] leading-relaxed">
+                      {faq.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
     </div>
   );
 };

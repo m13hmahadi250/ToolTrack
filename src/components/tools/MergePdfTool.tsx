@@ -154,11 +154,11 @@ export const MergePdfTool: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-300">
-      <div className="space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      <div className="space-y-1.5">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
           Merge PDF Files
         </h1>
-        <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           Combine multiple PDF files into a single unified document in any order you choose.
         </p>
       </div>
@@ -174,23 +174,21 @@ export const MergePdfTool: React.FC = () => {
         />
       ) : (
         <div className="space-y-6">
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-2">
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                  Files to Merge ({files.length})
+          <div className="tt-ws-card p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between pb-3.5 border-b border-slate-100 dark:border-[#1F2A3E] gap-2">
+              <div className="flex items-center gap-3 flex-wrap">
+                <h3 className="font-semibold text-sm text-slate-900 dark:text-white tabular-nums">
+                  Files to merge ({files.length})
                 </h3>
-                <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-md">
-                  <span>Navigate: <kbd className="font-mono text-[10px] font-bold">↑</kbd> <kbd className="font-mono text-[10px] font-bold">↓</kbd></span>
-                  <span>•</span>
-                  <span>Exit: <kbd className="font-mono text-[10px] font-bold">Esc</kbd></span>
-                </div>
+                <span className="hidden sm:inline text-xs text-slate-400 dark:text-slate-500 tabular-nums">
+                  {formatBytes(files.reduce((acc, f) => acc + f.size, 0))} total · ↑/↓ navigate · Esc exit
+                </span>
               </div>
               <button
                 onClick={() => setFiles([])}
-                className="text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 font-semibold px-2 py-1 rounded-md hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                className="text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 font-medium px-2.5 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer"
               >
-                Clear All
+                Clear all
               </button>
             </div>
 
@@ -204,25 +202,25 @@ export const MergePdfTool: React.FC = () => {
                     role="option"
                     aria-selected={isSelected}
                     tabIndex={0}
-                    className={`flex items-center justify-between p-3 rounded-xl border transition cursor-pointer ${
+                    className={`flex items-center justify-between px-3.5 py-3 rounded-xl border transition cursor-pointer ${
                       isSelected
-                        ? 'border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/60 ring-2 ring-indigo-500/50'
-                        : 'border-slate-200 dark:border-slate-700/60 bg-slate-50/60 dark:bg-slate-800/50 hover:bg-slate-100/60 dark:hover:bg-slate-800/80'
+                        ? 'border-blue-500/80 bg-blue-50/70 dark:bg-blue-950/35 ring-1 ring-blue-500/30'
+                        : 'border-slate-200/90 dark:border-[#1F2A3E] bg-slate-50/70 dark:bg-[#0C111E] hover:bg-slate-100/70 dark:hover:bg-[#141B2D]'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 transition ${
+                      <span className={`w-6 h-6 rounded-lg text-xs font-semibold tabular-nums flex items-center justify-center shrink-0 transition ${
                         isSelected
-                          ? 'bg-indigo-600 text-white'
-                          : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400'
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-slate-200/70 dark:bg-[#171E2E] text-slate-700 dark:text-slate-300'
                       }`}>
                         {idx + 1}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                        <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
                           {file.name}
                         </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">{formatBytes(file.size)}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">{formatBytes(file.size)}</p>
                       </div>
                     </div>
 
@@ -230,22 +228,22 @@ export const MergePdfTool: React.FC = () => {
                       <button
                         onClick={() => moveUp(idx)}
                         disabled={idx === 0}
-                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 transition"
-                        title="Move Up"
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-[#1E293B] disabled:opacity-30 transition cursor-pointer"
+                        title="Move up"
                       >
                         <ArrowUp className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => moveDown(idx)}
                         disabled={idx === files.length - 1}
-                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 transition"
-                        title="Move Down"
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-[#1E293B] disabled:opacity-30 transition cursor-pointer"
+                        title="Move down"
                       >
                         <ArrowDown className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => removeFile(idx)}
-                        className="p-1.5 rounded-lg text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition ml-1"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition ml-1 cursor-pointer"
                         title="Remove"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -304,22 +302,22 @@ export const MergePdfTool: React.FC = () => {
 
           {/* Action Bar */}
           {!resultBlob && (
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-850 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="tt-ws-card p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
-                <h4 className="font-bold text-base text-slate-900 dark:text-white">
+                <h4 className="font-semibold text-base text-slate-900 dark:text-white">
                   {files.length < 2
                     ? 'Add at least 2 files to merge'
                     : `Ready to combine ${files.length} PDFs`}
                 </h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Output will maintain the exact order shown above.
+                  Output preserves the exact sequence shown above.
                 </p>
               </div>
 
               <button
                 onClick={handleMerge}
                 disabled={processing || files.length < 2}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-sm shadow-md shadow-indigo-600/20 transition cursor-pointer"
+                className="tt-ws-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold text-sm cursor-pointer"
               >
                 {processing ? (
                   <>
