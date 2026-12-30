@@ -123,7 +123,7 @@ export const WordCounterDemo: React.FC = () => (
     ]}
   >
     {({ progress }) => {
-      const sample = 'ToolTrack processes documents privately inside your browser with crisp precision and zero unnecessary uploads.';
+      const sample = 'ToolTracker processes documents privately inside your browser with crisp precision and zero unnecessary uploads.';
       const shown = Math.round(lerp(0, sample.length, segmentProgress(progress, 0.1, 0.78)));
       const text = sample.slice(0, shown);
       const words = text.trim() ? text.trim().split(/\s+/).length : 0;

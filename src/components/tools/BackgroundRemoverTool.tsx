@@ -389,7 +389,7 @@ export const BackgroundRemoverTool: React.FC = () => {
           {/* Main Canvas View (3 Cols on Desktop) */}
           <div className="lg:col-span-3 space-y-4">
             {/* View Controls Bar */}
-            <div className="tt-ws-toolbar rounded-2xl flex flex-wrap items-center justify-between gap-3 p-2.5 text-xs">
+            <div className="relative tt-ws-toolbar rounded-2xl flex flex-wrap items-center justify-between gap-3 p-2.5 text-xs">
               {/* View Mode Buttons */}
               <div className="tt-ws-subpanel flex items-center gap-1 p-1">
                 <button

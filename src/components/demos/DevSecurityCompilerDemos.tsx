@@ -28,13 +28,13 @@ export const JsonFormatterDemo: React.FC = () => (
             {formatted ? (
               <>
                 {'{\n'}
-                {'  '}<span className="text-sky-400">&quot;tool&quot;</span>: <span className="text-emerald-400">&quot;ToolTrack&quot;</span>,{'\n'}
+                {'  '}<span className="text-sky-400">&quot;tool&quot;</span>: <span className="text-emerald-400">&quot;ToolTracker&quot;</span>,{'\n'}
                 {'  '}<span className="text-sky-400">&quot;offline&quot;</span>: <span className="text-amber-300">true</span>,{'\n'}
                 {'  '}<span className="text-sky-400">&quot;tools&quot;</span>: <span className="text-violet-300">62</span>{'\n'}
                 {'}'}
               </>
             ) : (
-              '{"tool":"ToolTrack","offline":true,"tools":62}'
+              '{"tool":"ToolTracker","offline":true,"tools":62}'
             )}
           </div>
           <div className="flex items-center justify-between text-[11px] font-sans">
@@ -99,7 +99,7 @@ export const Base64Demo: React.FC = () => (
       return (
         <div className="h-[220px] flex flex-col justify-center gap-3 max-w-lg mx-auto w-full font-mono text-xs">
           <div className="p-3.5 rounded-xl border border-slate-800 bg-[#0D1426] text-slate-300">
-            <span className="text-slate-500 mr-2">UTF-8:</span>ToolTrack 🚀
+            <span className="text-slate-500 mr-2">UTF-8:</span>ToolTracker 🚀
           </div>
           <div className="flex justify-center">
             <ArrowRight className="w-4 h-4 text-indigo-400 rotate-90" />
@@ -208,7 +208,7 @@ export const HashGeneratorDemo: React.FC = () => (
       return (
         <div className="h-[220px] flex flex-col justify-center gap-3 max-w-lg mx-auto w-full font-mono text-xs">
           <div className="p-3.5 rounded-xl border border-slate-800 bg-[#0D1426] text-slate-300 flex items-center justify-between">
-            <span>Input: <strong className="text-white">&quot;{toggled ? 'ToolTrack!' : 'ToolTrack'}&quot;</strong></span>
+            <span>Input: <strong className="text-white">&quot;{toggled ? 'ToolTracker!' : 'ToolTracker'}&quot;</strong></span>
             <Hash className="w-4 h-4 text-cyan-400" />
           </div>
           <div className="p-4 rounded-xl border border-cyan-500/35 bg-[#0D1426] space-y-1.5">

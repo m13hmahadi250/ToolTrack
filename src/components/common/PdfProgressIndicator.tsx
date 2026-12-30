@@ -83,7 +83,7 @@ export const PdfProgressIndicator: React.FC<PdfProgressIndicatorProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-400">
-                  ToolTrack PDF Engine
+                  ToolTracker PDF Engine
                 </span>
                 <span className="px-1.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-[10px] font-bold text-indigo-300">
                   Client-Side Wasm

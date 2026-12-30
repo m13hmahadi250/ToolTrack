@@ -1,6 +1,5 @@
 import express, { Request, Response } from 'express';
 import http from 'http';
-import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import sharp, { type Sharp } from 'sharp';
 import fs from 'fs';
@@ -20,7 +19,7 @@ const execFileAsync = promisify(execFile);
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 /**
  * Provider Manager Configuration
@@ -3944,15 +3943,14 @@ async function startServer() {
   const httpServer = http.createServer(app);
 
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        ws: {
-          server: httpServer,
-        },
-        hmr: {
-          server: httpServer,
-        },
+        ...(hmrDisabled
+          ? { hmr: false }
+          : { ws: { server: httpServer } }),
       },
       appType: 'spa',
     });

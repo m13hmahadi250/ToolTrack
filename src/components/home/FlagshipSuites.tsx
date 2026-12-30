@@ -74,7 +74,7 @@ export const FlagshipSuites: React.FC<FlagshipSuitesProps> = ({ onOpenTool }) =>
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-xs font-medium text-indigo-300">
                 <Code2 className="w-4 h-4 text-indigo-400" />
-                <span>01 · ToolTrack Compiler</span>
+                <span>01 · ToolTracker Compiler</span>
               </div>
               <h3 className="text-2xl sm:text-[28px] font-bold tracking-tight leading-tight">
                 Write &amp; test Python, C, and C++ right in the browser

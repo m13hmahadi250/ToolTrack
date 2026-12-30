@@ -84,7 +84,7 @@ export const Footer: React.FC = () => {
                 scrollToTop();
               }}
               className="group text-left cursor-pointer focus-visible:outline-none"
-              aria-label="ToolTrack Home"
+              aria-label="ToolTracker Home"
             >
               <ToolTrackBrand iconClassName="w-9 h-9" showTextOnMobile={true} inverted={true} />
             </button>
@@ -165,7 +165,7 @@ export const Footer: React.FC = () => {
               Platform
             </h4>
             <ul className="space-y-2">
-              {renderModalLink('about', 'About ToolTrack')}
+              {renderModalLink('about', 'About ToolTracker')}
               {renderModalLink('privacy', 'Privacy Policy')}
               {renderModalLink('terms', 'Terms of Service')}
               {renderModalLink('contact', 'Contact & Feedback')}
@@ -186,7 +186,7 @@ export const Footer: React.FC = () => {
         {/* Bottom Sub-bar with exact creator attribution */}
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
           <p className="text-center md:text-left">
-            © {new Date().getFullYear()} ToolTrack. Most tools run locally in your browser without permanent file storage.
+            © {new Date().getFullYear()} ToolTracker. Most tools run locally in your browser without permanent file storage.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3">

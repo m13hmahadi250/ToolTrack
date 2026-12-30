@@ -77,7 +77,7 @@ export function GraphicsPreviewPanel({
     setRuntimeError(null);
     setForceFallbackMode(false);
     if (session) {
-      setLiveTitle(session.windowTitle || 'ToolTrack OpenGL Preview');
+      setLiveTitle(session.windowTitle || 'ToolTracker OpenGL Preview');
       setNativeDims({
         w: session.initWidth || 600,
         h: session.initHeight || 600,

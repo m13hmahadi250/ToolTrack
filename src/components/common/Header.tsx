@@ -249,7 +249,7 @@ export const Header: React.FC = () => {
             type="button"
             onClick={goHome}
             className="group text-left cursor-pointer rounded-xl px-1 py-1 focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:outline-none shrink-0 whitespace-nowrap"
-            aria-label="ToolTrack Home"
+            aria-label="ToolTracker Home"
           >
             <ToolTrackBrand
               iconClassName={

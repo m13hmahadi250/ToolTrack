@@ -43,7 +43,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ type, onClose }) => {
     e.preventDefault();
     if (!feedbackMessage.trim()) return;
 
-    const subject = encodeURIComponent(`ToolTrack Feedback from ${feedbackName || 'User'}`);
+    const subject = encodeURIComponent(`ToolTracker Feedback from ${feedbackName || 'User'}`);
     const body = encodeURIComponent(
       `Name: ${feedbackName}\nEmail: ${feedbackEmail}\n\nMessage:\n${feedbackMessage}`
     );
@@ -95,7 +95,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ type, onClose }) => {
               {type === 'terms' && 'Terms of Service'}
               {type === 'contact' && 'Contact & Feedback'}
               {type === 'faq' && 'Frequently Asked Questions'}
-              {type === 'about' && 'About ToolTrack'}
+              {type === 'about' && 'About ToolTracker'}
             </h3>
           </div>
 
@@ -112,7 +112,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ type, onClose }) => {
         {type === 'about' && (
           <div className="space-y-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             <p>
-              <strong className="text-slate-900 dark:text-white">ToolTrack</strong> is an all-in-one file, coding, and productivity platform designed to make PDF, Word, Excel, image, Whiteboard, OCR, and Python/C/C++ programming workflows faster, cleaner, and completely private in your browser.
+              <strong className="text-slate-900 dark:text-white">ToolTracker</strong> is an all-in-one file, coding, and productivity platform designed to make PDF, Word, Excel, image, Whiteboard, OCR, and Python/C/C++ programming workflows faster, cleaner, and completely private in your browser.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
@@ -140,7 +140,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ type, onClose }) => {
                 Our Mission
               </h4>
               <p>
-                Eliminate the need for expensive subscriptions, heavy software installations, and privacy-compromising upload sites. ToolTrack gives students, developers, educators, designers, and professionals immediate access to reliable file and coding tools on any device.
+                Eliminate the need for expensive subscriptions, heavy software installations, and privacy-compromising upload sites. ToolTracker gives students, developers, educators, designers, and professionals immediate access to reliable file and coding tools on any device.
               </p>
             </div>
           </div>
@@ -153,7 +153,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ type, onClose }) => {
                 Are my files uploaded or stored on any server?
               </h4>
               <p>
-                No. ToolTrack runs all document transformations, merges, splits, OCR, and normalizations locally inside your web browser's memory using WebAssembly and HTML5 Canvas. No file data is permanently saved or transferred to external clouds.
+                No. ToolTracker runs all document transformations, merges, splits, OCR, and normalizations locally inside your web browser's memory using WebAssembly and HTML5 Canvas. No file data is permanently saved or transferred to external clouds.
               </p>
             </div>
 
@@ -168,19 +168,19 @@ export const InfoModal: React.FC<InfoModalProps> = ({ type, onClose }) => {
 
             <div className="space-y-1.5 pb-2 border-b border-slate-100 dark:border-slate-800">
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">
-                Can I use ToolTrack on mobile phones and tablets?
+                Can I use ToolTracker on mobile phones and tablets?
               </h4>
               <p>
-                Yes. ToolTrack is fully responsive and optimized for touch interactions on iPhone, iPad, Android smartphones, tablets, Chromebooks, and laptops.
+                Yes. ToolTracker is fully responsive and optimized for touch interactions on iPhone, iPad, Android smartphones, tablets, Chromebooks, and laptops.
               </p>
             </div>
 
             <div className="space-y-1.5">
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">
-                Is ToolTrack free to use?
+                Is ToolTracker free to use?
               </h4>
               <p>
-                Yes. ToolTrack is 100% free with no watermarks, no account creation barriers, and no hidden trial limits.
+                Yes. ToolTracker is 100% free with no watermarks, no account creation barriers, and no hidden trial limits.
               </p>
             </div>
           </div>
@@ -197,7 +197,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ type, onClose }) => {
                 1. No File Retention
               </h4>
               <p>
-                When you merge, split, normalize, compress, or convert documents in ToolTrack, all computation runs locally on your device. Once you close your browser tab or click "Start Again", all memory buffers are instantly purged.
+                When you merge, split, normalize, compress, or convert documents in ToolTracker, all computation runs locally on your device. Once you close your browser tab or click "Start Again", all memory buffers are instantly purged.
               </p>
             </div>
 
@@ -206,7 +206,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ type, onClose }) => {
                 2. Zero Telemetry & Ad Tracking
               </h4>
               <p>
-                ToolTrack does not use invasive surveillance trackers, third-party pixel beacons, or intrusive profiling cookies. Your document contents, passwords, and metadata remain completely confidential.
+                ToolTracker does not use invasive surveillance trackers, third-party pixel beacons, or intrusive profiling cookies. Your document contents, passwords, and metadata remain completely confidential.
               </p>
             </div>
 
@@ -228,7 +228,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ type, onClose }) => {
                 1. Open & Free Utility
               </h4>
               <p>
-                ToolTrack is provided as an open, accessible file productivity suite for school, college, university students, educators, researchers, and professional users worldwide.
+                ToolTracker is provided as an open, accessible file productivity suite for school, college, university students, educators, researchers, and professional users worldwide.
               </p>
             </div>
 
@@ -237,7 +237,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ type, onClose }) => {
                 2. Intended Use & Safety
               </h4>
               <p>
-                You may use ToolTrack for all personal, academic, and business file workflows. You agree not to use ToolTrack to process unlawful, malicious, or rights-infringing material.
+                You may use ToolTracker for all personal, academic, and business file workflows. You agree not to use ToolTracker to process unlawful, malicious, or rights-infringing material.
               </p>
             </div>
 
@@ -246,7 +246,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({ type, onClose }) => {
                 3. File Integrity & Best Practices
               </h4>
               <p>
-                While ToolTrack employs layout-aware reconstruction algorithms to ensure visual fidelity and structural retention, users are encouraged to maintain copies of original source documents before conversion or batch editing.
+                While ToolTracker employs layout-aware reconstruction algorithms to ensure visual fidelity and structural retention, users are encouraged to maintain copies of original source documents before conversion or batch editing.
               </p>
             </div>
           </div>

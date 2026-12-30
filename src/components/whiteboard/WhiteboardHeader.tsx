@@ -137,7 +137,7 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
       <header className="fixed top-4 right-4 z-50 flex items-center gap-2">
         <button
           onClick={onTogglePresentationMode}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/95 text-white font-semibold text-xs border border-white/15 shadow-2xl hover:bg-slate-800 transition cursor-pointer backdrop-blur-md"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/72 text-white font-semibold text-xs border border-white/25 border-t-white/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),inset_0_2px_10px_-3px_rgba(186,230,253,0.18),0_20px_50px_-14px_rgba(0,0,0,0.85)] hover:bg-slate-800/82 transition cursor-pointer backdrop-blur-2xl backdrop-saturate-200"
         >
           <span>Exit Presentation Mode</span>
         </button>
@@ -158,7 +158,7 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
         <button
           onClick={onBackToHome}
           className="tt-wb-glass tt-glyph-host flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] transition cursor-pointer whitespace-nowrap shrink-0 active:scale-95"
-          title="Back to ToolTrack"
+          title="Back to ToolTracker"
         >
           <AnimatedActionGlyph name="arrow-left" size={16} />
           <span className="hidden sm:inline">Back</span>
@@ -166,7 +166,7 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
 
         {/* Board Title & Switcher Dropdown */}
         <div className="relative min-w-0" ref={boardsMenuRef}>
-          <div className="tt-wb-glass flex items-center gap-1 pl-3 pr-1.5 py-1.5 rounded-2xl">
+          <div className="relative tt-wb-glass flex items-center gap-1 pl-3 pr-1.5 py-1.5 rounded-2xl">
             {isEditingTitle ? (
               <input
                 type="text"
@@ -310,7 +310,7 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
       {/* Right Block: Compact Utility Cluster, Export & Presentation */}
       <div className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto shrink-0">
         {/* Grouped Secondary Controls Capsule */}
-        <div className="tt-wb-glass flex items-center gap-0.5 p-1 rounded-2xl">
+        <div className="relative tt-wb-glass flex items-center gap-0.5 p-1 rounded-2xl">
           <button
             onClick={onOpenTemplates}
             className="tt-glyph-host flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer whitespace-nowrap active:scale-95"

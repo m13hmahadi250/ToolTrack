@@ -33,7 +33,7 @@ export const NotFoundPage: React.FC = () => {
             Page or Tool Not Found
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-sm mx-auto">
-            The tool or page you are trying to access doesn't exist or may have been moved in the ToolTrack workspace.
+            The tool or page you are trying to access doesn't exist or may have been moved in the ToolTracker workspace.
           </p>
         </div>
 

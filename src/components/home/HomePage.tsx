@@ -184,7 +184,7 @@ export const HomePage: React.FC = () => {
   const faqs = [
     {
       q: 'Do my files stay on my device?',
-      a: 'Most ToolTrack utilities — including PDF merging, splitting, compression, OCR, Whiteboard, image utilities, and core browser compiler features — run locally inside your browser. When optional server-assisted routes are used, files are handled transiently and are not permanently stored.',
+      a: 'Most ToolTracker utilities — including PDF merging, splitting, compression, OCR, Whiteboard, image utilities, and core browser compiler features — run locally inside your browser. When optional server-assisted routes are used, files are handled transiently and are not permanently stored.',
     },
     {
       q: 'Can I use the Python, C, and C++ Compiler offline?',
@@ -192,15 +192,15 @@ export const HomePage: React.FC = () => {
     },
     {
       q: 'Do I need an account or subscription?',
-      a: 'No sign-up, account, or payment is required to use ToolTrack. Your favorite tools, recent history, searches, and local whiteboard drafts stay saved in your browser storage.',
+      a: 'No sign-up, account, or payment is required to use ToolTracker. Your favorite tools, recent history, searches, and local whiteboard drafts stay saved in your browser storage.',
     },
     {
       q: 'Are the homepage previews real processing outputs?',
       a: 'No. The interactive previews in the hero and flagship showcase sections are lightweight visual examples so the homepage loads instantly without pulling down compiler, PDF, or OCR runtimes. Open any tool for live file processing or code execution.',
     },
     {
-      q: 'Does ToolTrack work on phones and tablets?',
-      a: 'Yes. Layouts adapt cleanly across desktop monitors, laptops, tablets, and mobile phones, and you can install ToolTrack as a Progressive Web App (PWA) for quick launching.',
+      q: 'Does ToolTracker work on phones and tablets?',
+      a: 'Yes. Layouts adapt cleanly across desktop monitors, laptops, tablets, and mobile phones, and you can install ToolTracker as a Progressive Web App (PWA) for quick launching.',
     },
   ];
 
@@ -244,7 +244,7 @@ export const HomePage: React.FC = () => {
             <motion.div {...heroFade} className="lg:col-span-5 space-y-6 text-left">
               <div className="space-y-4">
                 <p className="text-xs font-semibold tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
-                  ToolTrack · Local-first productivity workspace
+                  ToolTracker · Local-first productivity workspace
                 </p>
 
                 <h1 className="tt-display-hero font-bold text-[#0F172A] dark:text-[#F8FAFC] text-balance">
@@ -678,7 +678,7 @@ export const HomePage: React.FC = () => {
               Frequently asked questions
             </h2>
             <p className="text-sm text-[#475569] dark:text-[#AAB6CC]">
-              Straightforward answers about privacy, offline support, and how ToolTrack runs.
+              Straightforward answers about privacy, offline support, and how ToolTracker runs.
             </p>
           </div>
 

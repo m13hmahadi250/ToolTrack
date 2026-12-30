@@ -1630,7 +1630,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       {/* Drag & Drop Visual Indicator Overlay */}
       {isDragOver && (
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-blue-600/12 backdrop-blur-[2px] border-2 border-dashed border-blue-500/80 transition-opacity duration-150">
-          <div className="tt-wb-glass px-6 py-4 rounded-2xl text-center space-y-1 shadow-2xl">
+          <div className="relative tt-wb-glass px-6 py-4 rounded-2xl text-center space-y-1 shadow-2xl">
             <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
               Drop images or PDFs onto the canvas
             </p>

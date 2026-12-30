@@ -2527,7 +2527,7 @@ export function CompilerTool() {
             </button>
 
             {showExamplesMenu && (
-              <div className="absolute left-0 mt-2 w-80 max-h-96 overflow-y-auto bg-[#101522]/95 backdrop-blur-xl border border-white/[0.12] rounded-2xl shadow-2xl py-1.5 z-50 animate-popover">
+              <div className="absolute left-0 mt-2 w-80 max-h-96 overflow-y-auto bg-[#0D1322]/78 backdrop-blur-2xl backdrop-saturate-200 border border-white/[0.16] border-t-white/35 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_2px_12px_-3px_rgba(186,230,253,0.14),0_26px_64px_-16px_rgba(0,0,0,0.85)] py-1.5 z-50 animate-popover">
                 <div className="px-3.5 py-2 text-[11px] font-semibold text-slate-400 border-b border-[#1F2A3E] sticky top-0 bg-[#101522]">
                   {activeProject?.language === 'python' ? 'Python' : activeProject?.language === 'cpp' ? 'C++ & OpenGL' : 'C'} Templates
                 </div>
@@ -2657,7 +2657,7 @@ export function CompilerTool() {
             </button>
 
             {showSettingsMenu && (
-              <div className="absolute right-0 mt-2 w-68 bg-[#101522]/95 backdrop-blur-xl border border-white/[0.12] rounded-2xl shadow-2xl p-3.5 z-50 space-y-3 text-xs animate-popover">
+              <div className="absolute right-0 mt-2 w-68 bg-[#0D1322]/78 backdrop-blur-2xl backdrop-saturate-200 border border-white/[0.16] border-t-white/35 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_2px_12px_-3px_rgba(186,230,253,0.14),0_26px_64px_-16px_rgba(0,0,0,0.85)] p-3.5 z-50 space-y-3 text-xs animate-popover">
                 <div className="font-semibold text-slate-100 border-b border-[#1F2A3E] pb-2">
                   Workspace Settings
                 </div>

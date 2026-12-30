@@ -25,10 +25,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       <button
         onClick={install}
         className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer shrink-0 whitespace-nowrap ${className}`}
-        title="Install ToolTrack App for Offline Use"
+        title="Install ToolTracker App for Offline Use"
       >
         <Download className="w-3.5 h-3.5" />
-        <span>{variant === 'full' ? 'Install ToolTrack App' : 'Install App'}</span>
+        <span>{variant === 'full' ? 'Install ToolTracker App' : 'Install App'}</span>
       </button>
     );
   }
@@ -52,7 +52,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-base font-bold flex items-center gap-2">
                   <Download className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  Install ToolTrack on iOS
+                  Install ToolTracker on iOS
                 </h3>
                 <button
                   onClick={() => setShowIOSGuide(false)}
@@ -62,7 +62,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 </button>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
-                To install ToolTrack on your iPhone or iPad for offline use:
+                To install ToolTracker on your iPhone or iPad for offline use:
               </p>
               <ol className="text-xs text-slate-600 dark:text-slate-300 space-y-2 mb-5 list-decimal pl-4">
                 <li>

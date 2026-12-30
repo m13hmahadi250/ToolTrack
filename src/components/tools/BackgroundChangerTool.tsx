@@ -223,7 +223,7 @@ export const BackgroundChangerTool: React.FC = () => {
             maxFiles={1}
             onFilesSelected={handleFiles}
             title="Upload photo to change background"
-            description="ToolTrack isolates your subject and places it over your chosen background."
+            description="ToolTracker isolates your subject and places it over your chosen background."
           />
         </div>
       )}

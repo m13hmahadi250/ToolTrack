@@ -491,86 +491,134 @@
 /* Realistic Frosted Glassmorphism System (Light & Dark + Fallback) */
 /* ------------------------------------------------------------- */
 .tt-glass-panel {
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(248, 250, 252, 0.92) 100%
+  );
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.95) inset,
+    0 10px 28px -16px rgba(15, 23, 42, 0.14);
 }
 .dark .tt-glass-panel {
-  background: rgba(16, 21, 34, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 30, 50, 0.94) 0%,
+    rgba(13, 18, 32, 0.95) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.18) inset,
+    0 14px 34px -16px rgba(0, 0, 0, 0.65);
 }
 
 /* Floating Navbar: Resting state */
 .tt-glass-nav {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(248, 251, 255, 0.90) 100%
+  );
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-top-color: rgba(255, 255, 255, 0.92);
   box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.9) inset,
-    0 10px 30px -14px rgba(15, 23, 42, 0.14),
-    0 2px 6px -2px rgba(15, 23, 42, 0.05);
+    0 1px 0 0 rgba(255, 255, 255, 1) inset,
+    0 2px 10px -2px rgba(255, 255, 255, 0.72) inset,
+    0 -1px 0 0 rgba(15, 23, 42, 0.06) inset,
+    0 14px 38px -14px rgba(15, 23, 42, 0.16),
+    0 3px 10px -3px rgba(15, 23, 42, 0.07);
 }
 .dark .tt-glass-nav {
-  background: rgba(13, 18, 32, 0.90);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 32, 56, 0.90) 0%,
+    rgba(11, 16, 30, 0.92) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-top-color: rgba(226, 238, 255, 0.28);
   box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.09) inset,
-    0 -1px 0 0 rgba(0, 0, 0, 0.35) inset,
-    0 14px 36px -14px rgba(0, 0, 0, 0.65),
-    0 2px 8px -2px rgba(0, 0, 0, 0.4);
+    0 1px 0 0 rgba(255, 255, 255, 0.26) inset,
+    0 2px 14px -3px rgba(186, 230, 253, 0.13) inset,
+    0 -1px 0 0 rgba(0, 0, 0, 0.50) inset,
+    0 18px 46px -14px rgba(0, 0, 0, 0.74),
+    0 4px 12px -3px rgba(0, 0, 0, 0.48);
 }
 
-/* Floating Navbar: Scrolled state (higher opacity + crisper separation) */
+/* Floating Navbar: Scrolled state (deeper frost + stronger specular rim separation) */
 .tt-glass-nav-scrolled {
-  background: rgba(255, 255, 255, 0.97);
-  border: 1px solid rgba(15, 23, 42, 0.11);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(246, 249, 255, 0.95) 100%
+  );
+  border: 1px solid rgba(15, 23, 42, 0.13);
+  border-top-color: rgba(255, 255, 255, 0.98);
   box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.95) inset,
-    0 18px 42px -16px rgba(15, 23, 42, 0.2),
-    0 4px 12px -4px rgba(15, 23, 42, 0.08);
+    0 1px 0 0 rgba(255, 255, 255, 1) inset,
+    0 2px 12px -2px rgba(255, 255, 255, 0.85) inset,
+    0 -1px 0 0 rgba(15, 23, 42, 0.08) inset,
+    0 22px 52px -16px rgba(15, 23, 42, 0.24),
+    0 6px 16px -4px rgba(15, 23, 42, 0.10);
 }
 .dark .tt-glass-nav-scrolled {
-  background: rgba(10, 14, 26, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(
+    180deg,
+    rgba(19, 28, 50, 0.95) 0%,
+    rgba(8, 12, 24, 0.96) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(226, 238, 255, 0.36);
   box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.12) inset,
-    0 -1px 0 0 rgba(0, 0, 0, 0.45) inset,
-    0 20px 48px -16px rgba(0, 0, 0, 0.78),
-    0 6px 16px -6px rgba(0, 0, 0, 0.5);
+    0 1px 0 0 rgba(255, 255, 255, 0.32) inset,
+    0 2px 16px -3px rgba(186, 230, 253, 0.16) inset,
+    0 -1px 0 0 rgba(0, 0, 0, 0.58) inset,
+    0 24px 58px -16px rgba(0, 0, 0, 0.86),
+    0 8px 20px -6px rgba(0, 0, 0, 0.56);
 }
 
 /* Inner navigation segmented track */
 .tt-glass-track {
-  background: rgba(15, 23, 42, 0.04);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) inset;
+  background: rgba(15, 23, 42, 0.045);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04) inset,
+    0 1px 0 rgba(255, 255, 255, 0.65);
 }
 .dark .tt-glass-track {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.065);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) inset;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.36) inset,
+    0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 /* Sliding active pill inside navigation track */
 .tt-glass-active-pill {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  z-index: -2;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(248, 250, 252, 0.94) 100%);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  border-top-color: rgba(255, 255, 255, 1);
   box-shadow:
     0 1px 0 0 rgba(255, 255, 255, 1) inset,
-    0 2px 8px -2px rgba(15, 23, 42, 0.12),
-    0 1px 2px rgba(15, 23, 42, 0.06);
+    0 3px 10px -2px rgba(15, 23, 42, 0.14),
+    0 1px 2px rgba(15, 23, 42, 0.07);
 }
 .dark .tt-glass-active-pill {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.07) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  z-index: -2;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.08) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-top-color: rgba(226, 238, 255, 0.34);
   box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.16) inset,
-    0 4px 12px -4px rgba(0, 0, 0, 0.5);
+    0 1px 0 0 rgba(255, 255, 255, 0.26) inset,
+    0 4px 14px -4px rgba(0, 0, 0, 0.55);
 }
 
 /* Subtle glass control buttons (Search pill, Theme, Favorites, Queue, Activity) */
 .tt-glass-control {
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(15, 23, 42, 0.085);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) inset;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset;
   transition: background-color 160ms var(--ease-out-subtle),
               border-color 160ms var(--ease-out-subtle),
               box-shadow 160ms var(--ease-out-subtle),
@@ -578,91 +626,115 @@
               color 160ms var(--ease-out-subtle);
 }
 .tt-glass-control:hover {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: rgba(37, 99, 235, 0.28);
+  background: rgba(239, 246, 255, 0.90);
+  border-color: rgba(37, 99, 235, 0.30);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 1) inset,
-    0 4px 12px -4px rgba(15, 23, 42, 0.12);
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 4px 12px -4px rgba(37, 99, 235, 0.14);
 }
 .tt-glass-control:active {
   transform: scale(0.95);
 }
 .dark .tt-glass-control {
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07) inset;
 }
 .dark .tt-glass-control:hover {
-  background: rgba(255, 255, 255, 0.095);
-  border-color: rgba(96, 165, 250, 0.35);
+  background: rgba(30, 41, 59, 0.72);
+  border-color: rgba(96, 165, 250, 0.36);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.12) inset,
-    0 4px 14px -4px rgba(0, 0, 0, 0.45);
+    0 1px 0 rgba(255, 255, 255, 0.10) inset,
+    0 4px 14px -4px rgba(0, 0, 0, 0.50);
 }
 
 /* Frosted elevated surfaces: MegaMenu, Dropdowns, Search Suggestions, Modals */
 .tt-glass-surface {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.97) 0%, rgba(248, 250, 252, 0.95) 100%);
+  border: 1px solid rgba(15, 23, 42, 0.11);
+  border-top-color: rgba(255, 255, 255, 0.95);
   box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.9) inset,
-    0 24px 60px -18px rgba(15, 23, 42, 0.22),
-    0 6px 18px -6px rgba(15, 23, 42, 0.08);
+    0 1px 0 0 rgba(255, 255, 255, 1) inset,
+    0 2px 12px -2px rgba(255, 255, 255, 0.65) inset,
+    0 26px 64px -18px rgba(15, 23, 42, 0.24),
+    0 8px 20px -6px rgba(15, 23, 42, 0.09);
 }
 .dark .tt-glass-surface {
-  background: linear-gradient(160deg, rgba(22, 31, 52, 0.94) 0%, rgba(12, 18, 34, 0.96) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(160deg, rgba(24, 34, 58, 0.95) 0%, rgba(11, 16, 30, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(226, 238, 255, 0.32);
   box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.16) inset,
-    0 0 0 1px rgba(148, 163, 184, 0.05) inset,
-    0 28px 70px -18px rgba(0, 0, 0, 0.80),
-    0 8px 24px -6px rgba(0, 0, 0, 0.48);
+    0 1px 0 0 rgba(255, 255, 255, 0.24) inset,
+    0 2px 16px -4px rgba(186, 230, 253, 0.12) inset,
+    0 0 0 1px rgba(148, 163, 184, 0.06) inset,
+    0 30px 76px -18px rgba(0, 0, 0, 0.84),
+    0 10px 26px -6px rgba(0, 0, 0, 0.54);
 }
 
-/* Progressive enhancement: realistic frosted blur where supported */
+/* Progressive enhancement: optical-grade frosted blur + saturation where supported */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .tt-glass-panel {
-    background: rgba(255, 255, 255, 0.74);
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(248, 250, 255, 0.62) 100%
+    );
+    backdrop-filter: blur(26px) saturate(195%) contrast(1.03);
+    -webkit-backdrop-filter: blur(26px) saturate(195%) contrast(1.03);
   }
   .dark .tt-glass-panel {
-    background: rgba(14, 20, 35, 0.70);
-    backdrop-filter: blur(18px) saturate(155%);
-    -webkit-backdrop-filter: blur(18px) saturate(155%);
+    background: linear-gradient(
+      180deg,
+      rgba(22, 31, 52, 0.64) 0%,
+      rgba(12, 17, 30, 0.70) 100%
+    );
+    backdrop-filter: blur(26px) saturate(190%) contrast(1.05);
+    -webkit-backdrop-filter: blur(26px) saturate(190%) contrast(1.05);
   }
 
   .tt-glass-nav {
-    background: rgba(255, 255, 255, 0.68);
-    backdrop-filter: blur(20px) saturate(175%);
-    -webkit-backdrop-filter: blur(20px) saturate(175%);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.06) 38%, rgba(255, 255, 255, 0) 100%),
+      rgba(255, 255, 255, 0.56);
+    backdrop-filter: blur(30px) saturate(215%) contrast(1.04) brightness(1.04);
+    -webkit-backdrop-filter: blur(30px) saturate(215%) contrast(1.04) brightness(1.04);
   }
   .dark .tt-glass-nav {
-    background: rgba(11, 16, 29, 0.62);
-    backdrop-filter: blur(20px) saturate(170%);
-    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    background:
+      linear-gradient(180deg, rgba(226, 238, 255, 0.12) 0%, rgba(148, 163, 184, 0.03) 36%, rgba(255, 255, 255, 0) 100%),
+      rgba(10, 15, 28, 0.54);
+    backdrop-filter: blur(30px) saturate(210%) contrast(1.07) brightness(0.96);
+    -webkit-backdrop-filter: blur(30px) saturate(210%) contrast(1.07) brightness(0.96);
   }
 
   .tt-glass-nav-scrolled {
-    background: rgba(255, 255, 255, 0.84);
-    backdrop-filter: blur(24px) saturate(185%);
-    -webkit-backdrop-filter: blur(24px) saturate(185%);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.05) 36%, rgba(255, 255, 255, 0) 100%),
+      rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(36px) saturate(230%) contrast(1.05) brightness(1.05);
+    -webkit-backdrop-filter: blur(36px) saturate(230%) contrast(1.05) brightness(1.05);
   }
   .dark .tt-glass-nav-scrolled {
-    background: rgba(9, 13, 24, 0.80);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    background:
+      linear-gradient(180deg, rgba(226, 238, 255, 0.14) 0%, rgba(148, 163, 184, 0.035) 34%, rgba(255, 255, 255, 0) 100%),
+      rgba(8, 12, 24, 0.68);
+    backdrop-filter: blur(36px) saturate(220%) contrast(1.09) brightness(0.94);
+    -webkit-backdrop-filter: blur(36px) saturate(220%) contrast(1.09) brightness(0.94);
   }
 
   .tt-glass-surface {
-    background: rgba(255, 255, 255, 0.86);
-    backdrop-filter: blur(24px) saturate(175%);
-    -webkit-backdrop-filter: blur(24px) saturate(175%);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 32%),
+      rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(30px) saturate(205%) contrast(1.03);
+    -webkit-backdrop-filter: blur(30px) saturate(205%) contrast(1.03);
   }
   .dark .tt-glass-surface {
-    background: linear-gradient(160deg, rgba(24, 34, 58, 0.78) 0%, rgba(13, 19, 36, 0.82) 100%);
-    backdrop-filter: blur(24px) saturate(170%);
-    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    background:
+      linear-gradient(180deg, rgba(226, 238, 255, 0.10) 0%, rgba(255, 255, 255, 0) 32%),
+      linear-gradient(160deg, rgba(24, 34, 58, 0.72) 0%, rgba(11, 17, 32, 0.78) 100%);
+    backdrop-filter: blur(30px) saturate(200%) contrast(1.06);
+    -webkit-backdrop-filter: blur(30px) saturate(200%) contrast(1.06);
   }
 }
 
@@ -741,59 +813,185 @@
 }
 
 .tt-ws-toolbar {
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(248, 250, 255, 0.88) 100%
+  );
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-top-color: rgba(255, 255, 255, 0.94);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.95) inset,
-    0 8px 24px -14px rgba(15, 23, 42, 0.16);
+    0 1px 0 0 rgba(255, 255, 255, 1) inset,
+    0 2px 10px -2px rgba(255, 255, 255, 0.72) inset,
+    0 -1px 0 0 rgba(15, 23, 42, 0.05) inset,
+    0 12px 30px -14px rgba(15, 23, 42, 0.18),
+    0 2px 8px -2px rgba(15, 23, 42, 0.06);
 }
 .dark .tt-ws-toolbar {
-  background: rgba(16, 21, 34, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 32, 56, 0.90) 0%,
+    rgba(11, 16, 30, 0.92) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(226, 238, 255, 0.30);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.06) inset,
-    0 12px 30px -14px rgba(0, 0, 0, 0.65);
+    0 1px 0 0 rgba(255, 255, 255, 0.26) inset,
+    0 2px 12px -3px rgba(186, 230, 253, 0.13) inset,
+    0 -1px 0 0 rgba(0, 0, 0, 0.45) inset,
+    0 16px 38px -14px rgba(0, 0, 0, 0.72),
+    0 4px 12px -3px rgba(0, 0, 0, 0.45);
 }
 
 .tt-wb-glass {
-  background: rgba(255, 255, 255, 0.90);
-  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: linear-gradient(
+    170deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(246, 249, 255, 0.89) 100%
+  );
+  border: 1px solid rgba(15, 23, 42, 0.11);
+  border-top-color: rgba(255, 255, 255, 0.96);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.98) inset,
-    0 -1px 0 rgba(15, 23, 42, 0.04) inset,
-    0 18px 44px -14px rgba(15, 23, 42, 0.22),
-    0 4px 12px -4px rgba(15, 23, 42, 0.08);
+    0 1px 0 0 rgba(255, 255, 255, 1) inset,
+    0 2px 10px -2px rgba(255, 255, 255, 0.78) inset,
+    0 -1px 0 0 rgba(15, 23, 42, 0.06) inset,
+    0 20px 48px -14px rgba(15, 23, 42, 0.24),
+    0 4px 12px -4px rgba(15, 23, 42, 0.09);
   transition:
     background-color 200ms var(--ease-out-subtle),
     border-color 200ms var(--ease-out-subtle),
     box-shadow 220ms var(--ease-out-subtle);
 }
 .tt-wb-glass:hover {
-  border-color: rgba(37, 99, 235, 0.22);
+  border-color: rgba(37, 99, 235, 0.26);
+  border-top-color: rgba(255, 255, 255, 1);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 1) inset,
-    0 -1px 0 rgba(15, 23, 42, 0.05) inset,
-    0 22px 50px -14px rgba(15, 23, 42, 0.26),
-    0 6px 16px -4px rgba(15, 23, 42, 0.10);
+    0 1px 0 0 rgba(255, 255, 255, 1) inset,
+    0 2px 12px -2px rgba(255, 255, 255, 0.90) inset,
+    0 -1px 0 0 rgba(15, 23, 42, 0.07) inset,
+    0 24px 54px -14px rgba(15, 23, 42, 0.28),
+    0 6px 16px -4px rgba(15, 23, 42, 0.12);
 }
 .dark .tt-wb-glass {
-  background: linear-gradient(165deg, rgba(26, 36, 62, 0.84) 0%, rgba(13, 20, 36, 0.88) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: linear-gradient(165deg, rgba(28, 39, 68, 0.86) 0%, rgba(11, 17, 32, 0.90) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-top-color: rgba(226, 238, 255, 0.36);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.18) inset,
-    0 -1px 0 rgba(0, 0, 0, 0.35) inset,
-    0 0 0 1px rgba(148, 163, 184, 0.05) inset,
-    0 20px 50px -14px rgba(0, 0, 0, 0.76),
-    0 6px 18px -4px rgba(0, 0, 0, 0.45);
+    0 1px 0 0 rgba(255, 255, 255, 0.30) inset,
+    0 2px 14px -3px rgba(186, 230, 253, 0.15) inset,
+    0 -1px 0 0 rgba(0, 0, 0, 0.48) inset,
+    0 0 0 1px rgba(148, 163, 184, 0.06) inset,
+    0 22px 54px -14px rgba(0, 0, 0, 0.80),
+    0 6px 18px -4px rgba(0, 0, 0, 0.50);
 }
 .dark .tt-wb-glass:hover {
-  border-color: rgba(147, 197, 253, 0.28);
+  border-color: rgba(147, 197, 253, 0.34);
+  border-top-color: rgba(226, 238, 255, 0.46);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.22) inset,
-    0 -1px 0 rgba(0, 0, 0, 0.38) inset,
-    0 0 0 1px rgba(147, 197, 253, 0.08) inset,
-    0 24px 56px -14px rgba(0, 0, 0, 0.82),
-    0 8px 20px -4px rgba(0, 0, 0, 0.50);
+    0 1px 0 0 rgba(255, 255, 255, 0.36) inset,
+    0 2px 18px -3px rgba(186, 230, 253, 0.20) inset,
+    0 -1px 0 0 rgba(0, 0, 0, 0.52) inset,
+    0 0 0 1px rgba(147, 197, 253, 0.10) inset,
+    0 26px 60px -14px rgba(0, 0, 0, 0.86),
+    0 8px 22px -4px rgba(0, 0, 0, 0.54);
+}
+
+/* Machined-glass specular inner bevel rim & top-edge optical glint
+   (Skips button.tt-wb-glass so globalButtonEffects ::before/::after stay conflict-free) */
+.tt-glass-nav::before,
+.tt-glass-nav-scrolled::before,
+.tt-ws-toolbar::before,
+.tt-wb-glass:not(button)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.62) 22%,
+    rgba(148, 163, 184, 0.18) 54%,
+    rgba(15, 23, 42, 0.10) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.dark .tt-glass-nav::before,
+.dark .tt-glass-nav-scrolled::before,
+.dark .tt-ws-toolbar::before,
+.dark .tt-wb-glass:not(button)::before {
+  background: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(186, 230, 253, 0.24) 24%,
+    rgba(148, 163, 184, 0.08) 56%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+}
+.dark .tt-glass-nav-scrolled::before,
+.dark .tt-wb-glass:not(button):hover::before {
+  background: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.54) 0%,
+    rgba(186, 230, 253, 0.30) 26%,
+    rgba(148, 163, 184, 0.11) 58%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+}
+
+.tt-glass-nav::after,
+.tt-glass-nav-scrolled::after,
+.tt-ws-toolbar::after,
+.tt-wb-glass:not(button)::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.90) 26%,
+    rgba(224, 242, 254, 1) 50%,
+    rgba(255, 255, 255, 0.90) 74%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.92;
+  transition: opacity 200ms var(--ease-out-subtle);
+}
+.tt-glass-nav-scrolled::after,
+.tt-wb-glass:not(button):hover::after {
+  opacity: 1;
+}
+.dark .tt-glass-nav::after,
+.dark .tt-glass-nav-scrolled::after,
+.dark .tt-ws-toolbar::after,
+.dark .tt-wb-glass:not(button)::after {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(226, 238, 255, 0.52) 26%,
+    rgba(186, 230, 253, 0.72) 50%,
+    rgba(226, 238, 255, 0.52) 74%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0.85;
+}
+.dark .tt-glass-nav-scrolled::after,
+.dark .tt-wb-glass:not(button):hover::after {
+  opacity: 1;
 }
 
 .tt-glass-card {
@@ -813,34 +1011,42 @@
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .tt-ws-toolbar {
-    background: rgba(255, 255, 255, 0.72);
-    backdrop-filter: blur(18px) saturate(170%);
-    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0) 100%),
+      rgba(255, 255, 255, 0.60);
+    backdrop-filter: blur(28px) saturate(210%) contrast(1.04) brightness(1.04);
+    -webkit-backdrop-filter: blur(28px) saturate(210%) contrast(1.04) brightness(1.04);
   }
   .dark .tt-ws-toolbar {
-    background: rgba(13, 18, 32, 0.68);
-    backdrop-filter: blur(18px) saturate(165%);
-    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    background:
+      linear-gradient(180deg, rgba(226, 238, 255, 0.12) 0%, rgba(148, 163, 184, 0.03) 36%, rgba(255, 255, 255, 0) 100%),
+      rgba(11, 16, 30, 0.56);
+    backdrop-filter: blur(28px) saturate(205%) contrast(1.07) brightness(0.96);
+    -webkit-backdrop-filter: blur(28px) saturate(205%) contrast(1.07) brightness(0.96);
   }
   .tt-wb-glass {
-    background: linear-gradient(165deg, rgba(255, 255, 255, 0.80) 0%, rgba(248, 250, 252, 0.72) 100%);
-    backdrop-filter: blur(22px) saturate(185%);
-    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.06) 36%, rgba(255, 255, 255, 0) 100%),
+      linear-gradient(165deg, rgba(255, 255, 255, 0.68) 0%, rgba(244, 248, 255, 0.56) 100%);
+    backdrop-filter: blur(32px) saturate(225%) contrast(1.04) brightness(1.04);
+    -webkit-backdrop-filter: blur(32px) saturate(225%) contrast(1.04) brightness(1.04);
   }
   .dark .tt-wb-glass {
-    background: linear-gradient(165deg, rgba(28, 38, 66, 0.66) 0%, rgba(14, 21, 38, 0.74) 100%);
-    backdrop-filter: blur(22px) saturate(165%);
-    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    background:
+      linear-gradient(180deg, rgba(226, 238, 255, 0.14) 0%, rgba(148, 163, 184, 0.03) 34%, rgba(255, 255, 255, 0) 100%),
+      linear-gradient(165deg, rgba(24, 34, 62, 0.56) 0%, rgba(10, 16, 30, 0.64) 100%);
+    backdrop-filter: blur(32px) saturate(210%) contrast(1.08) brightness(0.95);
+    -webkit-backdrop-filter: blur(32px) saturate(210%) contrast(1.08) brightness(0.95);
   }
   .tt-glass-card {
     background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(16px) saturate(165%);
-    -webkit-backdrop-filter: blur(16px) saturate(165%);
+    backdrop-filter: blur(18px) saturate(175%);
+    -webkit-backdrop-filter: blur(18px) saturate(175%);
   }
   .dark .tt-glass-card {
     background: rgba(14, 20, 34, 0.70);
-    backdrop-filter: blur(16px) saturate(160%);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
   }
 }
 
@@ -1435,9 +1641,10 @@
     0 0 0 1px rgba(110, 231, 183, 0.45);
 }
 
-/* Cursor-responsive radial spotlight overlay (clearly visible on dark & light!) */
+/* Cursor-responsive radial spotlight overlay (stays behind text via isolation + z-index: -1, never washes out labels) */
 .tt-btn-enhanced::before,
-.tt-ws-btn-primary::before,
+.tt-glass-control::before,
+.tt-ws-btn-secondary::before,
 [data-tt-btn-auto-mag="true"]::before {
   content: '';
   position: absolute;
@@ -1446,22 +1653,53 @@
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(
-    140px circle at var(--tt-bx, 50%) var(--tt-by, 50%),
-    rgba(255, 255, 255, 0.42),
-    rgba(255, 255, 255, 0.14) 40%,
+    115px circle at var(--tt-bx, 50%) var(--tt-by, 50%),
+    rgba(37, 99, 235, 0.10),
+    rgba(99, 102, 241, 0.035) 45%,
     transparent 74%
   );
-  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 1;
+  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+}
+.dark .tt-btn-enhanced::before,
+.dark .tt-glass-control::before,
+.dark .tt-ws-btn-secondary::before,
+.dark [data-tt-btn-auto-mag="true"]::before {
+  background: radial-gradient(
+    125px circle at var(--tt-bx, 50%) var(--tt-by, 50%),
+    rgba(96, 165, 250, 0.15),
+    rgba(139, 92, 246, 0.05) 45%,
+    transparent 76%
+  );
+}
+
+/* Colored & dark primary buttons keep a crisp low-opacity specular sheen (0.14 max, zero chalky washout) */
+.tt-ws-btn-primary::before,
+:is(.text-white, .bg-\[\#0F172A\], .bg-\[\#2563EB\], .bg-blue-600, .bg-indigo-600, .bg-indigo-500, .bg-violet-600, .bg-purple-600, .bg-emerald-600, .bg-rose-600, .bg-amber-500, .bg-amber-600, .bg-teal-600, .bg-cyan-600, .bg-slate-900):is(.tt-btn-enhanced, [data-tt-btn-auto-mag="true"])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    105px circle at var(--tt-bx, 50%) var(--tt-by, 50%),
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0.04) 44%,
+    transparent 72%
+  );
+  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
 }
 
 .tt-btn-enhanced:hover:not(:disabled)::before,
 .tt-ws-btn-primary:hover:not(:disabled)::before,
+.tt-glass-control:hover:not(:disabled)::before,
+.tt-ws-btn-secondary:hover:not(:disabled)::before,
 [data-tt-btn-auto-mag="true"]:hover:not(:disabled)::before {
   opacity: 1;
 }
 
-/* Secondary & glass buttons get a crisp blue/violet cursor spotlight in both modes */
 .tt-glass-control,
 .tt-ws-btn-secondary {
   --tt-bx: 50%;
@@ -1470,48 +1708,14 @@
   overflow: hidden;
   isolation: isolate;
 }
-.tt-glass-control::before,
-.tt-ws-btn-secondary::before,
-.tt-btn-enhanced.tt-glass-control::before,
-.tt-btn-enhanced.tt-ws-btn-secondary::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    140px circle at var(--tt-bx, 50%) var(--tt-by, 50%),
-    rgba(37, 99, 235, 0.24),
-    rgba(99, 102, 241, 0.1) 42%,
-    transparent 74%
-  );
-  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 1;
-}
-.dark .tt-glass-control::before,
-.dark .tt-ws-btn-secondary::before,
-.dark .tt-btn-enhanced.tt-glass-control::before,
-.dark .tt-btn-enhanced.tt-ws-btn-secondary::before {
-  background: radial-gradient(
-    150px circle at var(--tt-bx, 50%) var(--tt-by, 50%),
-    rgba(147, 197, 253, 0.28),
-    rgba(139, 92, 246, 0.12) 44%,
-    transparent 76%
-  );
-}
-.tt-glass-control:hover:not(:disabled)::before,
-.tt-ws-btn-secondary:hover:not(:disabled)::before {
-  opacity: 1;
-}
 
-/* Glossy directional light sweep across entire button surface */
+/* Glossy directional light sweep behind button text/icons */
 .tt-btn-sweep {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
-  z-index: 2;
+  z-index: -1;
 }
 .tt-btn-sweep::after {
   content: '';
@@ -1519,39 +1723,35 @@
   top: -20%;
   bottom: -20%;
   left: -45%;
-  width: 55%;
+  width: 48%;
   background: linear-gradient(
     105deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.08) 32%,
-    rgba(255, 255, 255, 0.48) 50%,
-    rgba(255, 255, 255, 0.08) 68%,
+    rgba(37, 99, 235, 0.04) 32%,
+    rgba(59, 130, 246, 0.14) 50%,
+    rgba(139, 92, 246, 0.05) 68%,
     transparent 100%
   );
   transform: translate3d(-100%, 0, 0) skewX(-18deg);
   pointer-events: none;
 }
-.tt-glass-control .tt-btn-sweep::after,
-.tt-ws-btn-secondary .tt-btn-sweep::after,
-.tt-nav-btn-fx .tt-btn-sweep::after {
+.dark .tt-btn-sweep::after {
   background: linear-gradient(
     105deg,
     transparent 0%,
-    rgba(37, 99, 235, 0.08) 30%,
-    rgba(59, 130, 246, 0.34) 50%,
-    rgba(139, 92, 246, 0.14) 68%,
+    rgba(147, 197, 253, 0.05) 32%,
+    rgba(147, 197, 253, 0.18) 50%,
+    rgba(167, 139, 250, 0.07) 68%,
     transparent 100%
   );
 }
-.dark .tt-glass-control .tt-btn-sweep::after,
-.dark .tt-ws-btn-secondary .tt-btn-sweep::after,
-.dark .tt-nav-btn-fx .tt-btn-sweep::after {
+:is(.tt-ws-btn-primary, .text-white, .bg-\[\#0F172A\], .bg-\[\#2563EB\], .bg-blue-600, .bg-indigo-600, .bg-indigo-500, .bg-violet-600, .bg-purple-600, .bg-emerald-600, .bg-rose-600, .bg-amber-500, .bg-amber-600, .bg-teal-600, .bg-cyan-600, .bg-slate-900) .tt-btn-sweep::after {
   background: linear-gradient(
     105deg,
     transparent 0%,
-    rgba(147, 197, 253, 0.08) 30%,
-    rgba(224, 242, 254, 0.38) 50%,
-    rgba(167, 139, 250, 0.18) 68%,
+    rgba(255, 255, 255, 0.04) 34%,
+    rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0.04) 66%,
     transparent 100%
   );
 }
@@ -1568,12 +1768,12 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.7px;
+  padding: 1.5px;
   background: linear-gradient(
     120deg,
     transparent 15%,
-    rgba(255, 255, 255, 0.92) 45%,
-    rgba(191, 219, 254, 0.95) 55%,
+    rgba(255, 255, 255, 0.72) 45%,
+    rgba(191, 219, 254, 0.8) 55%,
     transparent 85%
   );
   background-size: 260% 260%;
@@ -1592,8 +1792,8 @@
   background: linear-gradient(
     120deg,
     transparent 10%,
-    rgba(37, 99, 235, 0.9) 42%,
-    rgba(124, 58, 237, 0.92) 58%,
+    rgba(37, 99, 235, 0.85) 42%,
+    rgba(124, 58, 237, 0.85) 58%,
     transparent 90%
   );
   background-size: 260% 260%;
@@ -1604,8 +1804,8 @@
   background: linear-gradient(
     120deg,
     transparent 10%,
-    rgba(96, 165, 250, 0.95) 42%,
-    rgba(196, 181, 253, 0.95) 58%,
+    rgba(96, 165, 250, 0.9) 42%,
+    rgba(196, 181, 253, 0.9) 58%,
     transparent 90%
   );
   background-size: 260% 260%;
@@ -1620,7 +1820,7 @@
   animation: tt-border-trace-run 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Global auto-sweep on regular tool buttons tagged by globalButtonEffects.ts */
+/* Global auto-sweep on regular tool buttons tagged by globalButtonEffects.ts (strictly z-index: -1 below text) */
 [data-tt-btn-auto-mag="true"]::after,
 [data-tt-action]:not(.tt-btn-enhanced):not(.tt-nav-btn-fx)::after {
   content: '';
@@ -1628,37 +1828,57 @@
   top: -20%;
   bottom: -20%;
   left: -45%;
-  width: 50%;
+  width: 46%;
   background: linear-gradient(
     105deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.34) 50%,
+    rgba(37, 99, 235, 0.11) 50%,
     transparent 100%
   );
   transform: translate3d(-100%, 0, 0) skewX(-18deg);
   pointer-events: none;
-  z-index: 1;
+  z-index: -1;
+}
+.dark [data-tt-btn-auto-mag="true"]::after,
+.dark [data-tt-action]:not(.tt-btn-enhanced):not(.tt-nav-btn-fx)::after {
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(147, 197, 253, 0.15) 50%,
+    transparent 100%
+  );
+}
+:is(.tt-ws-btn-primary, .text-white, .bg-\[\#0F172A\], .bg-\[\#2563EB\], .bg-blue-600, .bg-indigo-600, .bg-indigo-500, .bg-violet-600, .bg-purple-600, .bg-emerald-600, .bg-rose-600, .bg-amber-500, .bg-amber-600, .bg-teal-600, .bg-cyan-600, .bg-slate-900):is([data-tt-btn-auto-mag="true"], [data-tt-action]:not(.tt-btn-enhanced):not(.tt-nav-btn-fx))::after {
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.19) 50%,
+    transparent 100%
+  );
 }
 :is([data-tt-btn-auto-mag="true"], [data-tt-action]:not(.tt-btn-enhanced):not(.tt-nav-btn-fx)):not(.tt-no-sweep) {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
 }
 :is([data-tt-btn-auto-mag="true"], [data-tt-action]:not(.tt-btn-enhanced):not(.tt-nav-btn-fx)):is(:hover, :focus-visible):not(:disabled)::after {
   animation: tt-btn-light-sweep 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Click / tap expanding ripple effect */
+/* Click / tap expanding ripple effect (below text via z-index: -1) */
 .tt-ripple-host {
   position: relative !important;
   overflow: hidden !important;
+  isolation: isolate;
 }
 .tt-ripple-clip {
   overflow: hidden !important;
+  isolation: isolate;
 }
 @keyframes tt-ripple-expand {
   0% {
     transform: scale(0);
-    opacity: 0.58;
+    opacity: 0.45;
   }
   100% {
     transform: scale(1);
@@ -1669,11 +1889,11 @@
   position: absolute;
   border-radius: 9999px;
   pointer-events: none;
-  z-index: 3;
+  z-index: -1;
   background: radial-gradient(
     circle,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(255, 255, 255, 0.24) 55%,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.12) 55%,
     transparent 100%
   );
   transform: scale(0);
@@ -1684,8 +1904,8 @@
 .tt-nav-btn-fx .tt-btn-ripple {
   background: radial-gradient(
     circle,
-    rgba(37, 99, 235, 0.36) 0%,
-    rgba(124, 58, 237, 0.16) 58%,
+    rgba(37, 99, 235, 0.24) 0%,
+    rgba(124, 58, 237, 0.10) 58%,
     transparent 100%
   );
 }
@@ -1694,8 +1914,8 @@
 .dark .tt-nav-btn-fx .tt-btn-ripple {
   background: radial-gradient(
     circle,
-    rgba(147, 197, 253, 0.42) 0%,
-    rgba(167, 139, 250, 0.18) 58%,
+    rgba(147, 197, 253, 0.28) 0%,
+    rgba(167, 139, 250, 0.12) 58%,
     transparent 100%
   );
 }
@@ -1712,6 +1932,9 @@
   transform: translateY(-0.5px);
   letter-spacing: 0.012em;
 }
+:is(.tt-btn-enhanced.text-white, .tt-ws-btn-primary):is(:hover, :focus-visible):not(:disabled) {
+  text-shadow: 0 1px 1.5px rgba(15, 23, 42, 0.22);
+}
 
 /* ========================================================================== */
 /* FULL-SURFACE PURPOSE-SPECIFIC BUTTON ILLUSTRATIONS (`.tt-sfx`)             */
@@ -1723,7 +1946,7 @@
   border-radius: inherit;
   overflow: hidden;
   pointer-events: none;
-  z-index: 1;
+  z-index: -1;
   opacity: 0;
   transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1734,26 +1957,27 @@
 /* --- DOWNLOAD: Visible downward arrow stream & fill bar across entire button --- */
 .tt-sfx-download svg path {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.52);
-  stroke-width: 2.6;
+  stroke: rgba(255, 255, 255, 0.32);
+  stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .tt-glass-control .tt-sfx-download svg path,
 .tt-ws-btn-secondary .tt-sfx-download svg path {
-  stroke: rgba(37, 99, 235, 0.45);
+  stroke: rgba(37, 99, 235, 0.30);
 }
 .dark .tt-glass-control .tt-sfx-download svg path,
 .dark .tt-ws-btn-secondary .tt-sfx-download svg path {
-  stroke: rgba(96, 165, 250, 0.52);
+  stroke: rgba(96, 165, 250, 0.34);
 }
 .tt-sfx-dl-bar {
-  fill: rgba(255, 255, 255, 0.35);
+  fill: rgba(255, 255, 255, 0.16);
   transform-origin: bottom center;
   transform: scaleY(0);
 }
+.tt-glass-control .tt-sfx-dl-bar,
 .tt-ws-btn-secondary .tt-sfx-dl-bar {
-  fill: rgba(37, 99, 235, 0.32);
+  fill: rgba(37, 99, 235, 0.16);
 }
 @keyframes tt-sfx-dl-fall {
   0% { transform: translateY(-22px); opacity: 0; }
@@ -1762,8 +1986,8 @@
 }
 @keyframes tt-sfx-dl-fill {
   0% { transform: scaleY(0); opacity: 0.4; }
-  65% { transform: scaleY(1); opacity: 0.9; }
-  100% { transform: scaleY(0.5); opacity: 0.55; }
+  65% { transform: scaleY(1); opacity: 0.75; }
+  100% { transform: scaleY(0.5); opacity: 0.4; }
 }
 :is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-dl-s1 {
   animation: tt-sfx-dl-fall 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -1781,18 +2005,18 @@
 /* --- UPLOAD: Rising chevron wave across full button surface --- */
 .tt-sfx-upload svg path {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.48);
-  stroke-width: 2.5;
+  stroke: rgba(255, 255, 255, 0.32);
+  stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .tt-glass-control .tt-sfx-upload svg path,
 .tt-ws-btn-secondary .tt-sfx-upload svg path {
-  stroke: rgba(37, 99, 235, 0.45);
+  stroke: rgba(37, 99, 235, 0.30);
 }
 .dark .tt-glass-control .tt-sfx-upload svg path,
 .dark .tt-ws-btn-secondary .tt-sfx-upload svg path {
-  stroke: rgba(96, 165, 250, 0.52);
+  stroke: rgba(96, 165, 250, 0.36);
 }
 @keyframes tt-sfx-ul-rise {
   0% { transform: translateY(20px); opacity: 0; }
@@ -1811,34 +2035,34 @@
 
 /* --- WHITEBOARD: Handwriting stroke sweeping across button background --- */
 .tt-sfx-wb-path {
-  stroke: rgba(255, 255, 255, 0.65);
-  stroke-width: 3;
+  stroke: rgba(255, 255, 255, 0.44);
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-dasharray: 290;
   stroke-dashoffset: 290;
 }
 .tt-sfx-wb-path-2 {
-  stroke: rgba(255, 255, 255, 0.34);
-  stroke-width: 1.8;
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-dasharray: 220;
   stroke-dashoffset: 220;
 }
 .tt-nav-btn-fx .tt-sfx-wb-path,
 .tt-glass-control .tt-sfx-wb-path {
-  stroke: rgba(124, 58, 237, 0.62);
+  stroke: rgba(124, 58, 237, 0.42);
 }
 .tt-nav-btn-fx .tt-sfx-wb-path-2,
 .tt-glass-control .tt-sfx-wb-path-2 {
-  stroke: rgba(139, 92, 246, 0.36);
+  stroke: rgba(139, 92, 246, 0.24);
 }
 .dark .tt-nav-btn-fx .tt-sfx-wb-path,
 .dark .tt-glass-control .tt-sfx-wb-path {
-  stroke: rgba(196, 181, 253, 0.72);
+  stroke: rgba(196, 181, 253, 0.50);
 }
 .dark .tt-nav-btn-fx .tt-sfx-wb-path-2,
 .dark .tt-glass-control .tt-sfx-wb-path-2 {
-  stroke: rgba(167, 139, 250, 0.42);
+  stroke: rgba(167, 139, 250, 0.28);
 }
 .tt-sfx-wb-nib {
   fill: #fff;
@@ -1880,38 +2104,38 @@
 
 /* --- COMPILER: Miniature animated code lines across button background --- */
 .tt-sfx-code-line {
-  fill: rgba(255, 255, 255, 0.34);
+  fill: rgba(255, 255, 255, 0.18);
   transform-origin: left center;
   transform: scaleX(0);
 }
 .tt-sfx-cl-2,
 .tt-sfx-cl-4 {
-  fill: rgba(165, 180, 252, 0.56);
+  fill: rgba(165, 180, 252, 0.32);
 }
 .tt-sfx-cl-6 {
-  fill: rgba(110, 231, 183, 0.52);
+  fill: rgba(110, 231, 183, 0.32);
 }
 .tt-glass-control .tt-sfx-code-line,
 .tt-nav-btn-fx .tt-sfx-code-line {
-  fill: rgba(79, 70, 229, 0.28);
+  fill: rgba(79, 70, 229, 0.16);
 }
 .tt-glass-control .tt-sfx-cl-2,
 .tt-glass-control .tt-sfx-cl-4,
 .tt-nav-btn-fx .tt-sfx-cl-2,
 .tt-nav-btn-fx .tt-sfx-cl-4 {
-  fill: rgba(124, 58, 237, 0.34);
+  fill: rgba(124, 58, 237, 0.22);
 }
 .tt-glass-control .tt-sfx-cl-6,
 .tt-nav-btn-fx .tt-sfx-cl-6 {
-  fill: rgba(16, 185, 129, 0.34);
+  fill: rgba(16, 185, 129, 0.22);
 }
 .dark .tt-glass-control .tt-sfx-code-line,
 .dark .tt-nav-btn-fx .tt-sfx-code-line {
-  fill: rgba(129, 140, 248, 0.34);
+  fill: rgba(129, 140, 248, 0.22);
 }
 .dark .tt-glass-control .tt-sfx-cl-6,
 .dark .tt-nav-btn-fx .tt-sfx-cl-6 {
-  fill: rgba(52, 211, 153, 0.42);
+  fill: rgba(52, 211, 153, 0.26);
 }
 .tt-sfx-code-cursor {
   fill: #34d399;
@@ -1920,7 +2144,7 @@
 @keyframes tt-sfx-type {
   0% { transform: scaleX(0); opacity: 0.2; }
   75% { opacity: 1; }
-  100% { transform: scaleX(1); opacity: 0.92; }
+  100% { transform: scaleX(1); opacity: 0.85; }
 }
 @keyframes tt-sfx-cursor-flash {
   0%, 49%, 100% { opacity: 1; }
@@ -1945,16 +2169,19 @@
 }
 .tt-sfx-tile {
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   transition: transform 540ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 420ms ease;
 }
 .tt-nav-btn-fx .tt-sfx-tile,
 .tt-glass-control .tt-sfx-tile {
-  background: rgba(37, 99, 235, 0.16);
+  background: rgba(37, 99, 235, 0.11);
+  border-color: rgba(37, 99, 235, 0.14);
 }
 .dark .tt-nav-btn-fx .tt-sfx-tile,
 .dark .tt-glass-control .tt-sfx-tile {
-  background: rgba(96, 165, 250, 0.22);
+  background: rgba(96, 165, 250, 0.14);
+  border-color: rgba(96, 165, 250, 0.16);
 }
 :is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-t1 { transform: translate(18%, 22%) scale(0.82); }
 :is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-t2 { transform: translate(-24%, 14%) scale(1.06); }
@@ -1972,7 +2199,11 @@
   bottom: 4px;
   width: 36%;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.14);
+}
+.tt-glass-control .tt-sfx-merge-panel,
+.tt-ws-btn-secondary .tt-sfx-merge-panel {
+  background: rgba(37, 99, 235, 0.12);
 }
 .tt-sfx-ml { left: 2%; transform: translateX(-60%); }
 .tt-sfx-mr { right: 2%; transform: translateX(60%); }
@@ -1983,15 +2214,15 @@
   left: 50%;
   width: 2px;
   transform: translateX(-50%) scaleY(0);
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.58);
 }
 @keyframes tt-sfx-ml-in {
   0% { transform: translateX(-60%); opacity: 0.2; }
-  100% { transform: translateX(38%); opacity: 0.9; }
+  100% { transform: translateX(38%); opacity: 0.85; }
 }
 @keyframes tt-sfx-mr-in {
   0% { transform: translateX(60%); opacity: 0.2; }
-  100% { transform: translateX(-38%); opacity: 0.9; }
+  100% { transform: translateX(-38%); opacity: 0.85; }
 }
 @keyframes tt-sfx-seam-flash {
   0%, 40% { transform: translateX(-50%) scaleY(0); opacity: 0; }
@@ -2009,7 +2240,11 @@
   bottom: 4px;
   width: 44%;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.14);
+}
+.tt-glass-control .tt-sfx-split-panel,
+.tt-ws-btn-secondary .tt-sfx-split-panel {
+  background: rgba(37, 99, 235, 0.12);
 }
 .tt-sfx-sl { left: 6%; }
 .tt-sfx-sr { right: 6%; }
@@ -2020,7 +2255,7 @@
   left: 50%;
   width: 2.5px;
   transform: translateX(-50%) scaleY(0);
-  background: linear-gradient(to bottom, transparent, #fff, transparent);
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.72), transparent);
 }
 @keyframes tt-sfx-sl-out { 0% { transform: translateX(0); } 100% { transform: translateX(-18%); } }
 @keyframes tt-sfx-sr-out { 0% { transform: translateX(0); } 100% { transform: translateX(18%); } }
@@ -2034,12 +2269,12 @@
   top: 0;
   bottom: 0;
   width: 22%;
-  background: linear-gradient(to right, rgba(255, 255, 255, 0.34), transparent);
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.20), transparent);
 }
 .tt-sfx-cwl { left: 0; transform: translateX(-100%); }
 .tt-sfx-cwr {
   right: 0;
-  background: linear-gradient(to left, rgba(255, 255, 255, 0.34), transparent);
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.20), transparent);
   transform: translateX(100%);
 }
 @keyframes tt-sfx-cwl-in { 0% { transform: translateX(-100%); } 65% { transform: translateX(85%); } 100% { transform: translateX(55%); } }
@@ -2050,8 +2285,8 @@
 /* --- RUN: High-energy chevron thrust sweeping left-to-right --- */
 .tt-sfx-run svg path {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.54);
-  stroke-width: 3.2;
+  stroke: rgba(255, 255, 255, 0.34);
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
   transform: translateX(-40px);
@@ -2070,7 +2305,7 @@
 .tt-sfx-stop-wave {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.36) 0%, transparent 68%);
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.22) 0%, transparent 68%);
   transform: scale(0.3);
   opacity: 0;
 }
@@ -2088,7 +2323,7 @@
   right: 0;
   height: 40%;
   top: -45%;
-  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.45), transparent);
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.24), transparent);
 }
 @keyframes tt-sfx-scan-y {
   0% { transform: translateY(0%); opacity: 0; }
@@ -2100,10 +2335,10 @@
 }
 .tt-sfx-spark {
   position: absolute;
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 9999px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.85);
   transform: scale(0);
   opacity: 0;
 }
@@ -2112,7 +2347,7 @@
 .tt-sfx-sp3 { left: 58%; top: 68%; }
 @keyframes tt-sfx-spark-pop {
   0% { transform: scale(0); opacity: 0; }
-  45% { transform: scale(1.35); opacity: 1; }
+  45% { transform: scale(1.3); opacity: 1; }
   100% { transform: scale(0.2); opacity: 0; }
 }
 :is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-sp1 { animation: tt-sfx-spark-pop 520ms 60ms ease forwards; }
@@ -2123,14 +2358,14 @@
   position: absolute;
   inset: 3px;
   border-radius: inherit;
-  border: 2px dashed rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px dashed rgba(37, 99, 235, 0.36);
+  background: rgba(37, 99, 235, 0.08);
   transform: translate(0, 0);
   opacity: 0;
 }
-.tt-ws-btn-secondary .tt-sfx-copy-ghost {
-  border-color: rgba(37, 99, 235, 0.45);
-  background: rgba(37, 99, 235, 0.12);
+:is(.tt-ws-btn-primary, .bg-\[\#2563EB\], .bg-blue-600, .bg-indigo-600, .bg-slate-900) .tt-sfx-copy-ghost {
+  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.09);
 }
 @keyframes tt-sfx-copy-shift {
   0% { transform: translate(-8px, -4px); opacity: 0; }
@@ -2144,13 +2379,13 @@
 .tt-sfx-page-flip {
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0.4) 0%, rgba(254, 243, 199, 0.24) 40%, transparent 72%);
+  background: linear-gradient(100deg, rgba(245, 158, 11, 0.16) 0%, rgba(251, 191, 36, 0.08) 42%, transparent 72%);
   transform-origin: left center;
   transform: perspective(240px) rotateY(-55deg);
   opacity: 0;
 }
 .tt-nav-btn-fx .tt-sfx-page-flip {
-  background: linear-gradient(100deg, rgba(245, 158, 11, 0.28) 0%, rgba(251, 191, 36, 0.14) 45%, transparent 76%);
+  background: linear-gradient(100deg, rgba(245, 158, 11, 0.22) 0%, rgba(251, 191, 36, 0.10) 45%, transparent 76%);
 }
 @keyframes tt-sfx-flip {
   0% { transform: perspective(240px) rotateY(-55deg); opacity: 0; }
@@ -2164,7 +2399,7 @@
 .tt-sfx-diag-band {
   position: absolute;
   inset: -40%;
-  background: linear-gradient(135deg, transparent 32%, rgba(255, 255, 255, 0.42) 50%, transparent 68%);
+  background: linear-gradient(135deg, transparent 32%, rgba(255, 255, 255, 0.22) 50%, transparent 68%);
   transform: translate(-45%, 45%);
 }
 @keyframes tt-sfx-diag {
@@ -2178,15 +2413,15 @@
 .tt-sfx-radar-sweep {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent 0%, rgba(37, 99, 235, 0.28) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(37, 99, 235, 0.18) 50%, transparent 100%);
   transform: translateX(-100%);
 }
-.tt-btn-enhanced:not(.tt-glass-control):not(.tt-ws-btn-secondary) .tt-sfx-radar-sweep {
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.38) 50%, transparent 100%);
+:is(.tt-ws-btn-primary, .bg-\[\#2563EB\], .bg-blue-600, .bg-indigo-600, .bg-slate-900) .tt-sfx-radar-sweep {
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.20) 50%, transparent 100%);
 }
 .dark .tt-glass-control .tt-sfx-radar-sweep,
 .dark .tt-nav-btn-fx .tt-sfx-radar-sweep {
-  background: linear-gradient(90deg, transparent 0%, rgba(96, 165, 250, 0.32) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(96, 165, 250, 0.22) 50%, transparent 100%);
 }
 @keyframes tt-sfx-radar {
   0% { transform: translateX(-100%); }
@@ -2199,7 +2434,7 @@
 .tt-sfx-del-wash {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(244, 63, 94, 0.28), transparent 78%);
+  background: linear-gradient(to top, rgba(244, 63, 94, 0.22), transparent 78%);
   transform: translateY(100%);
 }
 @keyframes tt-sfx-rise-wash {
@@ -2213,7 +2448,7 @@
 .tt-sfx-save-fill {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(16, 185, 129, 0.32), transparent 82%);
+  background: linear-gradient(to top, rgba(16, 185, 129, 0.22), transparent 82%);
   transform: translateY(100%);
 }
 :is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-save-fill {
@@ -2223,12 +2458,11 @@
 .tt-sfx-rewind-band {
   position: absolute;
   inset: 0;
-  background: linear-gradient(270deg, transparent 0%, rgba(255, 255, 255, 0.34) 50%, transparent 100%);
+  background: linear-gradient(270deg, transparent 0%, rgba(37, 99, 235, 0.15) 50%, transparent 100%);
   transform: translateX(100%);
 }
-.tt-glass-control .tt-sfx-rewind-band,
-.tt-ws-btn-secondary .tt-sfx-rewind-band {
-  background: linear-gradient(270deg, transparent 0%, rgba(37, 99, 235, 0.24) 50%, transparent 100%);
+:is(.tt-ws-btn-primary, .bg-\[\#2563EB\], .bg-blue-600, .bg-indigo-600, .bg-slate-900) .tt-sfx-rewind-band {
+  background: linear-gradient(270deg, transparent 0%, rgba(255, 255, 255, 0.20) 50%, transparent 100%);
 }
 @keyframes tt-sfx-rewind {
   0% { transform: translateX(100%); }
@@ -2243,7 +2477,10 @@
   left: 0;
   right: 0;
   height: 46%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  background: linear-gradient(90deg, transparent, rgba(37, 99, 235, 0.16), transparent);
+}
+:is(.tt-ws-btn-primary, .bg-\[\#2563EB\], .bg-blue-600, .bg-indigo-600, .bg-slate-900) .tt-sfx-conv-band {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.20), transparent);
 }
 .tt-sfx-cb1 { top: 2%; transform: translateX(-100%); }
 .tt-sfx-cb2 { bottom: 2%; transform: translateX(100%); }
@@ -2655,12 +2892,178 @@
   .tt-btn-border-trace,
   .tt-btn-ripple,
   .tt-btn-text,
-  [data-tt-action] svg {
+  [data-tt-action] svg,
+  .tt-brand-lockup *,
+  .tt-brand-lockup *::before,
+  .tt-brand-lockup *::after {
     animation: none !important;
     transition: none !important;
     transform: none !important;
   }
 }
+
+/* ========================================================================== */
+/* TOOLTRACKER ALWAYS-ON ANIMATED BRAND MARK & WORDMARK                       */
+/* ========================================================================== */
+
+.tt-brand-icon-wrap {
+  animation: tt-brand-icon-float 5.2s ease-in-out infinite;
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes tt-brand-icon-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-1px) scale(1.025); }
+}
+.group:active .tt-brand-icon-wrap {
+  transform: scale(0.95);
+  transition-duration: 120ms;
+}
+
+.tt-brand-icon-halo {
+  position: absolute;
+  inset: -4px;
+  border-radius: 32%;
+  background: radial-gradient(
+    circle,
+    rgba(59, 130, 246, 0.45) 0%,
+    rgba(99, 102, 241, 0.24) 48%,
+    transparent 76%
+  );
+  filter: blur(6px);
+  pointer-events: none;
+  animation: tt-brand-halo-breathe 4.4s ease-in-out infinite;
+}
+@keyframes tt-brand-halo-breathe {
+  0%, 100% { opacity: 0.42; transform: scale(0.96); }
+  50% { opacity: 0.86; transform: scale(1.12); }
+}
+
+/* Dual-T continuous precision interlock motion (All-in-One tools unifying on a track) */
+.tt-brand-t1,
+.tt-brand-t2,
+.tt-brand-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes tt-brand-t1-ambient {
+  0%, 100% { transform: translate(0, 0); }
+  45%, 55% { transform: translate(-7px, -5px); }
+}
+@keyframes tt-brand-t2-ambient {
+  0%, 100% { transform: translate(0, 0); }
+  45%, 55% { transform: translate(7px, 5px); }
+}
+.tt-brand-t1 { animation: tt-brand-t1-ambient 5.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+.tt-brand-t2 { animation: tt-brand-t2-ambient 5.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+
+@keyframes tt-brand-dot-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.16); }
+}
+.tt-brand-dot {
+  animation: tt-brand-dot-pulse 3.2s ease-in-out infinite;
+}
+
+/* Precision track dot always-on radar pulse */
+.tt-brand-dot-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: tt-brand-ring-pulse 3.2s ease-out infinite;
+}
+@keyframes tt-brand-ring-pulse {
+  0% { transform: scale(1); opacity: 0.78; }
+  65% { transform: scale(2.45); opacity: 0; }
+  100% { transform: scale(2.45); opacity: 0; }
+}
+
+.tt-brand-aura {
+  animation: tt-brand-aura-breathe 4.2s ease-in-out infinite;
+}
+@keyframes tt-brand-aura-breathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.92; }
+}
+
+/* Always-on smooth luminous orbital rim trace */
+.tt-brand-rim-trace {
+  stroke-dasharray: 22 78;
+  stroke-dashoffset: 0;
+  opacity: 0.88;
+  animation: tt-brand-orbit 4.4s linear infinite;
+}
+@keyframes tt-brand-orbit {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -100; }
+}
+
+/* Always-on diagonal glass reflection sweep */
+@keyframes tt-brand-glass-sweep {
+  0%, 54% { transform: translateX(-20px) skewX(-18deg); opacity: 0; }
+  68% { opacity: 0.95; }
+  92% { transform: translateX(740px) skewX(-18deg); opacity: 0.85; }
+  100% { transform: translateX(760px) skewX(-18deg); opacity: 0; }
+}
+.tt-brand-sweep {
+  animation: tt-brand-glass-sweep 5.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Always-on ToolTracker wordmark shimmer + subtle letter pulse */
+.tt-brand-word-tool {
+  letter-spacing: -0.025em;
+}
+.tt-brand-word-tracker {
+  background-image: linear-gradient(110deg, #2563eb 0%, #4f46e5 34%, #0ea5e9 66%, #2563eb 100%);
+  background-size: 220% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: -0.025em;
+  animation: tt-brand-text-shimmer 4.8s ease-in-out infinite;
+}
+.dark .tt-brand-word-tracker,
+.tt-brand-word-tracker.is-inverted {
+  background-image: linear-gradient(110deg, #60a5fa 0%, #a5b4fc 34%, #38bdf8 66%, #60a5fa 100%);
+  background-size: 220% 100%;
+}
+@keyframes tt-brand-text-shimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* Always-on unified "All-in-One Track" rail & gliding light beam under ToolTracker */
+.tt-brand-word-underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.14), rgba(79, 70, 229, 0.24), rgba(14, 165, 233, 0.16));
+}
+.dark .tt-brand-word-underline {
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0.16), rgba(165, 180, 252, 0.24), rgba(56, 189, 248, 0.18));
+}
+.tt-brand-word-beam {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0), #2563eb 35%, #38bdf8 70%, rgba(56, 189, 248, 0));
+  animation: tt-brand-beam-glide 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.dark .tt-brand-word-beam {
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0), #60a5fa 35%, #7dd3fc 70%, rgba(125, 211, 252, 0));
+}
+@keyframes tt-brand-beam-glide {
+  0% { transform: translateX(-110%); opacity: 0.35; }
+  50% { opacity: 1; }
+  100% { transform: translateX(310%); opacity: 0.35; }
+}
+
 
 
 

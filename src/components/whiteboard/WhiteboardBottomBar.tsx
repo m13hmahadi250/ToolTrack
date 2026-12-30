@@ -44,7 +44,7 @@ export const WhiteboardBottomBar: React.FC<WhiteboardBottomBarProps> = ({
     >
       {/* Frames Navigation (if frames exist) */}
       {frames && frames.length > 0 && (
-        <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-2xl tt-wb-glass text-xs text-[#0F172A] dark:text-[#F8FAFC]">
+        <div className="relative flex items-center gap-1 px-2.5 py-1.5 rounded-2xl tt-wb-glass text-xs text-[#0F172A] dark:text-[#F8FAFC]">
           <Layers className="w-3.5 h-3.5 text-violet-500 mr-0.5" />
           <button
             onClick={() => onNavigateFrame('prev')}
@@ -71,7 +71,7 @@ export const WhiteboardBottomBar: React.FC<WhiteboardBottomBarProps> = ({
       )}
 
       {/* Zoom Controls */}
-      <div className="flex items-center gap-0.5 px-1.5 py-1.5 rounded-2xl tt-wb-glass text-xs text-[#0F172A] dark:text-[#F8FAFC]">
+      <div className="relative flex items-center gap-0.5 px-1.5 py-1.5 rounded-2xl tt-wb-glass text-xs text-[#0F172A] dark:text-[#F8FAFC]">
         <button
           onClick={onZoomOut}
           className="p-1.5 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 transition cursor-pointer active:scale-95"

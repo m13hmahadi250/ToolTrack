@@ -3,16 +3,16 @@ import { TOOL_GUIDES } from './toolGuides';
 import type { ToolItem } from '../types';
 
 /**
- * ToolTrack Centralized Technical SEO & Routing Registry
+ * ToolTracker Centralized Technical SEO & Routing Registry
  * Manages clean URLs, canonical endpoints, metadata, Schema.org JSON-LD,
  * sitemap generation, and internal linking hierarchy.
  */
 
 export const SITE_CONFIG = {
   url: 'https://tooltracker.vercel.app',
-  name: 'ToolTrack',
+  name: 'ToolTracker',
   tagline: 'Your All-in-One Productivity Workspace',
-  defaultTitle: 'ToolTrack | PDF, Compiler, Image & Productivity Tools',
+  defaultTitle: 'ToolTracker | PDF, Compiler, Image & Productivity Tools',
   defaultDescription:
     'All-in-one PDF, image and document tools, Python/C/C++ compiler, Whiteboard and more.',
   supportingDescription:
@@ -45,9 +45,9 @@ export const SITE_CONFIG = {
   ],
   logoUrl: 'https://tooltracker.vercel.app/icon-512.png',
   ogImageUrl: 'https://tooltracker.vercel.app/og/tooltrack-social-preview-v3.png',
-  ogImageAlt: 'ToolTrack — Your All-in-One Productivity Workspace: PDF • Images • Compiler • Whiteboard • Documents',
+  ogImageAlt: 'ToolTracker — Your All-in-One Productivity Workspace: PDF • Images • Compiler • Whiteboard • Documents',
   compilerOgImageUrl: 'https://tooltracker.vercel.app/og/tooltrack-compiler-preview-v3.png',
-  compilerOgImageAlt: 'ToolTrack Compiler — Online & Offline Python, C & C++ IDE',
+  compilerOgImageAlt: 'ToolTracker Compiler — Online & Offline Python, C & C++ IDE',
   lastModifiedDefault: '2026-10-10',
   lastModifiedUpdated: '2026-11-11',
 };
@@ -93,7 +93,7 @@ export const CATEGORIES_SEO: Record<string, CategorySeoData> = {
     key: 'pdf',
     route: '/tools/pdf',
     name: 'PDF Tools',
-    seoTitle: 'Online PDF Tools – Free PDF Utilities Suite | ToolTrack',
+    seoTitle: 'Online PDF Tools – Free PDF Utilities Suite | ToolTracker',
     seoDescription:
       'Free, 100% private online PDF tools: merge, split, compress, convert, organize, and normalize PDF page sizes directly in your browser.',
     h1: 'Free Online PDF Tools',
@@ -117,7 +117,7 @@ export const CATEGORIES_SEO: Record<string, CategorySeoData> = {
     key: 'image',
     route: '/tools/image',
     name: 'Image Tools',
-    seoTitle: 'Online Image Tools – Compress, Resize & Convert Images | ToolTrack',
+    seoTitle: 'Online Image Tools – Compress, Resize & Convert Images | ToolTracker',
     seoDescription:
       'High-performance client-side and Sharp-powered image utilities: compress JPG, PNG, and WebP, remove backgrounds, resize dimensions, and batch convert.',
     h1: 'Free Online Image Tools',
@@ -135,7 +135,7 @@ export const CATEGORIES_SEO: Record<string, CategorySeoData> = {
     key: 'document',
     route: '/tools/document',
     name: 'Document Converters',
-    seoTitle: 'Document Converter Online – Word & Excel to PDF | ToolTrack',
+    seoTitle: 'Document Converter Online – Word & Excel to PDF | ToolTracker',
     seoDescription:
       'High-fidelity document conversions: convert Word DOCX to PDF preserving full layout and images, or convert PDF into editable Word and Excel.',
     h1: 'Free Online Document Converters',
@@ -155,7 +155,7 @@ export const CATEGORIES_SEO: Record<string, CategorySeoData> = {
     key: 'ocr',
     route: '/tools/ocr',
     name: 'OCR & Text Tools',
-    seoTitle: 'OCR PDF Online – Extract Text from Scanned Documents | ToolTrack',
+    seoTitle: 'OCR PDF Online – Extract Text from Scanned Documents | ToolTracker',
     seoDescription:
       'Extract text, tables, and notes from scanned PDFs and photos using client-side multilingual neural OCR.',
     h1: 'Free Online OCR & Text Recognition',
@@ -166,7 +166,7 @@ export const CATEGORIES_SEO: Record<string, CategorySeoData> = {
     key: 'student',
     route: '/tools/student',
     name: 'Student & Academic Utilities',
-    seoTitle: 'Student PDF Tools – Assignment Maker & Size Reducer | ToolTrack',
+    seoTitle: 'Student PDF Tools – Assignment Maker & Size Reducer | ToolTracker',
     seoDescription:
       'Specialized tools for student portals and online submissions: create clean assignment PDFs with cover pages and compress files under strict portal MB limits.',
     h1: 'Student & Academic File Utilities',
@@ -182,7 +182,7 @@ export const CATEGORIES_SEO: Record<string, CategorySeoData> = {
     key: 'design',
     route: '/tools/design',
     name: 'Design & Visual Utilities',
-    seoTitle: 'Online Design Tools – Background Changer, Watermark & Crop | ToolTrack',
+    seoTitle: 'Online Design Tools – Background Changer, Watermark & Crop | ToolTracker',
     seoDescription:
       'Everyday design utilities: replace image backgrounds, add watermarks, crop to exact ratios, pick hex colors, and inspect DPI dimensions.',
     h1: 'Design & Visual Media Tools',
@@ -201,7 +201,7 @@ export const CATEGORIES_SEO: Record<string, CategorySeoData> = {
     key: 'utilities',
     route: '/tools/utilities',
     name: 'Everyday Utilities',
-    seoTitle: 'Everyday Utilities Online – Calculator, QR, Passwords & Units | ToolTrack',
+    seoTitle: 'Everyday Utilities Online – Calculator, QR, Passwords & Units | ToolTracker',
     seoDescription:
       'Free in-browser everyday utilities: standard calculator, QR code generator and scanner, cryptographically secure password generator, unit converter, JSON formatter, and word counter.',
     h1: 'Free Everyday Online Utilities',
@@ -245,14 +245,14 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'utilities',
     categoryName: 'Everyday & Developer Utilities',
     categoryRoute: '/tools/utilities',
-    seoTitle: 'Online & Offline Python, C & C++ Compiler | ToolTrack',
+    seoTitle: 'Online & Offline Python, C & C++ Compiler | ToolTracker',
     seoDescription:
       'Write, run, and practice Python, C, and C++ in your browser with code editing, console output, supported scientific Python libraries, and offline capabilities.',
     h1: 'Online & Offline Python, C & C++ Compiler',
     tagline:
       'Write, run, and practice Python, C, and C++ directly in your browser with syntax highlighting, standard input/output, supported scientific Python libraries, and offline execution.',
     ogImage: 'https://tooltracker.vercel.app/og/tooltrack-compiler-preview-v3.png',
-    ogImageAlt: 'ToolTrack Compiler — Online & Offline Python, C & C++ IDE',
+    ogImageAlt: 'ToolTracker Compiler — Online & Offline Python, C & C++ IDE',
     keywords: [
       'Python Compiler',
       'C Compiler',
@@ -317,7 +317,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'design',
     categoryName: 'Design & Visual Utilities',
     categoryRoute: '/tools/design',
-    seoTitle: 'Online Whiteboard – Free Drawing & Collaboration Tool | ToolTrack',
+    seoTitle: 'Online Whiteboard – Free Drawing & Collaboration Tool | ToolTracker',
     seoDescription:
       'Free online whiteboard for drawing, diagrams, flowcharts, teaching, notes, and image annotations directly in your browser with high-resolution export.',
     h1: 'Online Whiteboard',
@@ -364,9 +364,9 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'PDF Merge Online – Combine PDF Files | ToolTrack',
+    seoTitle: 'PDF Merge Online – Combine PDF Files | ToolTracker',
     seoDescription:
-      'Merge multiple PDF files into one document online with ToolTrack. Combine, reorder, and download your consolidated PDF quickly and securely.',
+      'Merge multiple PDF files into one document online with ToolTracker. Combine, reorder, and download your consolidated PDF quickly and securely.',
     h1: 'PDF Merge Online',
     tagline: 'Combine multiple PDF files into one document with custom ordering.',
     keywords: [
@@ -393,7 +393,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
       { step: 4, title: 'Download Consolidated PDF', description: 'Save your combined PDF directly to your device.' },
     ],
     faq: [
-      { question: 'Is my document uploaded to a server?', answer: 'No. ToolTrack merges your PDF files entirely inside your browser memory using WebAssembly, ensuring maximum security.' },
+      { question: 'Is my document uploaded to a server?', answer: 'No. ToolTracker merges your PDF files entirely inside your browser memory using WebAssembly, ensuring maximum security.' },
       { question: 'Can I reorder individual pages?', answer: 'Yes. Use the Organize & Reorder PDF tool if you need granular page-level control.' },
     ],
     relatedToolIds: ['split-pdf', 'organize-pdf', 'compress-pdf', 'pdf-to-word'],
@@ -407,7 +407,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'Split PDF Online – Extract Pages & Split PDF Files | ToolTrack',
+    seoTitle: 'Split PDF Online – Extract Pages & Split PDF Files | ToolTracker',
     seoDescription:
       'Split PDF pages online into separate documents or extract custom page ranges (e.g. 1-3, 5-8) into individual PDFs or a ZIP file.',
     h1: 'Split PDF Online',
@@ -448,7 +448,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'Compress PDF Online – Reduce PDF Size | ToolTrack',
+    seoTitle: 'Compress PDF Online – Reduce PDF Size | ToolTracker',
     seoDescription:
       'Reduce PDF file size online with balanced, maximum, or high-fidelity compression presets. Shrink MB to KB for email and portal submissions.',
     h1: 'Compress PDF Online',
@@ -489,9 +489,9 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'document',
     categoryName: 'Document Converters',
     categoryRoute: '/tools/document',
-    seoTitle: 'PDF to Word Converter Online | ToolTrack',
+    seoTitle: 'PDF to Word Converter Online | ToolTracker',
     seoDescription:
-      'Convert PDF to editable Word DOCX online with ToolTrack. Preserves text positioning, headings, tables, columns, and document styling accurately.',
+      'Convert PDF to editable Word DOCX online with ToolTracker. Preserves text positioning, headings, tables, columns, and document styling accurately.',
     h1: 'PDF to Word Converter Online',
     tagline: 'Convert PDF documents into authentic, fully editable Microsoft Word (.docx) files.',
     keywords: [
@@ -529,7 +529,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'document',
     categoryName: 'Document Converters',
     categoryRoute: '/tools/document',
-    seoTitle: 'Word to PDF Converter Online | ToolTrack',
+    seoTitle: 'Word to PDF Converter Online | ToolTracker',
     seoDescription:
       'Convert Word DOCX and DOC to PDF online. Native document engine preserves exact multi-column layouts, tables, embedded photos, fonts, and margins.',
     h1: 'Word to PDF Converter Online',
@@ -556,7 +556,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
       { step: 4, title: 'Download Pristine PDF', description: 'Download your print-ready PDF document.' },
     ],
     faq: [
-      { question: 'Will my two-column layout or profile photo shift?', answer: 'No. ToolTrack uses a real document rendering engine that renders the original document layout model rather than stripping text.' },
+      { question: 'Will my two-column layout or profile photo shift?', answer: 'No. ToolTracker uses a real document rendering engine that renders the original document layout model rather than stripping text.' },
     ],
     relatedToolIds: ['pdf-to-word', 'excel-to-pdf', 'compress-pdf', 'merge-pdf'],
   },
@@ -569,7 +569,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'Normalize PDF Page Size Online – Standardize A4 & Letter | ToolTrack',
+    seoTitle: 'Normalize PDF Page Size Online – Standardize A4 & Letter | ToolTracker',
     seoDescription:
       'Standardize mixed PDF page dimensions to uniform A4, US Letter, or custom paper size. Eliminates print scaling bugs and margin cutoffs.',
     h1: 'Normalize PDF Page Size Online',
@@ -610,9 +610,9 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'image',
     categoryName: 'Image Tools',
     categoryRoute: '/tools/image',
-    seoTitle: 'Image Compressor Online – Reduce Image Size | ToolTrack',
+    seoTitle: 'Image Compressor Online – Reduce Image Size | ToolTracker',
     seoDescription:
-      'Compress JPG, PNG, and WebP images online with ToolTrack. Granular slider control, Mozjpeg encoding, dimension limits, and zero quality loss.',
+      'Compress JPG, PNG, and WebP images online with ToolTracker. Granular slider control, Mozjpeg encoding, dimension limits, and zero quality loss.',
     h1: 'Image Compressor Online',
     tagline: 'Reduce image file size with granular quality control and lossless metadata stripping.',
     keywords: [
@@ -639,7 +639,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
       { step: 4, title: 'Download Optimized Image', description: 'Save the compressed file individually or in bulk.' },
     ],
     faq: [
-      { question: 'Does compressing PNG remove transparency?', answer: 'No. ToolTrack detects transparency and preserves full alpha channels while quantizing colors cleanly.' },
+      { question: 'Does compressing PNG remove transparency?', answer: 'No. ToolTracker detects transparency and preserves full alpha channels while quantizing colors cleanly.' },
     ],
     relatedToolIds: ['image-resizer', 'image-converter', 'image-background-remover', 'images-to-pdf'],
   },
@@ -652,7 +652,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'image',
     categoryName: 'Image Tools',
     categoryRoute: '/tools/image',
-    seoTitle: 'Background Remover Online – Transparent PNG | ToolTrack',
+    seoTitle: 'Background Remover Online – Transparent PNG | ToolTracker',
     seoDescription:
       'Remove image background online automatically. High-resolution neural cutout, hair strand preservation, transparent PNG export, and background replacement.',
     h1: 'Background Remover Online',
@@ -693,7 +693,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'image',
     categoryName: 'Image Tools',
     categoryRoute: '/tools/image',
-    seoTitle: 'Image Resizer Online – Resize Images | ToolTrack',
+    seoTitle: 'Image Resizer Online – Resize Images | ToolTracker',
     seoDescription:
       'Resize images by exact pixels, percentage, or maximum dimension. Maintain aspect ratio and download sharp, optimized photos.',
     h1: 'Image Resizer Online',
@@ -721,7 +721,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
       { step: 4, title: 'Download Resized Image', description: 'Save the resized asset ready for web or printing.' },
     ],
     faq: [
-      { question: 'Will resizing blur my image?', answer: 'ToolTrack uses high-grade resampling algorithms so downsizing preserves sharpness, while moderate upsizing maintains clean contours.' },
+      { question: 'Will resizing blur my image?', answer: 'ToolTracker uses high-grade resampling algorithms so downsizing preserves sharpness, while moderate upsizing maintains clean contours.' },
     ],
     relatedToolIds: ['image-compressor', 'image-cropper', 'image-converter', 'image-info'],
   },
@@ -734,7 +734,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'image',
     categoryName: 'Image Tools',
     categoryRoute: '/tools/image',
-    seoTitle: 'Image Converter Online – Convert PNG, JPG, WebP | ToolTrack',
+    seoTitle: 'Image Converter Online – Convert PNG, JPG, WebP | ToolTracker',
     seoDescription:
       'Convert images between PNG, JPG, WebP, BMP, and SVG formats online. Fast client-side conversion with customizable quality and transparency handling.',
     h1: 'Image Format Converter Online',
@@ -774,7 +774,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'document',
     categoryName: 'Document Converters',
     categoryRoute: '/tools/document',
-    seoTitle: 'Image to PDF Converter Online – JPG to PDF | ToolTrack',
+    seoTitle: 'Image to PDF Converter Online – JPG to PDF | ToolTracker',
     seoDescription:
       'Convert JPG, PNG, and WebP photos into a clean PDF document online. Set paper size (A4, Letter, Fit Image), orientation, and custom margins.',
     h1: 'Image to PDF Converter Online',
@@ -814,7 +814,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'document',
     categoryName: 'Document Converters',
     categoryRoute: '/tools/document',
-    seoTitle: 'PDF to JPG Converter Online – Extract PDF Pages to Images | ToolTrack',
+    seoTitle: 'PDF to JPG Converter Online – Extract PDF Pages to Images | ToolTracker',
     seoDescription:
       'Convert PDF pages into high-resolution JPG or PNG images online. Download individual pages or save all pages in a ZIP archive.',
     h1: 'PDF to JPG Converter Online',
@@ -854,7 +854,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'ocr',
     categoryName: 'OCR & Text Tools',
     categoryRoute: '/tools/ocr',
-    seoTitle: 'OCR PDF Online – Extract Text from Scanned Documents | ToolTrack',
+    seoTitle: 'OCR PDF Online – Extract Text from Scanned Documents | ToolTracker',
     seoDescription:
       'Extract editable text from scanned PDFs, photos, and book pages online using client-side multilingual neural OCR.',
     h1: 'OCR PDF Text Recognition Online',
@@ -894,7 +894,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'Organize PDF Online – Reorder, Rotate & Delete Pages | ToolTrack',
+    seoTitle: 'Organize PDF Online – Reorder, Rotate & Delete Pages | ToolTracker',
     seoDescription:
       'Reorder pages visually, rotate upside-down scans, duplicate important sections, or remove unwanted pages from PDF files online.',
     h1: 'Organize & Reorder PDF Online',
@@ -934,7 +934,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'Edit PDF Online – Add Text, Signatures & Annotations | ToolTrack',
+    seoTitle: 'Edit PDF Online – Add Text, Signatures & Annotations | ToolTracker',
     seoDescription:
       'Edit PDF files online for free. Add text, insert signatures, highlight paragraphs, draw shapes, and redact sensitive information.',
     h1: 'Edit & Annotate PDF Online',
@@ -974,7 +974,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'Compare PDF Files Online – Visual & Text Difference | ToolTrack',
+    seoTitle: 'Compare PDF Files Online – Visual & Text Difference | ToolTracker',
     seoDescription:
       'Compare two PDF documents side by side. Detect page count discrepancies, dimension variances, and text changes between versions.',
     h1: 'Compare Two PDF Documents Online',
@@ -1013,7 +1013,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'student',
     categoryName: 'Student Utilities',
     categoryRoute: '/tools/student',
-    seoTitle: 'Assignment PDF Maker Online – Clean Submissions | ToolTrack',
+    seoTitle: 'Assignment PDF Maker Online – Clean Submissions | ToolTracker',
     seoDescription:
       'Create clean, professional assignment PDFs with title pages, student IDs, course information, headers, page numbers, and embedded photos.',
     h1: 'Assignment PDF Maker Online',
@@ -1052,7 +1052,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'student',
     categoryName: 'Student Utilities',
     categoryRoute: '/tools/student',
-    seoTitle: 'Notes to PDF Online – Scan & Enhance Handwritten Notes | ToolTrack',
+    seoTitle: 'Notes to PDF Online – Scan & Enhance Handwritten Notes | ToolTracker',
     seoDescription:
       'Convert handwritten notes, whiteboard photos, and study summaries into crisp, high-contrast printable PDF documents.',
     h1: 'Notes to PDF Scanner Online',
@@ -1091,7 +1091,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'student',
     categoryName: 'Student Utilities',
     categoryRoute: '/tools/student',
-    seoTitle: 'PDF Size Reducer for Online Submission – Under 100KB, 500KB, 1MB | ToolTrack',
+    seoTitle: 'PDF Size Reducer for Online Submission – Under 100KB, 500KB, 1MB | ToolTracker',
     seoDescription:
       'Compress PDF documents to strict target sizes (100KB, 500KB, 1MB, 2MB, 5MB) for school portals, visa applications, and job submissions.',
     h1: 'PDF Size Reducer for Online Submissions',
@@ -1131,7 +1131,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'student',
     categoryName: 'Student Utilities',
     categoryRoute: '/tools/student',
-    seoTitle: 'Image Size for Online Submission – Compress Below 50KB, 100KB, 200KB | ToolTrack',
+    seoTitle: 'Image Size for Online Submission – Compress Below 50KB, 100KB, 200KB | ToolTracker',
     seoDescription:
       'Compress passport photos, ID scans, and signature images to exact submission limits (20KB, 50KB, 100KB, 200KB) for government and exam portals.',
     h1: 'Image Size for Online Submission',
@@ -1170,7 +1170,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'design',
     categoryName: 'Design Utilities',
     categoryRoute: '/tools/design',
-    seoTitle: 'Background Changer Online – Replace Photo Background | ToolTrack',
+    seoTitle: 'Background Changer Online – Replace Photo Background | ToolTracker',
     seoDescription:
       'Replace photo background online with white, blue passport color, studio gradients, or custom backdrop images. Perfect for IDs and product catalogs.',
     h1: 'Change Image Background Online',
@@ -1209,7 +1209,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'design',
     categoryName: 'Design Utilities',
     categoryRoute: '/tools/design',
-    seoTitle: 'Image Cropper Online – Crop to Exact Aspect Ratio | ToolTrack',
+    seoTitle: 'Image Cropper Online – Crop to Exact Aspect Ratio | ToolTracker',
     seoDescription:
       'Crop images to exact aspect ratios (1:1, 16:9, 4:3, 9:16) or custom pixel dimensions online. Includes circular avatar cropping and rotation.',
     h1: 'Image Cropper Online',
@@ -1249,7 +1249,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'design',
     categoryName: 'Design Utilities',
     categoryRoute: '/tools/design',
-    seoTitle: 'Watermark Images Online – Add Text & Logo Watermarks | ToolTrack',
+    seoTitle: 'Watermark Images Online – Add Text & Logo Watermarks | ToolTracker',
     seoDescription:
       'Protect your photos online. Add text watermarks, copyright notices, or logo stamps with customizable opacity, rotation, and tiling.',
     h1: 'Image Watermark Online',
@@ -1275,7 +1275,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
       { step: 4, title: 'Download Watermarked Images', description: 'Save protected photos.' },
     ],
     faq: [
-      { question: 'Can I watermark multiple photos at once?', answer: 'Yes. ToolTrack supports batch watermarking so you can protect whole galleries in seconds.' },
+      { question: 'Can I watermark multiple photos at once?', answer: 'Yes. ToolTracker supports batch watermarking so you can protect whole galleries in seconds.' },
     ],
     relatedToolIds: ['image-text', 'image-compressor', 'image-cropper', 'batch-image-processor'],
   },
@@ -1288,7 +1288,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'design',
     categoryName: 'Design Utilities',
     categoryRoute: '/tools/design',
-    seoTitle: 'Add Text to Image Online – Photo Text Editor | ToolTrack',
+    seoTitle: 'Add Text to Image Online – Photo Text Editor | ToolTracker',
     seoDescription:
       'Add captions, titles, dates, and labels over photos online. Customize typography, colors, shadows, and backgrounds with instant preview.',
     h1: 'Add Text Over Image Online',
@@ -1327,7 +1327,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'design',
     categoryName: 'Design Utilities',
     categoryRoute: '/tools/design',
-    seoTitle: 'Image Color Picker Online – Extract HEX, RGB & HSL from Photos | ToolTrack',
+    seoTitle: 'Image Color Picker Online – Extract HEX, RGB & HSL from Photos | ToolTracker',
     seoDescription:
       'Inspect and extract exact color codes from images online. Magnifier loupe, HEX, RGB, HSL values, and dominant color palette generator.',
     h1: 'Image Color Picker Online',
@@ -1353,7 +1353,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
       { step: 4, title: 'Copy Palette', description: 'Click to copy individual hex codes or full palette.' },
     ],
     faq: [
-      { question: 'Can I extract the dominant color palette?', answer: 'Yes. ToolTrack automatically analyzes the image and presents the top dominant swatches below the photo.' },
+      { question: 'Can I extract the dominant color palette?', answer: 'Yes. ToolTracker automatically analyzes the image and presents the top dominant swatches below the photo.' },
     ],
     relatedToolIds: ['image-info', 'image-cropper', 'image-background-changer', 'image-converter'],
   },
@@ -1366,7 +1366,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'design',
     categoryName: 'Design Utilities',
     categoryRoute: '/tools/design',
-    seoTitle: 'Image DPI & Dimension Checker Online | ToolTrack',
+    seoTitle: 'Image DPI & Dimension Checker Online | ToolTracker',
     seoDescription:
       'Check image pixel width, height, aspect ratio, print size (inches/cm), DPI resolution, file size, and color depth online.',
     h1: 'Image Dimension & DPI Checker Online',
@@ -1392,7 +1392,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
       { step: 4, title: 'Copy Metrics', description: 'Copy dimensions or export report.' },
     ],
     faq: [
-      { question: 'What DPI is needed for printing?', answer: 'Commercial print usually requires 300 DPI. ToolTrack shows you the maximum printable size in inches and centimeters at 300 DPI.' },
+      { question: 'What DPI is needed for printing?', answer: 'Commercial print usually requires 300 DPI. ToolTracker shows you the maximum printable size in inches and centimeters at 300 DPI.' },
     ],
     relatedToolIds: ['image-resizer', 'image-compressor', 'image-color-picker', 'pdf-inspector'],
   },
@@ -1405,7 +1405,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'image',
     categoryName: 'Image Tools',
     categoryRoute: '/tools/image',
-    seoTitle: 'Batch Image Processor Online – Compress, Resize & Convert in Bulk | ToolTrack',
+    seoTitle: 'Batch Image Processor Online – Compress, Resize & Convert in Bulk | ToolTracker',
     seoDescription:
       'Process dozens of images at once online. Bulk compress, bulk resize dimensions, convert formats, or apply watermarks and download as a single ZIP.',
     h1: 'Batch Image Processor Online',
@@ -1431,7 +1431,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
       { step: 4, title: 'Download ZIP Archive', description: 'Save all processed images in one package.' },
     ],
     faq: [
-      { question: 'Is there a limit on how many files I can process?', answer: 'You can process dozens of images smoothly inside your browser. ToolTrack batches memory allocations responsibly.' },
+      { question: 'Is there a limit on how many files I can process?', answer: 'You can process dozens of images smoothly inside your browser. ToolTracker batches memory allocations responsibly.' },
     ],
     relatedToolIds: ['image-compressor', 'image-converter', 'image-resizer', 'image-watermark'],
   },
@@ -1444,7 +1444,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'image',
     categoryName: 'Image Tools',
     categoryRoute: '/tools/image',
-    seoTitle: 'Remove Image EXIF Metadata Online – Strip GPS & Camera Data | ToolTrack',
+    seoTitle: 'Remove Image EXIF Metadata Online – Strip GPS & Camera Data | ToolTracker',
     seoDescription:
       'Strip EXIF metadata, GPS location coordinates, camera models, and timestamps from photos online to safeguard privacy before sharing.',
     h1: 'Remove Image EXIF Metadata Online',
@@ -1483,7 +1483,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'PDF Security & Password Protect Online | ToolTrack',
+    seoTitle: 'PDF Security & Password Protect Online | ToolTracker',
     seoDescription:
       'Protect PDF files with strong passwords, unlock authorized PDFs, or strip hidden metadata and author information online.',
     h1: 'PDF Security & Password Protection Online',
@@ -1523,7 +1523,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'PDF Inspector Online – Inspect Metadata, Fonts & Structure | ToolTrack',
+    seoTitle: 'PDF Inspector Online – Inspect Metadata, Fonts & Structure | ToolTracker',
     seoDescription:
       'Inspect PDF document structure, page dimensions, embedded fonts, image counts, PDF version, and security permissions online.',
     h1: 'PDF Inspector & Structure Analyzer Online',
@@ -1562,7 +1562,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'Rotate PDF Online – Permanently Turn PDF Pages 90, 180, 270 | ToolTrack',
+    seoTitle: 'Rotate PDF Online – Permanently Turn PDF Pages 90, 180, 270 | ToolTracker',
     seoDescription:
       'Rotate PDF files permanently online. Fix sideways scans or upside-down pages by rotating 90 degrees clockwise, counter-clockwise, or 180 degrees.',
     h1: 'Rotate PDF Online',
@@ -1589,7 +1589,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
       { step: 4, title: 'Download Aligned PDF', description: 'Save your properly oriented document.' },
     ],
     faq: [
-      { question: 'Is the rotation permanent?', answer: 'Yes. Unlike reader display settings, ToolTrack writes the rotation flag permanently into the saved file.' },
+      { question: 'Is the rotation permanent?', answer: 'Yes. Unlike reader display settings, ToolTracker writes the rotation flag permanently into the saved file.' },
     ],
     relatedToolIds: ['organize-pdf', 'normalize-pdf-page-size', 'split-pdf', 'merge-pdf'],
   },
@@ -1602,7 +1602,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'Flatten PDF Online – Lock Form Fields & Annotations | ToolTrack',
+    seoTitle: 'Flatten PDF Online – Lock Form Fields & Annotations | ToolTracker',
     seoDescription:
       'Flatten interactive PDF form fields, checkboxes, annotations, and signatures into permanent page content online.',
     h1: 'Flatten PDF Online',
@@ -1641,7 +1641,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: 'Clean & Repair PDF Online – Fix Damaged PDF Files | ToolTrack',
+    seoTitle: 'Clean & Repair PDF Online – Fix Damaged PDF Files | ToolTracker',
     seoDescription:
       'Rebuild damaged cross-reference tables, strip unneeded structural clutter, and optimize corrupted PDF files online.',
     h1: 'Clean & Repair PDF Online',
@@ -1680,7 +1680,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'document',
     categoryName: 'Document Converters',
     categoryRoute: '/tools/document',
-    seoTitle: 'Excel to PDF Converter Online – Convert XLSX & CSV | ToolTrack',
+    seoTitle: 'Excel to PDF Converter Online – Convert XLSX & CSV | ToolTracker',
     seoDescription:
       'Convert Excel spreadsheets (.xlsx, .xls) and CSV tables into clean landscape or portrait PDF documents online.',
     h1: 'Excel to PDF Converter Online',
@@ -1707,7 +1707,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
       { step: 4, title: 'Download PDF Sheet', description: 'Save your printable spreadsheet PDF.' },
     ],
     faq: [
-      { question: 'Will wide spreadsheets fit on a single page?', answer: 'ToolTrack uses landscape orientation and dynamic column sizing to keep tables legible.' },
+      { question: 'Will wide spreadsheets fit on a single page?', answer: 'ToolTracker uses landscape orientation and dynamic column sizing to keep tables legible.' },
     ],
     relatedToolIds: ['word-to-pdf', 'pdf-to-excel', 'pdf-to-word', 'compress-pdf'],
   },
@@ -1720,7 +1720,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'document',
     categoryName: 'Document Converters',
     categoryRoute: '/tools/document',
-    seoTitle: 'PDF to Excel Converter Online – Extract Tables to XLSX | ToolTrack',
+    seoTitle: 'PDF to Excel Converter Online – Extract Tables to XLSX | ToolTracker',
     seoDescription:
       'Extract tabular data from PDF files into editable Microsoft Excel spreadsheets (.xlsx) online with accurate column alignment.',
     h1: 'PDF to Excel Converter Online',
@@ -1759,7 +1759,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'document',
     categoryName: 'Document Converters',
     categoryRoute: '/tools/document',
-    seoTitle: 'PDF to Text Converter Online – Extract TXT from PDF | ToolTrack',
+    seoTitle: 'PDF to Text Converter Online – Extract TXT from PDF | ToolTracker',
     seoDescription:
       'Extract plain text from PDF files online without formatting clutter. Copy to clipboard or download as a .txt file instantly.',
     h1: 'PDF to Text Converter Online',
@@ -1798,7 +1798,7 @@ export const TOOLS_SEO: Record<string, ToolSeoData> = {
     categoryKey: 'document',
     categoryName: 'Document Converters',
     categoryRoute: '/tools/document',
-    seoTitle: 'Text to PDF Converter Online – Convert Notes & TXT to PDF | ToolTrack',
+    seoTitle: 'Text to PDF Converter Online – Convert Notes & TXT to PDF | ToolTracker',
     seoDescription:
       'Convert plain text, notes, code snippets, or articles into formatted PDF documents online with clean typography and page breaks.',
     h1: 'Text to PDF Converter Online',
@@ -1920,8 +1920,8 @@ export function generateFallbackToolSeo(tool: ToolItem): ToolSeoData {
     categoryKey,
     categoryName,
     categoryRoute,
-    seoTitle: `${tool.name} – Free Online ${categoryName} | ToolTrack`,
-    seoDescription: `${tool.description} Free, 100% private in-browser utility by ToolTrack with zero data retention and instant processing.`,
+    seoTitle: `${tool.name} – Free Online ${categoryName} | ToolTracker`,
+    seoDescription: `${tool.description} Free, 100% private in-browser utility by ToolTracker with zero data retention and instant processing.`,
     h1: `${tool.name} Online`,
     tagline: tool.description,
     keywords,
@@ -1960,8 +1960,8 @@ export function getToolSeo(toolId: string): ToolSeoData {
     categoryKey: 'pdf',
     categoryName: 'PDF Tools',
     categoryRoute: '/tools/pdf',
-    seoTitle: `${toolId.replace(/-/g, ' ')} – Online Tool | ToolTrack`,
-    seoDescription: 'Free online file and document processing tool by ToolTrack. Fast, secure, and private.',
+    seoTitle: `${toolId.replace(/-/g, ' ')} – Online Tool | ToolTracker`,
+    seoDescription: 'Free online file and document processing tool by ToolTracker. Fast, secure, and private.',
     h1: `${toolId.replace(/-/g, ' ')} Online`,
     tagline: 'Fast, secure in-browser utility.',
     keywords: [toolId, `${toolId} online`, 'file tool', 'tooltrack'],
@@ -2154,7 +2154,7 @@ export function generateToolJsonLd(tool: ToolSeoData): object {
       {
         '@type': 'WebApplication',
         '@id': `${SITE_CONFIG.url}${tool.route}#webapp`,
-        name: `ToolTrack ${tool.name}`,
+        name: `ToolTracker ${tool.name}`,
         url: `${SITE_CONFIG.url}${tool.route}`,
         image: tool.ogImage || (tool.toolId === 'compiler' ? SITE_CONFIG.compilerOgImageUrl : SITE_CONFIG.ogImageUrl),
         applicationCategory: 'UtilitiesApplication',
@@ -2419,7 +2419,7 @@ export function getRouteMetadataPayload(pathname: string): {
       description: t.seoDescription,
       canonicalUrl: routeInfo.canonicalUrl,
       ogImage: t.ogImage || (t.toolId === 'compiler' ? SITE_CONFIG.compilerOgImageUrl : SITE_CONFIG.ogImageUrl),
-      ogImageAlt: t.ogImageAlt || (t.toolId === 'compiler' ? SITE_CONFIG.compilerOgImageAlt : `${t.name} | ToolTrack`),
+      ogImageAlt: t.ogImageAlt || (t.toolId === 'compiler' ? SITE_CONFIG.compilerOgImageAlt : `${t.name} | ToolTracker`),
       jsonLd: generateToolJsonLd(t),
     };
   }
@@ -2430,7 +2430,7 @@ export function getRouteMetadataPayload(pathname: string): {
       description: c.seoDescription,
       canonicalUrl: routeInfo.canonicalUrl,
       ogImage: SITE_CONFIG.ogImageUrl,
-      ogImageAlt: `${c.name} | ToolTrack`,
+      ogImageAlt: `${c.name} | ToolTracker`,
       jsonLd: generateCategoryJsonLd(c),
     };
   }

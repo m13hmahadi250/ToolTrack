@@ -2,7 +2,7 @@ export type SupportedLanguage = 'en' | 'bn' | 'ar';
 
 export const TRANSLATIONS = {
   en: {
-    appName: 'ToolTrack',
+    appName: 'ToolTracker',
     tagline: 'All Your Files, Coding & Productivity Tools in One Place',
     heroTitle: 'One Workspace. More Possibilities.',
     heroSubtitle: 'Work with PDFs, Word and Excel documents, images, an online/offline Python, C, and C++ compiler, Whiteboard, OCR, and everyday productivity tools in one fast, clean web platform.',

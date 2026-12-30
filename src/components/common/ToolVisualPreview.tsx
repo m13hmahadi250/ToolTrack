@@ -915,7 +915,7 @@ const DevWorkbenchPreview: React.FC<{ toolId?: string }> = ({ toolId }) => {
           <span>digest.sha256</span>
         </div>
         <div className="p-4 space-y-2.5 font-mono text-[11px] min-h-[168px] flex flex-col justify-center">
-          <div className="text-slate-400">Input: <span className="text-emerald-300">&quot;ToolTrack&quot;</span></div>
+          <div className="text-slate-400">Input: <span className="text-emerald-300">&quot;ToolTracker&quot;</span></div>
           <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 break-all text-cyan-300">
             SHA-256 · 8f4e2a9c1b7d3048e5f1a2c3d4e5f678...
           </div>
@@ -961,7 +961,7 @@ const DevWorkbenchPreview: React.FC<{ toolId?: string }> = ({ toolId }) => {
           <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
             <div className="text-[10px] text-slate-500 mb-1">Plain</div>
             <div className="text-emerald-300 truncate">
-              {toolId === 'url-encoder' ? 'https://example.com/?q=hello world&tag=a+b' : 'ToolTrack Local Workspace'}
+              {toolId === 'url-encoder' ? 'https://example.com/?q=hello world&tag=a+b' : 'ToolTracker Local Workspace'}
             </div>
           </div>
           <div className="p-2.5 rounded-xl bg-slate-900 border border-indigo-500/30">
@@ -1060,7 +1060,7 @@ const DevWorkbenchPreview: React.FC<{ toolId?: string }> = ({ toolId }) => {
           <code>
             <span className="text-slate-500">{'{'}</span>
             {'\n  '}
-            <span className="text-sky-300">&quot;workspace&quot;</span>: <span className="text-emerald-300">&quot;ToolTrack&quot;</span>,
+            <span className="text-sky-300">&quot;workspace&quot;</span>: <span className="text-emerald-300">&quot;ToolTracker&quot;</span>,
             {'\n  '}
             <span className="text-sky-300">&quot;localOnly&quot;</span>: <span className="text-amber-300">true</span>,
             {'\n  '}
@@ -1072,7 +1072,7 @@ const DevWorkbenchPreview: React.FC<{ toolId?: string }> = ({ toolId }) => {
           </code>
         ) : (
           <code className="text-slate-300 break-all whitespace-pre-wrap">
-            {`{"workspace":"ToolTrack","localOnly":true,"formats":["JSON","CSV","Base64"],"valid":true}`}
+            {`{"workspace":"ToolTracker","localOnly":true,"formats":["JSON","CSV","Base64"],"valid":true}`}
           </code>
         )}
       </pre>

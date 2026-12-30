@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useState, useRef } from 'react';
 import { ToolTrackProvider, useToolTrack } from './context/ToolTrackContext';
 import { Header } from './components/common/Header';
 import { Footer } from './components/common/Footer';
@@ -10,45 +10,7 @@ import { NotFoundPage } from './components/common/NotFoundPage';
 import { CategoryLandingPage } from './components/category/CategoryLandingPage';
 import { CATEGORIES_SEO, TOOLS_SEO, SITE_CONFIG } from './data/seoRegistry';
 import { ToolContentSkeleton } from './components/common/SkeletonLoader';
-
-// Specialized tool components
-import { PageSizeNormalizer } from './components/tools/PageSizeNormalizer';
-import { MergePdfTool } from './components/tools/MergePdfTool';
-import { SplitPdfTool } from './components/tools/SplitPdfTool';
-import { OrganizePdfTool } from './components/tools/OrganizePdfTool';
-import { CompressPdfTool } from './components/tools/CompressPdfTool';
-import { ConvertToPdfTool } from './components/tools/ConvertToPdfTool';
-import { ConvertFromPdfTool } from './components/tools/ConvertFromPdfTool';
-import { PdfToWordTool } from './components/tools/PdfToWordTool';
-import { ImageTools } from './components/tools/ImageTools';
-import { BackgroundRemoverTool } from './components/tools/BackgroundRemoverTool';
-import { BackgroundChangerTool } from './components/tools/BackgroundChangerTool';
-import { ImageFormatConverterTool } from './components/tools/ImageFormatConverterTool';
-import { ImageWatermarkTool } from './components/tools/ImageWatermarkTool';
-import { ImageTextTool } from './components/tools/ImageTextTool';
-import { ImageCropResizeTool } from './components/tools/ImageCropResizeTool';
-import { ColorPickerTool } from './components/tools/ColorPickerTool';
-import { ImageInfoTool } from './components/tools/ImageInfoTool';
-import { BatchImageProcessor } from './components/tools/BatchImageProcessor';
-import { AssignmentPdfMaker } from './components/tools/AssignmentPdfMaker';
-import { NotesToPdfTool } from './components/tools/NotesToPdfTool';
-import { PdfSubmissionCompressor } from './components/tools/PdfSubmissionCompressor';
-import { ImageSubmissionCompressor } from './components/tools/ImageSubmissionCompressor';
-import { PdfEditTool } from './components/tools/PdfEditTool';
-import { PdfSecurityTool } from './components/tools/PdfSecurityTool';
-import { OcrPdfTool } from './components/tools/OcrPdfTool';
-import { PdfInspectorTool } from './components/tools/PdfInspectorTool';
-import { PdfCompareTool } from './components/tools/PdfCompareTool';
-import { WhiteboardView } from './components/whiteboard/WhiteboardView';
-import { CompilerTool } from './components/tools/CompilerTool';
-import { BatchProcessingDashboard } from './components/batch/BatchProcessingDashboard';
 import { OfflineIndicator } from './components/common/OfflineIndicator';
-import { TextUtilitiesTool } from './components/tools/TextUtilitiesTool';
-import { QrCodeTool } from './components/tools/QrCodeTool';
-import { CalculatorTool } from './components/tools/CalculatorTool';
-import { DevDataUtilitiesTool } from './components/tools/DevDataUtilitiesTool';
-import { SecurityUtilitiesTool } from './components/tools/SecurityUtilitiesTool';
-import { ProductivityUtilitiesTool } from './components/tools/ProductivityUtilitiesTool';
 import { ChevronRight, Home, Star, Wifi, Cloud, Download, Eye } from 'lucide-react';
 import { TOOLS_LIST, getToolOfflineCapability } from './data/toolsList';
 import { inspectCompilerCache, type CacheCheckStatus } from './lib/offlineCompilerCache';
@@ -56,6 +18,51 @@ import { getToolVisualTheme } from './lib/toolVisualThemes';
 import { getUniqueToolBackgroundStyle } from './lib/uniqueToolBackgrounds';
 import { initGlobalButtonEffects } from './lib/globalButtonEffects';
 import { AnimatedActionGlyph } from './components/common/AnimatedActionGlyphs';
+
+function lazyNamed<P extends object, K extends string>(
+  loader: () => Promise<Record<K, React.ComponentType<P>>>,
+  exportName: K
+): React.LazyExoticComponent<React.ComponentType<P>> {
+  return lazy(() => loader().then((mod) => ({ default: mod[exportName] })));
+}
+
+// Specialized tool components (code-split per tool workspace)
+const PageSizeNormalizer = lazyNamed(() => import('./components/tools/PageSizeNormalizer'), 'PageSizeNormalizer');
+const MergePdfTool = lazyNamed(() => import('./components/tools/MergePdfTool'), 'MergePdfTool');
+const SplitPdfTool = lazyNamed(() => import('./components/tools/SplitPdfTool'), 'SplitPdfTool');
+const OrganizePdfTool = lazyNamed(() => import('./components/tools/OrganizePdfTool'), 'OrganizePdfTool');
+const CompressPdfTool = lazyNamed(() => import('./components/tools/CompressPdfTool'), 'CompressPdfTool');
+const ConvertToPdfTool = lazyNamed(() => import('./components/tools/ConvertToPdfTool'), 'ConvertToPdfTool');
+const ConvertFromPdfTool = lazyNamed(() => import('./components/tools/ConvertFromPdfTool'), 'ConvertFromPdfTool');
+const PdfToWordTool = lazyNamed(() => import('./components/tools/PdfToWordTool'), 'PdfToWordTool');
+const ImageTools = lazyNamed(() => import('./components/tools/ImageTools'), 'ImageTools');
+const BackgroundRemoverTool = lazyNamed(() => import('./components/tools/BackgroundRemoverTool'), 'BackgroundRemoverTool');
+const BackgroundChangerTool = lazyNamed(() => import('./components/tools/BackgroundChangerTool'), 'BackgroundChangerTool');
+const ImageFormatConverterTool = lazyNamed(() => import('./components/tools/ImageFormatConverterTool'), 'ImageFormatConverterTool');
+const ImageWatermarkTool = lazyNamed(() => import('./components/tools/ImageWatermarkTool'), 'ImageWatermarkTool');
+const ImageTextTool = lazyNamed(() => import('./components/tools/ImageTextTool'), 'ImageTextTool');
+const ImageCropResizeTool = lazyNamed(() => import('./components/tools/ImageCropResizeTool'), 'ImageCropResizeTool');
+const ColorPickerTool = lazyNamed(() => import('./components/tools/ColorPickerTool'), 'ColorPickerTool');
+const ImageInfoTool = lazyNamed(() => import('./components/tools/ImageInfoTool'), 'ImageInfoTool');
+const BatchImageProcessor = lazyNamed(() => import('./components/tools/BatchImageProcessor'), 'BatchImageProcessor');
+const AssignmentPdfMaker = lazyNamed(() => import('./components/tools/AssignmentPdfMaker'), 'AssignmentPdfMaker');
+const NotesToPdfTool = lazyNamed(() => import('./components/tools/NotesToPdfTool'), 'NotesToPdfTool');
+const PdfSubmissionCompressor = lazyNamed(() => import('./components/tools/PdfSubmissionCompressor'), 'PdfSubmissionCompressor');
+const ImageSubmissionCompressor = lazyNamed(() => import('./components/tools/ImageSubmissionCompressor'), 'ImageSubmissionCompressor');
+const PdfEditTool = lazyNamed(() => import('./components/tools/PdfEditTool'), 'PdfEditTool');
+const PdfSecurityTool = lazyNamed(() => import('./components/tools/PdfSecurityTool'), 'PdfSecurityTool');
+const OcrPdfTool = lazyNamed(() => import('./components/tools/OcrPdfTool'), 'OcrPdfTool');
+const PdfInspectorTool = lazyNamed(() => import('./components/tools/PdfInspectorTool'), 'PdfInspectorTool');
+const PdfCompareTool = lazyNamed(() => import('./components/tools/PdfCompareTool'), 'PdfCompareTool');
+const WhiteboardView = lazyNamed(() => import('./components/whiteboard/WhiteboardView'), 'WhiteboardView');
+const CompilerTool = lazyNamed(() => import('./components/tools/CompilerTool'), 'CompilerTool');
+const BatchProcessingDashboard = lazyNamed(() => import('./components/batch/BatchProcessingDashboard'), 'BatchProcessingDashboard');
+const TextUtilitiesTool = lazyNamed(() => import('./components/tools/TextUtilitiesTool'), 'TextUtilitiesTool');
+const QrCodeTool = lazyNamed(() => import('./components/tools/QrCodeTool'), 'QrCodeTool');
+const CalculatorTool = lazyNamed(() => import('./components/tools/CalculatorTool'), 'CalculatorTool');
+const DevDataUtilitiesTool = lazyNamed(() => import('./components/tools/DevDataUtilitiesTool'), 'DevDataUtilitiesTool');
+const SecurityUtilitiesTool = lazyNamed(() => import('./components/tools/SecurityUtilitiesTool'), 'SecurityUtilitiesTool');
+const ProductivityUtilitiesTool = lazyNamed(() => import('./components/tools/ProductivityUtilitiesTool'), 'ProductivityUtilitiesTool');
 
 function MainContent() {
   const {
@@ -128,7 +135,7 @@ function MainContent() {
   useEffect(() => {
     if (currentTool) {
       const seoDef = TOOLS_SEO[currentTool.id];
-      document.title = seoDef ? seoDef.seoTitle : `${currentTool.name} | ToolTrack`;
+      document.title = seoDef ? seoDef.seoTitle : `${currentTool.name} | ToolTracker`;
       window.scrollTo({ top: 0, behavior: 'instant' });
     } else if (activeCategoryKey && CATEGORIES_SEO[activeCategoryKey]) {
       document.title = CATEGORIES_SEO[activeCategoryKey].seoTitle;
@@ -333,7 +340,16 @@ function MainContent() {
         return (
           <div className="max-w-5xl mx-auto py-4 px-3 sm:px-6">
             <div className="rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden min-h-[600px] bg-white dark:bg-slate-900">
-              <BatchProcessingDashboard isModal={false} />
+              <Suspense
+                fallback={
+                  <ToolContentSkeleton
+                    toolName={currentTool?.name || 'Batch Processing'}
+                    categoryName={currentTool?.category}
+                  />
+                }
+              >
+                <BatchProcessingDashboard isModal={false} />
+              </Suspense>
             </div>
           </div>
         );
@@ -352,7 +368,16 @@ function MainContent() {
 
     return (
       <div className={`tt-workspace-canvas ${activeVisualTheme?.scopeClass || ''} space-y-6 animate-fade-in`}>
-        {toolComponent}
+        <Suspense
+          fallback={
+            <ToolContentSkeleton
+              toolName={currentTool?.name}
+              categoryName={currentTool?.category}
+            />
+          }
+        >
+          {toolComponent}
+        </Suspense>
         {currentTool && (
           <ToolGuideSection
             toolId={currentTool.id}
@@ -368,7 +393,9 @@ function MainContent() {
   if (activeToolId === 'whiteboard') {
     return (
       <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#F8FAFC] dark:bg-[#080B14] text-[#0F172A] dark:text-[#F8FAFC] z-50">
-        <WhiteboardView />
+        <Suspense fallback={<ToolContentSkeleton toolName="Whiteboard" categoryName="whiteboard" />}>
+          <WhiteboardView />
+        </Suspense>
       </div>
     );
   }
@@ -418,7 +445,7 @@ function MainContent() {
         {/* Breadcrumb navigation if on tool page */}
         {activeToolId && currentTool && (
           <nav
-            className={`flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#64748B] dark:text-[#94A3B8] ${
+            className={`relative flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#64748B] dark:text-[#94A3B8] ${
               activeToolId === 'compiler'
                 ? 'mb-2 px-2.5 py-1.5 rounded-xl tt-ws-toolbar'
                 : 'mb-5 px-3 py-2 rounded-2xl tt-ws-toolbar'

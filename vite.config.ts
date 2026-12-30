@@ -37,8 +37,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'ToolTrack | PDF, Compiler, Image & Productivity Tools',
-          short_name: 'ToolTrack',
+          name: 'ToolTracker | PDF, Compiler, Image & Productivity Tools',
+          short_name: 'ToolTracker',
           description: 'All-in-one PDF, image and document tools, Python/C/C++ compiler, Whiteboard and more.',
           theme_color: '#2563EB',
           background_color: '#0B1220',
@@ -67,14 +67,29 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 35 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,webp,jpg,svg,woff,woff2,json,webmanifest,mjs,wasm}'],
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          globPatterns: ['**/*.{js,css,html,ico,svg,woff2,json,webmanifest}'],
+          globIgnores: ['**/*.wasm', 'assets/ort*', 'og/**', 'assets/*-extra-*'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
           runtimeCaching: [
+            {
+              urlPattern: /\/assets\/.*\.(?:wasm|mjs)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'tooltrack-wasm-runtime-cache-v1',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 90,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -125,6 +140,9 @@ export default defineConfig(() => {
         },
       }),
     ],
+    build: {
+      chunkSizeWarningLimit: 1200,
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),

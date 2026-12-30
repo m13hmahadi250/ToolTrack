@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "ToolTrack | PDF, Compiler, Image & Productivity Tools",
-  "short_name": "ToolTrack",
+  "name": "ToolTracker | PDF, Compiler, Image & Productivity Tools",
+  "short_name": "ToolTracker",
   "description": "All-in-one PDF, image and document tools, Python/C/C++ compiler, Whiteboard and more.",
   "start_url": "/",
   "scope": "/",
