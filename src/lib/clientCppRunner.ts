@@ -1032,7 +1032,7 @@ function transpileCppToJsClean(
         .split('>>')
         .map((s) => s.trim())
         .filter(Boolean);
-      const reads = vars.map((v) => `(__cinRead((val) => { ${v} = val; }, typeof ${v}))`);
+      const reads = vars.map((v) => `(__cinRead((__tt_val) => { ${v} = __tt_val; }, typeof ${v}))`);
       return `${kw} (${reads.join(' && ')})`;
     }
   );
@@ -1040,13 +1040,13 @@ function transpileCppToJsClean(
   // `while (getline(cin, s))`
   code = code.replace(
     /\b(while|if)\s*\(\s*getline\s*\(\s*cin\s*,\s*([A-Za-z_]\w*)\s*\)\s*\)/g,
-    '$1 (__getline((val) => { $2 = val; }))'
+    '$1 (__getline((__tt_val) => { $2 = __tt_val; }))'
   );
 
   // Standalone `getline(cin, s);`
   code = code.replace(
     /\bgetline\s*\(\s*cin\s*,\s*([A-Za-z_]\w*)\s*\)\s*;/g,
-    '__getline((val) => { $1 = val; });'
+    '__getline((__tt_val) => { $1 = __tt_val; });'
   );
 
   // Standalone `cin >> a >> b;`
@@ -1056,7 +1056,7 @@ function transpileCppToJsClean(
       .map((s) => s.trim())
       .filter(Boolean);
     return vars
-      .map((v) => `__cinRead((val) => { ${v} = val; }, typeof ${v});`)
+      .map((v) => `__cinRead((__tt_val) => { ${v} = __tt_val; }, typeof ${v});`)
       .join(' ');
   });
 
@@ -1117,7 +1117,7 @@ function transpileCppToJsClean(
       if (!argsRaw || !argsRaw.trim()) return `__scanf(${fmt}, [])`;
       const args = splitTopLevelCommas(argsRaw).map((a) => {
         const clean = a.replace(/^\s*&\s*/, '').trim();
-        return `(val) => { ${clean} = val; }`;
+        return `(__tt_val) => { ${clean} = __tt_val; }`;
       });
       return `__scanf(${fmt}, [${args.join(', ')}])`;
     }
@@ -1126,7 +1126,7 @@ function transpileCppToJsClean(
   // `fgets(buf, size, stdin)`
   code = code.replace(
     /\bfgets\s*\(\s*([A-Za-z_]\w*)\s*,\s*([^,]+)\s*,\s*stdin\s*\)/g,
-    '__fgets((val) => { $1 = val; }, $2)'
+    '__fgets((__tt_val) => { $1 = __tt_val; }, $2)'
   );
 
   // 14. Common STL algorithm calls & member methods

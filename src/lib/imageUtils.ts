@@ -114,10 +114,10 @@ export async function inspectImage(file: File | Blob): Promise<ImageDetails> {
     const colorMap = new Map<string, number>();
     for (let i = 0; i < data.length; i += 16) {
       if (data[i + 3] > 50) {
-        // quantize to 16 steps
-        const r = Math.round(data[i] / 16) * 16;
-        const g = Math.round(data[i + 1] / 16) * 16;
-        const b = Math.round(data[i + 2] / 16) * 16;
+        // quantize to 16 steps and clamp to 0..255 (avoid invalid 7-char hex #1000000)
+        const r = Math.min(255, Math.round(data[i] / 16) * 16);
+        const g = Math.min(255, Math.round(data[i + 1] / 16) * 16);
+        const b = Math.min(255, Math.round(data[i + 2] / 16) * 16);
         const hex = `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
         colorMap.set(hex, (colorMap.get(hex) || 0) + 1);
       }
@@ -126,6 +126,10 @@ export async function inspectImage(file: File | Blob): Promise<ImageDetails> {
     const sortedColors = Array.from(colorMap.entries()).sort((a, b) => b[1] - a[1]);
     dominantColors.push(...sortedColors.slice(0, 6).map((c) => c[0]));
   }
+
+  // Free sample canvas buffer immediately
+  canvas.width = 0;
+  canvas.height = 0;
 
   // Estimated standard web/print DPI
   const estimatedDpi = Math.min(width, height) > 2000 ? 300 : Math.min(width, height) > 1000 ? 150 : 72;
@@ -146,15 +150,108 @@ export async function inspectImage(file: File | Blob): Promise<ImageDetails> {
 }
 
 /**
+ * Encodes an HTMLCanvasElement as a true uncompressed 24-bit Windows BMP Blob.
+ * (Browsers silently output PNG if passed 'image/bmp' to canvas.toBlob.)
+ */
+export function encodeCanvasToBmpBlob(canvas: HTMLCanvasElement): Blob {
+  const width = Math.max(1, Math.floor(canvas.width));
+  const height = Math.max(1, Math.floor(canvas.height));
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('Canvas 2D context unavailable for BMP encoding');
+
+  const rgba = ctx.getImageData(0, 0, width, height).data;
+  const rowSize = Math.floor((width * 3 + 3) / 4) * 4;
+  const pixelDataSize = rowSize * height;
+  const fileSize = 54 + pixelDataSize;
+  const buffer = new ArrayBuffer(fileSize);
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+
+  // BITMAPFILEHEADER (14 bytes)
+  bytes[0] = 0x42; // 'B'
+  bytes[1] = 0x4d; // 'M'
+  view.setUint32(2, fileSize, true);
+  view.setUint32(10, 54, true);
+
+  // BITMAPINFOHEADER (40 bytes)
+  view.setUint32(14, 40, true);
+  view.setInt32(18, width, true);
+  view.setInt32(22, height, true);
+  view.setUint16(26, 1, true); // color planes
+  view.setUint16(28, 24, true); // bits per pixel
+  view.setUint32(34, pixelDataSize, true);
+  view.setInt32(38, 2835, true); // ~72 DPI
+  view.setInt32(42, 2835, true);
+
+  // Bottom-up BGR rows with alpha composited onto white
+  for (let y = 0; y < height; y++) {
+    const srcRow = (height - 1 - y) * width * 4;
+    const dstRow = 54 + y * rowSize;
+    for (let x = 0; x < width; x++) {
+      const s = srcRow + x * 4;
+      const d = dstRow + x * 3;
+      const a = rgba[s + 3] / 255;
+      bytes[d] = Math.round(rgba[s + 2] * a + 255 * (1 - a)); // B
+      bytes[d + 1] = Math.round(rgba[s + 1] * a + 255 * (1 - a)); // G
+      bytes[d + 2] = Math.round(rgba[s] * a + 255 * (1 - a)); // R
+    }
+  }
+
+  return new Blob([buffer], { type: 'image/bmp' });
+}
+
+/**
+ * Reliable canvas encoder that honors BMP natively and rejects if toBlob returns null.
+ */
+export async function encodeCanvasToBlob(
+  canvas: HTMLCanvasElement,
+  format: string,
+  quality: number
+): Promise<Blob> {
+  if (format === 'image/bmp') {
+    return encodeCanvasToBmpBlob(canvas);
+  }
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (b) => {
+        if (b && b.size > 0) {
+          resolve(b);
+        } else {
+          reject(new Error(`Failed to encode image as ${format}`));
+        }
+      },
+      format,
+      quality
+    );
+  });
+}
+
+/**
  * Core image processing & format conversion
  */
 export async function processImage(
   imageFile: File | Blob,
   options: ImageProcessOptions = {}
 ): Promise<{ blob: Blob; width: number; height: number; savedBytes: number }> {
-  const { compressImage } = await import('./compressionEngine');
+  const { compressImage, convertImage } = await import('./compressionEngine');
+  if (options.format === 'image/bmp') {
+    const conv = await convertImage(imageFile, {
+      targetFormat: 'image/bmp',
+      quality: options.quality,
+      maxWidth: options.maxWidth || options.width,
+      maxHeight: options.maxHeight || options.height,
+      backgroundColor: options.backgroundColor,
+    });
+    return {
+      blob: conv.blob,
+      width: conv.outputWidth,
+      height: conv.outputHeight,
+      savedBytes: conv.savedBytes,
+    };
+  }
+
   const result = await compressImage(imageFile, {
-    format: options.format === 'image/bmp' ? 'image/jpeg' : options.format,
+    format: options.format,
     quality: options.quality,
     maxWidth: options.maxWidth || options.width,
     maxHeight: options.maxHeight || options.height,
@@ -234,65 +331,122 @@ export async function cropAndTransformImage(
   const origW = img.naturalWidth;
   const origH = img.naturalHeight;
 
-  const crop = options.cropArea || { x: 0, y: 0, width: origW, height: origH };
-  const outW = options.targetWidth || crop.width;
-  const outH = options.targetHeight || crop.height;
+  const rawCrop = options.cropArea || { x: 0, y: 0, width: origW, height: origH };
+  const cropX = Math.max(0, Math.min(origW - 1, Math.round(rawCrop.x)));
+  const cropY = Math.max(0, Math.min(origH - 1, Math.round(rawCrop.y)));
+  const cropW = Math.max(1, Math.min(origW - cropX, Math.round(rawCrop.width)));
+  const cropH = Math.max(1, Math.min(origH - cropY, Math.round(rawCrop.height)));
+
+  const outW = Math.max(1, Math.round(options.targetWidth || cropW));
+  const outH = Math.max(1, Math.round(options.targetHeight || cropH));
 
   const canvas = document.createElement('canvas');
-  const rot = (options.rotation || 0) % 360;
+  const rot = (((options.rotation || 0) % 360) + 360) % 360;
   const isRotated90or270 = rot === 90 || rot === 270;
 
   canvas.width = isRotated90or270 ? outH : outW;
   canvas.height = isRotated90or270 ? outW : outH;
+  const finalW = canvas.width;
+  const finalH = canvas.height;
 
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) throw new Error('Could not get canvas 2D context');
+  try {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('Could not get canvas 2D context');
 
-  // Fill background for non-transparent formats
-  if (options.format === 'image/jpeg') {
-    ctx.fillStyle = options.backgroundColor || '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Fill background for non-transparent formats
+    if (options.format === 'image/jpeg' || options.format === 'image/bmp') {
+      ctx.fillStyle = options.backgroundColor || '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // Stepped halving downscale when shrinking by >2x for sharper anti-aliased output
+    let src: CanvasImageSource = img;
+    let srcX = cropX;
+    let srcY = cropY;
+    let srcW = cropW;
+    let srcH = cropH;
+    let tempCanvas: HTMLCanvasElement | null = null;
+
+    if (cropW > outW * 2 && cropH > outH * 2) {
+      let curW = cropW;
+      let curH = cropH;
+      tempCanvas = document.createElement('canvas');
+      tempCanvas.width = curW;
+      tempCanvas.height = curH;
+      const tCtx = tempCanvas.getContext('2d');
+      if (tCtx) {
+        tCtx.imageSmoothingEnabled = true;
+        tCtx.imageSmoothingQuality = 'high';
+        tCtx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, curW, curH);
+        while (curW * 0.5 > outW && curH * 0.5 > outH) {
+          const nextW = Math.max(outW, Math.round(curW * 0.5));
+          const nextH = Math.max(outH, Math.round(curH * 0.5));
+          const stepCanvas = document.createElement('canvas');
+          stepCanvas.width = nextW;
+          stepCanvas.height = nextH;
+          const sCtx = stepCanvas.getContext('2d');
+          if (!sCtx) break;
+          sCtx.imageSmoothingEnabled = true;
+          sCtx.imageSmoothingQuality = 'high';
+          sCtx.drawImage(tempCanvas, 0, 0, curW, curH, 0, 0, nextW, nextH);
+          tempCanvas.width = 0;
+          tempCanvas.height = 0;
+          tempCanvas = stepCanvas;
+          curW = nextW;
+          curH = nextH;
+        }
+        src = tempCanvas;
+        srcX = 0;
+        srcY = 0;
+        srcW = curW;
+        srcH = curH;
+      }
+    }
+
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((rot * Math.PI) / 180);
+    ctx.scale(options.flipH ? -1 : 1, options.flipV ? -1 : 1);
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    ctx.drawImage(
+      src,
+      srcX,
+      srcY,
+      srcW,
+      srcH,
+      -outW / 2,
+      -outH / 2,
+      outW,
+      outH
+    );
+    ctx.restore();
+
+    if (tempCanvas) {
+      tempCanvas.width = 0;
+      tempCanvas.height = 0;
+    }
+
+    // Apply optional sharpening
+    if (options.sharpen && options.sharpen !== 'none') {
+      applySharpening(ctx, canvas.width, canvas.height, options.sharpen);
+    }
+
+    const format = options.format || 'image/png';
+    const quality = options.quality ?? 0.92;
+    const blob = await encodeCanvasToBlob(canvas, format, quality);
+
+    return {
+      blob,
+      width: finalW,
+      height: finalH,
+    };
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
   }
-
-  ctx.save();
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate((rot * Math.PI) / 180);
-  ctx.scale(options.flipH ? -1 : 1, options.flipV ? -1 : 1);
-
-  // High quality interpolation
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-
-  ctx.drawImage(
-    img,
-    crop.x,
-    crop.y,
-    crop.width,
-    crop.height,
-    -outW / 2,
-    -outH / 2,
-    outW,
-    outH
-  );
-  ctx.restore();
-
-  // Apply optional sharpening
-  if (options.sharpen && options.sharpen !== 'none') {
-    applySharpening(ctx, canvas.width, canvas.height, options.sharpen);
-  }
-
-  const format = options.format || 'image/png';
-  const quality = options.quality ?? 0.92;
-
-  const blob = await new Promise<Blob>((resolve) => {
-    canvas.toBlob((b) => resolve(b || new Blob()), format, quality);
-  });
-
-  return {
-    blob,
-    width: canvas.width,
-    height: canvas.height,
-  };
 }
 
 /**
@@ -357,17 +511,20 @@ export async function applyWatermarkToImage(
       }
     } else {
       const margin = options.margin ?? 30;
+      const measuredW = ctx.measureText(options.text).width;
+      const halfW = measuredW / 2;
+      const halfH = fontSize / 2;
       let x = width / 2;
       let y = height / 2;
 
       switch (options.position) {
-        case 'top-left': x = margin + 80; y = margin + 30; break;
-        case 'top-center': x = width / 2; y = margin + 30; break;
-        case 'top-right': x = width - margin - 80; y = margin + 30; break;
+        case 'top-left': x = margin + halfW; y = margin + halfH; break;
+        case 'top-center': x = width / 2; y = margin + halfH; break;
+        case 'top-right': x = width - margin - halfW; y = margin + halfH; break;
         case 'center': x = width / 2; y = height / 2; break;
-        case 'bottom-left': x = margin + 80; y = height - margin - 30; break;
-        case 'bottom-center': x = width / 2; y = height - margin - 30; break;
-        case 'bottom-right': x = width - margin - 80; y = height - margin - 30; break;
+        case 'bottom-left': x = margin + halfW; y = height - margin - halfH; break;
+        case 'bottom-center': x = width / 2; y = height - margin - halfH; break;
+        case 'bottom-right': x = width - margin - halfW; y = height - margin - halfH; break;
       }
 
       ctx.translate(x, y);
@@ -416,9 +573,12 @@ export async function applyWatermarkToImage(
   const format = options.format || 'image/png';
   const quality = options.quality ?? 0.92;
 
-  return new Promise<Blob>((resolve) => {
-    canvas.toBlob((b) => resolve(b || new Blob()), format, quality);
-  });
+  try {
+    return await encodeCanvasToBlob(canvas, format, quality);
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }
 
 /**
@@ -511,9 +671,12 @@ export async function addTextToImage(
     ctx.restore();
   }
 
-  return new Promise<Blob>((resolve) => {
-    canvas.toBlob((b) => resolve(b || new Blob()), format, quality);
-  });
+  try {
+    return await encodeCanvasToBlob(canvas, format, quality);
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }
 
 export interface ImagesToPdfOptions {
@@ -551,34 +714,35 @@ export async function imagesToPdf(
       if (!ctx) continue;
       ctx.drawImage(img, 0, 0);
 
-      // Inspect transparency if PNG or WebP
-      let hasAlpha = false;
-      if (type.includes('png') || type.includes('webp')) {
-        try {
-          const sampleData = ctx.getImageData(0, 0, Math.min(canvas.width, 200), Math.min(canvas.height, 200)).data;
-          for (let i = 3; i < sampleData.length; i += 4) {
-            if (sampleData[i] < 250) {
-              hasAlpha = true;
-              break;
+      try {
+        // Inspect transparency if PNG or WebP
+        let hasAlpha = false;
+        if (type.includes('png') || type.includes('webp')) {
+          try {
+            const sampleData = ctx.getImageData(0, 0, Math.min(canvas.width, 200), Math.min(canvas.height, 200)).data;
+            for (let i = 3; i < sampleData.length; i += 4) {
+              if (sampleData[i] < 250) {
+                hasAlpha = true;
+                break;
+              }
             }
-          }
-        } catch {}
-      }
+          } catch {}
+        }
 
-      if (hasAlpha) {
-        const pngBlob = await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), 'image/png'));
-        const pngBuf = await pngBlob.arrayBuffer();
-        embeddedImage = await pdfDoc.embedPng(pngBuf);
-      } else {
-        // Encode as JPEG with optimal quality to avoid huge file bloat
-        const jpgBlob = await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), 'image/jpeg', compressionQuality));
-        const jpgBuf = await jpgBlob.arrayBuffer();
-        embeddedImage = await pdfDoc.embedJpg(jpgBuf);
+        if (hasAlpha) {
+          const pngBlob = await encodeCanvasToBlob(canvas, 'image/png', 1);
+          const pngBuf = await pngBlob.arrayBuffer();
+          embeddedImage = await pdfDoc.embedPng(pngBuf);
+        } else {
+          // Encode as JPEG with optimal quality to avoid huge file bloat
+          const jpgBlob = await encodeCanvasToBlob(canvas, 'image/jpeg', compressionQuality);
+          const jpgBuf = await jpgBlob.arrayBuffer();
+          embeddedImage = await pdfDoc.embedJpg(jpgBuf);
+        }
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
       }
-
-      // Clean up canvas
-      canvas.width = 0;
-      canvas.height = 0;
     }
 
     const imgDims = embeddedImage.scale(1);

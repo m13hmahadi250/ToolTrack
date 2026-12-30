@@ -54,6 +54,8 @@ import { TOOLS_LIST, getToolOfflineCapability } from './data/toolsList';
 import { inspectCompilerCache, type CacheCheckStatus } from './lib/offlineCompilerCache';
 import { getToolVisualTheme } from './lib/toolVisualThemes';
 import { getUniqueToolBackgroundStyle } from './lib/uniqueToolBackgrounds';
+import { initGlobalButtonEffects } from './lib/globalButtonEffects';
+import { AnimatedActionGlyph } from './components/common/AnimatedActionGlyphs';
 
 function MainContent() {
   const {
@@ -401,9 +403,9 @@ function MainContent() {
                 setActiveCategoryKey(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#101522] hover:bg-slate-50 dark:hover:bg-[#171E2E] text-[#0F172A] dark:text-[#F8FAFC] border border-[#E2E8F0] dark:border-[#1F2A3E] transition cursor-pointer"
+              className="tt-glyph-host flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#101522] hover:bg-slate-50 dark:hover:bg-[#171E2E] text-[#0F172A] dark:text-[#F8FAFC] border border-[#E2E8F0] dark:border-[#1F2A3E] transition cursor-pointer"
             >
-              <Home className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+              <AnimatedActionGlyph name="home" size={14} className="text-[#2563EB] dark:text-[#60A5FA]" />
               <span>All Tools</span>
             </button>
             <ChevronRight className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8]" />
@@ -428,9 +430,9 @@ function MainContent() {
                   setActiveToolId(null);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-[#171E2E] hover:bg-slate-200/80 dark:hover:bg-[#1F2A3E] text-[#0F172A] dark:text-[#F8FAFC] border border-slate-200/80 dark:border-[#24314A] transition cursor-pointer shrink-0"
+                className="tt-glyph-host flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/90 dark:bg-[#171E2E] hover:bg-slate-200/80 dark:hover:bg-[#1F2A3E] text-[#0F172A] dark:text-[#F8FAFC] border border-slate-200/80 dark:border-[#24314A] transition cursor-pointer shrink-0"
               >
-                <Home className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                <AnimatedActionGlyph name="home" size={14} className="text-[#2563EB] dark:text-[#60A5FA]" />
                 <span>All Tools</span>
               </button>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-600 shrink-0" />
@@ -541,17 +543,17 @@ function MainContent() {
                   onClick={() => {
                     document.getElementById('tool-guide-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
-                  className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#1A2235] transition cursor-pointer"
+                  className="tt-glyph-host hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#1A2235] transition cursor-pointer"
                   title="Jump to visual example and workflow guide"
                 >
-                  <Eye className={`w-3.5 h-3.5 ${activeVisualTheme?.accentText || ''}`} />
+                  <AnimatedActionGlyph name="eye" size={14} className={activeVisualTheme?.accentText || ''} />
                   <span>Example</span>
                 </button>
               )}
 
               <button
                 onClick={() => toggleFavoriteTool(currentTool.id)}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+                className={`tt-glyph-host flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer border active:scale-95 ${
                   isFavoriteTool(currentTool.id)
                     ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-700/60'
                     : 'bg-white dark:bg-[#111827] text-[#64748B] dark:text-[#94A3B8] border-[#E2E8F0] dark:border-[#1E293B] hover:text-amber-500 hover:border-amber-300'
@@ -559,10 +561,11 @@ function MainContent() {
                 title={isFavoriteTool(currentTool.id) ? 'Remove from favorites' : 'Add to favorites'}
                 aria-label={isFavoriteTool(currentTool.id) ? 'Remove from favorites' : 'Add to favorites'}
               >
-                <Star
-                  className={`w-3.5 h-3.5 ${
-                    isFavoriteTool(currentTool.id) ? 'fill-amber-400 text-amber-500' : ''
-                  }`}
+                <AnimatedActionGlyph
+                  name="favorites"
+                  size={14}
+                  active={isFavoriteTool(currentTool.id)}
+                  className={isFavoriteTool(currentTool.id) ? 'text-amber-500' : ''}
                 />
                 <span className="hidden sm:inline">
                   {isFavoriteTool(currentTool.id) ? 'Favorited' : 'Favorite'}
@@ -584,6 +587,10 @@ function MainContent() {
 }
 
 export default function App() {
+  useEffect(() => {
+    return initGlobalButtonEffects();
+  }, []);
+
   return (
     <ToolTrackProvider>
       <MainContent />

@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowUpRight,
   FileText,
@@ -18,6 +19,7 @@ interface FeaturedBentoGridProps {
 }
 
 export const FeaturedBentoGrid: React.FC<FeaturedBentoGridProps> = ({ onOpenTool }) => {
+  const shouldReduceMotion = useReducedMotion();
   const pdf = getAccentByKey('pdf');
   const office = getAccentByKey('office');
   const image = getAccentByKey('image');
@@ -25,10 +27,16 @@ export const FeaturedBentoGrid: React.FC<FeaturedBentoGridProps> = ({ onOpenTool
   const dev = getAccentByKey('developer');
 
   const cardBase =
-    'group relative rounded-2xl border border-[#E2E8F0] dark:border-[#1F2A3E] bg-white dark:bg-[#101522] p-5 sm:p-6 text-left flex flex-col justify-between overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-18px_rgba(15,23,42,0.18)] dark:hover:shadow-[0_16px_40px_-18px_rgba(0,0,0,0.65)] cursor-pointer';
+    'group relative rounded-2xl border border-[#E2E8F0] dark:border-white/[0.08] bg-white dark:bg-[#101522] p-5 sm:p-6 text-left flex flex-col justify-between overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-18px_rgba(15,23,42,0.18)] dark:hover:shadow-[0_18px_44px_-18px_rgba(0,0,0,0.7)] cursor-pointer';
 
   return (
-    <section className="space-y-6">
+    <motion.section
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+      className="space-y-6"
+    >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1.5">
           <h2 className="tt-display-section font-bold text-[#0F172A] dark:text-[#F8FAFC]">
@@ -289,6 +297,6 @@ export const FeaturedBentoGrid: React.FC<FeaturedBentoGridProps> = ({ onOpenTool
           );
         })}
       </div>
-    </section>
+    </motion.section>
   );
 };

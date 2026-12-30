@@ -4,6 +4,7 @@ import { FileUploader } from '../common/FileUploader';
 import { ToolTrackFileFlow } from '../common/ToolTrackFileFlow';
 import { mergePdfs } from '../../lib/pdfUtils';
 import { useToolTrack } from '../../context/ToolTrackContext';
+import { MagneticButton } from '../common/InteractiveButton';
 
 export const MergePdfTool: React.FC = () => {
   const { addJob, updateJob, addRecentActivity } = useToolTrack();
@@ -314,23 +315,16 @@ export const MergePdfTool: React.FC = () => {
                 </p>
               </div>
 
-              <button
+              <MagneticButton
                 onClick={handleMerge}
-                disabled={processing || files.length < 2}
+                disabled={files.length < 2}
+                glyph="merge"
+                state={processing ? 'processing' : 'idle'}
+                processingLabel="Merging PDFs..."
                 className="tt-ws-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold text-sm cursor-pointer"
               >
-                {processing ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span>Merging PDFs...</span>
-                  </>
-                ) : (
-                  <>
-                    <Combine className="w-4 h-4" />
-                    <span>Merge PDFs</span>
-                  </>
-                )}
-              </button>
+                Merge PDFs
+              </MagneticButton>
             </div>
           )}
         </div>

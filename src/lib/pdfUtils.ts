@@ -26,7 +26,7 @@ export async function mergePdfs(pdfBuffers: (ArrayBuffer | Uint8Array)[]): Promi
     copiedPages.forEach((page) => mergedPdf.addPage(page));
   }
 
-  return await mergedPdf.save();
+  return await mergedPdf.save({ useObjectStreams: true });
 }
 
 export async function splitPdfByRanges(
@@ -64,7 +64,7 @@ export async function splitPdfByRanges(
     if (pageNumbers.length > 0) {
       const copiedPages = await newDoc.copyPages(sourcePdf, pageNumbers);
       copiedPages.forEach((page) => newDoc.addPage(page));
-      const bytes = await newDoc.save();
+      const bytes = await newDoc.save({ useObjectStreams: true });
       const rangeLabel = group.replace(/\s+/g, '');
       results.push({
         name: `split-pages-${rangeLabel || groupIndex}.pdf`,
@@ -86,7 +86,7 @@ export async function splitEveryPage(pdfBytes: ArrayBuffer | Uint8Array): Promis
     const newDoc = await PDFDocument.create();
     const [copiedPage] = await newDoc.copyPages(sourcePdf, [i]);
     newDoc.addPage(copiedPage);
-    const bytes = await newDoc.save();
+    const bytes = await newDoc.save({ useObjectStreams: true });
     results.push({
       name: `page-${i + 1}.pdf`,
       bytes,
@@ -144,7 +144,7 @@ export async function organizeAndModifyPdf(
       const targetPage = allSourcePages[item.originalIndex];
       if (item.rotation) {
         const curRot = targetPage.getRotation().angle;
-        targetPage.setRotation(degrees((curRot + item.rotation) % 360));
+        targetPage.setRotation(degrees((((curRot + item.rotation) % 360) + 360) % 360));
       }
       targetPage.node.set(PDFName.of('Parent'), rootPagesRef);
       newKids.push(targetPage.ref);
@@ -168,7 +168,7 @@ export async function organizeAndModifyPdf(
       const [copiedPage] = await targetDoc.copyPages(sourcePdf, [item.originalIndex]);
       if (item.rotation) {
         const curRot = copiedPage.getRotation().angle;
-        copiedPage.setRotation(degrees((curRot + item.rotation) % 360));
+        copiedPage.setRotation(degrees((((curRot + item.rotation) % 360) + 360) % 360));
       }
       targetDoc.addPage(copiedPage);
     }
@@ -186,7 +186,7 @@ export async function rotateAllPages(
 
   for (const page of pages) {
     const currentRot = page.getRotation().angle;
-    page.setRotation(degrees((currentRot + angleDegrees) % 360));
+    page.setRotation(degrees((((currentRot + angleDegrees) % 360) + 360) % 360));
   }
 
   return await pdfDoc.save({ useObjectStreams: true });
@@ -428,7 +428,7 @@ export async function addWatermark(
     });
   }
 
-  return await pdfDoc.save();
+  return await pdfDoc.save({ useObjectStreams: true });
 }
 
 export async function addPageNumbers(
@@ -472,20 +472,106 @@ export async function addPageNumbers(
     });
   });
 
-  return await pdfDoc.save();
+  return await pdfDoc.save({ useObjectStreams: true });
 }
 
+/**
+ * True destructive redaction:
+ * In browser environments, rasterizes ONLY pages containing redaction boxes and burns
+ * opaque black rectangles directly into the image pixels so underlying text/vectors
+ * CANNOT be selected, copied, or extracted. Unredacted pages remain pristine native vectors.
+ */
 export async function redactPdfRectangles(
   pdfBytes: ArrayBuffer | Uint8Array,
   redactions: { pageIndex: number; x: number; y: number; width: number; height: number }[]
 ): Promise<Uint8Array> {
+  const byPage = new Map<number, typeof redactions>();
+  for (const r of redactions) {
+    if (r.pageIndex < 0) continue;
+    const list = byPage.get(r.pageIndex) || [];
+    list.push(r);
+    byPage.set(r.pageIndex, list);
+  }
+
+  const canRasterize =
+    typeof window !== 'undefined' &&
+    typeof document !== 'undefined' &&
+    typeof document.createElement === 'function';
+
+  if (canRasterize && byPage.size > 0) {
+    const sourcePdf = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+    const totalPages = sourcePdf.getPageCount();
+    const outDoc = await PDFDocument.create();
+    const { loadPdfDocument } = await import('./pdfRenderer');
+    const pdfJsDoc = await loadPdfDocument(pdfBytes);
+
+    try {
+      for (let i = 0; i < totalPages; i++) {
+        const pageRedactions = byPage.get(i);
+        if (!pageRedactions || pageRedactions.length === 0) {
+          const [copied] = await outDoc.copyPages(sourcePdf, [i]);
+          outDoc.addPage(copied);
+          continue;
+        }
+
+        const jsPage = await pdfJsDoc.getPage(i + 1);
+        const unscaledVp = jsPage.getViewport({ scale: 1 });
+        const scale = 2.0; // crisp 144 DPI redaction flatten
+        const vp = jsPage.getViewport({ scale });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.floor(vp.width));
+        canvas.height = Math.max(1, Math.floor(vp.height));
+        const ctx = canvas.getContext('2d', { alpha: false });
+        if (!ctx) throw new Error('Canvas 2D context unavailable for secure redaction.');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        await (jsPage.render({ canvasContext: ctx, viewport: vp } as unknown as Parameters<typeof jsPage.render>[0])).promise;
+
+        // Burn opaque black rectangles directly into pixel data (PDF origin is bottom-left)
+        ctx.fillStyle = '#000000';
+        for (const r of pageRedactions) {
+          const rx = r.x * scale;
+          const ry = (unscaledVp.height - r.y - r.height) * scale;
+          const rw = r.width * scale;
+          const rh = r.height * scale;
+          ctx.fillRect(rx, ry, rw, rh);
+        }
+
+        const jpegBlob: Blob | null = await new Promise((resolve) =>
+          canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.9)
+        );
+        const imgBytes = jpegBlob
+          ? new Uint8Array(await jpegBlob.arrayBuffer())
+          : Uint8Array.from(atob((canvas.toDataURL('image/jpeg', 0.9).split(',')[1]) || ''), (c) => c.charCodeAt(0));
+
+        canvas.width = 0;
+        canvas.height = 0;
+        try { jsPage.cleanup(); } catch {}
+
+        const embedded = await outDoc.embedJpg(imgBytes);
+        const newPage = outDoc.addPage([unscaledVp.width, unscaledVp.height]);
+        newPage.drawImage(embedded, {
+          x: 0,
+          y: 0,
+          width: unscaledVp.width,
+          height: unscaledVp.height,
+        });
+      }
+      return await outDoc.save({ useObjectStreams: true });
+    } finally {
+      try { await pdfJsDoc.loadingTask.destroy(); } catch {}
+    }
+  }
+
+  // Fallback for non-DOM environments (Node tests): visual overlay only
   const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
   const pages = pdfDoc.getPages();
-
   for (const r of redactions) {
     if (r.pageIndex >= 0 && r.pageIndex < pages.length) {
-      const page = pages[r.pageIndex];
-      page.drawRectangle({
+      pages[r.pageIndex].drawRectangle({
         x: r.x,
         y: r.y,
         width: r.width,
@@ -496,8 +582,7 @@ export async function redactPdfRectangles(
       });
     }
   }
-
-  return await pdfDoc.save();
+  return await pdfDoc.save({ useObjectStreams: true });
 }
 
 export async function getPdfMetadata(pdfBytes: ArrayBuffer | Uint8Array) {

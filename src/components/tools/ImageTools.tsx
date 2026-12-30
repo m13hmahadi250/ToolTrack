@@ -200,6 +200,7 @@ export const ImageTools: React.FC = () => {
         let appliedQuality = quality;
         let appliedPreset: string = compressionPreset;
         let appliedFormat: string = compressionFormat;
+        let compDebugInfo: import('../../lib/compressionEngine').ImageCompressionDebugInfo | undefined = undefined;
 
         if (activeTab === 'compress') {
           let maxDimVal: number | undefined = undefined;
@@ -231,7 +232,7 @@ export const ImageTools: React.FC = () => {
           statusMessage = compResult.statusMessage;
           appliedQuality = compResult.appliedQuality;
           appliedFormat = compResult.outputFormat;
-          var compDebugInfo = compResult.debugInfo;
+          compDebugInfo = compResult.debugInfo;
         } else if (activeTab === 'convert') {
           const convResult = await convertImage(file, {
             targetFormat: outputFormat,
@@ -361,7 +362,7 @@ export const ImageTools: React.FC = () => {
           appliedFormat,
           previewUrl,
           originalPreviewUrl,
-          debugInfo: typeof compDebugInfo !== 'undefined' ? compDebugInfo : undefined,
+          debugInfo: compDebugInfo,
         });
 
         zip.file(finalItemName, blob);

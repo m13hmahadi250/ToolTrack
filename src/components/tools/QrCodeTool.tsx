@@ -20,6 +20,8 @@ import {
   RefreshCw,
   VideoOff,
 } from 'lucide-react';
+import { MagneticButton } from '../common/InteractiveButton';
+import { AnimatedActionGlyph } from '../common/AnimatedActionGlyphs';
 
 export type QrTabMode = 'generator' | 'scanner';
 export type QrContentType = 'url' | 'text' | 'wifi' | 'email' | 'phone' | 'contact';
@@ -82,6 +84,10 @@ export const QrCodeTool: React.FC<QrCodeToolProps> = ({ initialTab = 'generator'
 
   // Construct raw QR string payload based on selected type
   const qrPayload = React.useMemo(() => {
+    const escapeWifi = (s: string) => s.replace(/([\\;,:"])/g, '\\$1');
+    const escapeVcard = (s: string) =>
+      s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
+
     switch (contentType) {
       case 'url':
         return urlInput.trim();
@@ -89,7 +95,7 @@ export const QrCodeTool: React.FC<QrCodeToolProps> = ({ initialTab = 'generator'
         return textInput.trim();
       case 'wifi':
         if (!wifiSsid.trim()) return '';
-        return `WIFI:S:${wifiSsid};T:${wifiAuth};P:${wifiPassword};H:${wifiHidden ? 'true' : 'false'};;`;
+        return `WIFI:S:${escapeWifi(wifiSsid)};T:${wifiAuth};P:${escapeWifi(wifiPassword)};H:${wifiHidden ? 'true' : 'false'};;`;
       case 'email':
         if (!emailTo.trim()) return '';
         return `mailto:${emailTo}${emailSubject ? `?subject=${encodeURIComponent(emailSubject)}` : ''}${emailBody ? `${emailSubject ? '&' : '?'}body=${encodeURIComponent(emailBody)}` : ''}`;
@@ -101,11 +107,11 @@ export const QrCodeTool: React.FC<QrCodeToolProps> = ({ initialTab = 'generator'
         return [
           'BEGIN:VCARD',
           'VERSION:3.0',
-          contactName ? `FN:${contactName}` : '',
-          contactOrg ? `ORG:${contactOrg}` : '',
-          contactPhone ? `TEL:${contactPhone}` : '',
-          contactEmail ? `EMAIL:${contactEmail}` : '',
-          contactUrl ? `URL:${contactUrl}` : '',
+          contactName ? `FN:${escapeVcard(contactName)}` : '',
+          contactOrg ? `ORG:${escapeVcard(contactOrg)}` : '',
+          contactPhone ? `TEL:${contactPhone.replace(/[\r\n]/g, '')}` : '',
+          contactEmail ? `EMAIL:${contactEmail.replace(/[\r\n]/g, '')}` : '',
+          contactUrl ? `URL:${contactUrl.replace(/[\r\n]/g, '')}` : '',
           'END:VCARD',
         ].filter(Boolean).join('\n');
       default:
@@ -689,33 +695,41 @@ export const QrCodeTool: React.FC<QrCodeToolProps> = ({ initialTab = 'generator'
 
             {/* Action Buttons */}
             <div className="grid grid-cols-2 gap-2 pt-1">
-              <button
+              <MagneticButton
                 onClick={downloadPng}
                 disabled={!qrDataUrl}
+                glyph="download"
+                glyphSize={15}
+                strength={3}
                 className="tt-ws-btn-primary w-full py-2.5 px-3 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Download className="w-4 h-4" />
-                <span>Download PNG</span>
-              </button>
+                Download PNG
+              </MagneticButton>
 
-              <button
+              <MagneticButton
                 onClick={downloadSvg}
                 disabled={!qrSvgString}
+                glyph="download"
+                glyphSize={15}
+                strength={3}
                 className="tt-ws-btn-secondary w-full py-2.5 px-3 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Download className="w-4 h-4" />
-                <span>Download SVG</span>
-              </button>
+                Download SVG
+              </MagneticButton>
             </div>
 
-            <button
+            <MagneticButton
               onClick={() => copyToClipboard(qrPayload)}
               disabled={!qrPayload}
+              glyph="copy"
+              glyphSize={14}
+              strength={3}
+              state={copied ? 'success' : 'idle'}
+              successLabel="Copied to Clipboard!"
               className="tt-ws-btn-secondary w-full py-2 px-3 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied to Clipboard!' : 'Copy Raw Data'}</span>
-            </button>
+              Copy Raw Data
+            </MagneticButton>
           </div>
         </div>
       )}
@@ -762,22 +776,25 @@ export const QrCodeTool: React.FC<QrCodeToolProps> = ({ initialTab = 'generator'
             {/* Scanner Controls */}
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               {!isCameraActive ? (
-                <button
+                <MagneticButton
                   onClick={startCamera}
-                  disabled={cameraLoading}
+                  glyph="eye"
+                  glyphSize={15}
+                  state={cameraLoading ? 'processing' : 'idle'}
+                  processingLabel="Connecting..."
                   className="tt-ws-btn-primary px-5 py-2.5 text-xs font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
-                  <Camera className="w-4 h-4" />
-                  <span>{cameraLoading ? 'Connecting...' : 'Scan with Camera'}</span>
-                </button>
+                  Scan with Camera
+                </MagneticButton>
               ) : (
-                <button
+                <MagneticButton
                   onClick={stopCamera}
+                  glyph="stop"
+                  glyphSize={15}
                   className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition flex items-center gap-2 cursor-pointer"
                 >
-                  <VideoOff className="w-4 h-4" />
-                  <span>Stop Camera</span>
-                </button>
+                  Stop Camera
+                </MagneticButton>
               )}
 
               <input
@@ -787,13 +804,15 @@ export const QrCodeTool: React.FC<QrCodeToolProps> = ({ initialTab = 'generator'
                 onChange={handleImageUpload}
                 className="hidden"
               />
-              <button
+              <MagneticButton
                 onClick={() => fileInputRef.current?.click()}
+                glyph="upload"
+                glyphSize={15}
+                strength={3}
                 className="tt-ws-btn-secondary px-5 py-2.5 text-xs font-semibold flex items-center gap-2 cursor-pointer"
               >
-                <Upload className="w-4 h-4" />
-                <span>Upload QR Image</span>
-              </button>
+                Upload QR Image
+              </MagneticButton>
             </div>
 
             {/* Error Message */}
@@ -825,13 +844,17 @@ export const QrCodeTool: React.FC<QrCodeToolProps> = ({ initialTab = 'generator'
                 </div>
 
                 <div className="flex items-center gap-2 pt-1">
-                  <button
+                  <MagneticButton
                     onClick={() => copyToClipboard(scanResult)}
+                    glyph="copy"
+                    glyphSize={14}
+                    strength={3}
+                    state={copied ? 'success' : 'idle'}
+                    successLabel="Copied!"
                     className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copied ? 'Copied!' : 'Copy Decoded Text'}</span>
-                  </button>
+                    Copy Decoded Text
+                  </MagneticButton>
 
                   {/^https?:\/\//i.test(scanResult) && (
                     <a

@@ -272,7 +272,10 @@ export const ImageCropResizeTool: React.FC = () => {
           <button
             onClick={() => {
               setFile(null);
-              setPreviewUrl(null);
+              setPreviewUrl((prev) => {
+                if (prev) URL.revokeObjectURL(prev);
+                return null;
+              });
               setOutputBlob(null);
             }}
             className="tt-ws-btn-secondary self-start sm:self-auto px-4 py-2 text-xs font-medium cursor-pointer"

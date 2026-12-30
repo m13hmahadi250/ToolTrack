@@ -44,7 +44,11 @@ import {
   GraduationCap,
   Share2,
   Monitor,
+  MoreHorizontal,
 } from 'lucide-react';
+import { getRunShortcutLabel, useIsMac } from '../../lib/platform';
+import { MagneticButton } from '../common/InteractiveButton';
+import { AnimatedActionGlyph } from '../common/AnimatedActionGlyphs';
 
 import {
   CompilerLanguage,
@@ -325,7 +329,22 @@ export function CompilerTool() {
       localStorage.setItem('tooltrack_compiler_editor_theme', next);
     } catch {}
   };
+  const isMac = useIsMac();
+  const runShortcut = getRunShortcutLabel(isMac);
   const [showRunDetails, setShowRunDetails] = useState<boolean>(false);
+  const [showOutputOverflow, setShowOutputOverflow] = useState<boolean>(false);
+  const outputOverflowRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!showOutputOverflow) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (outputOverflowRef.current && !outputOverflowRef.current.contains(e.target as Node)) {
+        setShowOutputOverflow(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [showOutputOverflow]);
 
   // Menus & Modals
   const [showExamplesMenu, setShowExamplesMenu] = useState<boolean>(false);
@@ -2540,34 +2559,40 @@ export function CompilerTool() {
         {/* Center Zone: Bold Primary Run / Stop Controls */}
         <div className="flex items-center gap-2 shrink-0">
           {!isRunning ? (
-            <button
+            <MagneticButton
               onClick={handleRunCode}
-              title="Run Code (Ctrl+Enter)"
-              className="flex items-center gap-2 px-5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-semibold text-xs shadow-sm shadow-emerald-950/50 transition cursor-pointer whitespace-nowrap"
+              title={`Run Code (${runShortcut})`}
+              glyph="run"
+              glyphSize={15}
+              strength={3.5}
+              className="flex items-center px-5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-sm shadow-emerald-950/50 cursor-pointer whitespace-nowrap"
             >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Run</span>
-              <span className="hidden lg:inline text-[10px] font-mono opacity-80">Ctrl+↵</span>
-            </button>
+              <span className="inline-flex items-center gap-2">
+                <span>Run</span>
+                <span className="hidden lg:inline text-[10px] font-mono opacity-80">{runShortcut}</span>
+              </span>
+            </MagneticButton>
           ) : (
-            <button
+            <MagneticButton
               onClick={handleStopExecution}
               title="Stop Running Execution"
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs shadow-sm transition cursor-pointer whitespace-nowrap"
+              glyph="stop"
+              glyphSize={14}
+              strength={3}
+              className="flex items-center px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs shadow-sm cursor-pointer whitespace-nowrap"
             >
-              <Square className="w-3.5 h-3.5 fill-current" />
-              <span>Stop</span>
-            </button>
+              Stop
+            </MagneticButton>
           )}
 
           {activeProject?.language === 'python' && (
             <button
               onClick={handleRestartRuntime}
               title="Restart Python Runtime Session"
-              className="p-1.5 rounded-lg bg-[#080B14] hover:bg-white/[0.06] text-slate-300 border border-[#1F2A3E] transition cursor-pointer"
+              className="tt-glyph-host p-1.5 rounded-lg bg-[#080B14] hover:bg-white/[0.06] text-slate-300 border border-[#1F2A3E] transition cursor-pointer active:scale-95"
               aria-label="Restart Kernel"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+              <AnimatedActionGlyph name="reset" size={15} className="text-slate-400" />
             </button>
           )}
         </div>
@@ -2578,10 +2603,10 @@ export function CompilerTool() {
           {activeProject?.language === 'python' && (
             <button
               onClick={() => setShowOfflineModal(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#080B14] hover:bg-white/[0.06] border border-[#1F2A3E] text-xs font-medium text-slate-200 transition cursor-pointer whitespace-nowrap"
+              className="tt-glyph-host flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#080B14] hover:bg-white/[0.06] border border-[#1F2A3E] text-xs font-medium text-slate-200 transition cursor-pointer whitespace-nowrap active:scale-95"
               title="Manage Python Packages & Offline Cache"
             >
-              <Package className="w-3.5 h-3.5 text-indigo-400" />
+              <AnimatedActionGlyph name="package" size={15} className="text-indigo-400" />
               <span className="hidden md:inline">
                 {cacheStatus?.isDataScienceReady
                   ? 'Packages Ready'
@@ -2601,13 +2626,13 @@ export function CompilerTool() {
           <button
             onClick={() => setShowClassroomModal(true)}
             title="Classroom Assignments & Exercise Sharing"
-            className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition cursor-pointer whitespace-nowrap ${
+            className={`tt-glyph-host hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition cursor-pointer whitespace-nowrap active:scale-95 ${
               activeAssignment
                 ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
                 : 'bg-[#080B14] hover:bg-white/[0.06] text-slate-300 border-[#1F2A3E]'
             }`}
           >
-            <GraduationCap className="w-3.5 h-3.5 text-amber-400" />
+            <AnimatedActionGlyph name="student" size={15} className="text-amber-400" />
             <span className="hidden xl:inline">
               {activeAssignment ? 'Assignment' : 'Classroom'}
             </span>
@@ -2621,14 +2646,14 @@ export function CompilerTool() {
                 setShowExamplesMenu(false);
               }}
               title="Editor Preferences, Upload & Export"
-              className={`p-1.5 rounded-lg border transition cursor-pointer ${
+              className={`tt-glyph-host p-1.5 rounded-lg border transition cursor-pointer active:scale-95 ${
                 showSettingsMenu
                   ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35'
                   : 'bg-[#080B14] hover:bg-white/[0.06] text-slate-300 border-[#1F2A3E]'
               }`}
               aria-label="Editor Settings and More Actions"
             >
-              <SlidersHorizontal className="w-4 h-4" />
+              <AnimatedActionGlyph name="settings" size={16} />
             </button>
 
             {showSettingsMenu && (
@@ -3018,12 +3043,12 @@ export function CompilerTool() {
         {/* 3. CONSOLE, GRAPHICS, TEST CASES, PLOTS, DATAFRAMES & INPUT PANEL */}
         {maximizedPanel !== 'editor' && (
           <div className="flex-1 flex flex-col min-w-0 min-h-[280px] lg:min-h-0 bg-[#080B14] border-t lg:border-t-0 border-[#1F2A3E]">
-            {/* Output Panel Header Tabs */}
+            {/* Output Panel Header Tabs (Responsive with overflow menu to prevent clipping) */}
             <div className="h-10 px-2 bg-[#0B0F1A] border-b border-[#1F2A3E] flex items-center justify-between gap-1.5 shrink-0">
-              <div className="flex items-center gap-0.5 min-w-0 flex-1 overflow-x-auto no-scrollbar h-full pt-1">
+              <div className="flex items-center gap-0.5 min-w-0 flex-1 flex-nowrap h-full pt-1">
                 <button
                   onClick={() => setActiveTab('console')}
-                  className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
+                  className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                     activeTab === 'console'
                       ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                       : 'text-slate-400 hover:text-slate-200 border-transparent'
@@ -3036,20 +3061,20 @@ export function CompilerTool() {
                 {(activeProject?.language !== 'python' || graphicsSession) && (
                   <button
                     onClick={() => setActiveTab('graphics')}
-                    className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
+                    className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                       activeTab === 'graphics'
                         ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                         : 'text-slate-400 hover:text-slate-200 border-transparent'
                     }`}
                   >
                     <Monitor className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                    <span>Graphics</span>
+                    <span className="hidden sm:inline">Graphics</span>
                   </button>
                 )}
 
                 <button
                   onClick={() => setActiveTab('testcases')}
-                  className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
+                  className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                     activeTab === 'testcases'
                       ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                       : 'text-slate-400 hover:text-slate-200 border-transparent'
@@ -3064,7 +3089,7 @@ export function CompilerTool() {
 
                 <button
                   onClick={() => setActiveTab('stdin')}
-                  className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
+                  className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                     activeTab === 'stdin'
                       ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                       : 'text-slate-400 hover:text-slate-200 border-transparent'
@@ -3076,7 +3101,9 @@ export function CompilerTool() {
                 {(activeProject?.language === 'python' || plots.length > 0) && (
                   <button
                     onClick={() => setActiveTab('plots')}
-                    className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
+                    className={`${
+                      activeTab === 'plots' ? 'flex' : 'hidden xl:flex'
+                    } items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                       activeTab === 'plots'
                         ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                         : 'text-slate-400 hover:text-slate-200 border-transparent'
@@ -3093,7 +3120,9 @@ export function CompilerTool() {
                 {(activeProject?.language === 'python' || dataframes.length > 0) && (
                   <button
                     onClick={() => setActiveTab('dataframes')}
-                    className={`flex items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
+                    className={`${
+                      activeTab === 'dataframes' ? 'flex' : 'hidden xl:flex'
+                    } items-center gap-1 px-2 h-full rounded-t-lg text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 border-b-2 ${
                       activeTab === 'dataframes'
                         ? 'bg-[#101522] text-white border-indigo-500 font-semibold'
                         : 'text-slate-400 hover:text-slate-200 border-transparent'
@@ -3107,6 +3136,112 @@ export function CompilerTool() {
                       </span>
                     )}
                   </button>
+                )}
+
+                {/* Compact Overflow Menu for narrow screens so Plots & Tables never clip */}
+                {(activeProject?.language === 'python' || plots.length > 0 || dataframes.length > 0) && (
+                  <div ref={outputOverflowRef} className="relative xl:hidden h-full flex items-center shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowOutputOverflow((v) => !v)}
+                      className={`flex items-center gap-1 px-1.5 h-7 rounded-md text-xs font-medium transition cursor-pointer whitespace-nowrap ${
+                        showOutputOverflow || (plots.length > 0 && activeTab !== 'plots') || (dataframes.length > 0 && activeTab !== 'dataframes')
+                          ? 'bg-indigo-500/20 text-indigo-300'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
+                      }`}
+                      title="More output tabs (Plots, Tables)"
+                      aria-label="More output tabs"
+                      aria-expanded={showOutputOverflow}
+                    >
+                      <MoreHorizontal className="w-4 h-4" />
+                      {(plots.length > 0 || dataframes.length > 0) && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+                      )}
+                    </button>
+                    {showOutputOverflow && (
+                      <div className="absolute left-0 top-full mt-1 w-44 rounded-xl bg-[#101522] border border-white/[0.12] shadow-2xl py-1 z-50 animate-popover">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('console');
+                            setShowOutputOverflow(false);
+                          }}
+                          className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-white/[0.06] cursor-pointer ${
+                            activeTab === 'console' ? 'text-white font-semibold bg-white/[0.04]' : 'text-slate-300'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+                            Console
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('testcases');
+                            setShowOutputOverflow(false);
+                          }}
+                          className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-white/[0.06] cursor-pointer ${
+                            activeTab === 'testcases' ? 'text-white font-semibold bg-white/[0.04]' : 'text-slate-300'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-indigo-400" />
+                            Tests
+                          </span>
+                          <span className="font-mono text-[10px] text-slate-400 tabular-nums">{testCases.length}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('stdin');
+                            setShowOutputOverflow(false);
+                          }}
+                          className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-white/[0.06] cursor-pointer ${
+                            activeTab === 'stdin' ? 'text-white font-semibold bg-white/[0.04]' : 'text-slate-300'
+                          }`}
+                        >
+                          <span>STDIN</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('plots');
+                            setShowOutputOverflow(false);
+                          }}
+                          className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-white/[0.06] cursor-pointer ${
+                            activeTab === 'plots' ? 'text-white font-semibold bg-white/[0.04]' : 'text-slate-300'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <ImageIcon className="w-3.5 h-3.5 text-sky-400" />
+                            Plots
+                          </span>
+                          {plots.length > 0 && (
+                            <span className="font-mono text-[10px] text-sky-400 tabular-nums">{plots.length}</span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('dataframes');
+                            setShowOutputOverflow(false);
+                          }}
+                          className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between hover:bg-white/[0.06] cursor-pointer ${
+                            activeTab === 'dataframes' ? 'text-white font-semibold bg-white/[0.04]' : 'text-slate-300'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <TableIcon className="w-3.5 h-3.5 text-amber-400" />
+                            Tables
+                          </span>
+                          {dataframes.length > 0 && (
+                            <span className="font-mono text-[10px] text-amber-400 tabular-nums">{dataframes.length}</span>
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
 

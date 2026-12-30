@@ -20,6 +20,7 @@ import { getToolAccent } from '../../lib/categoryAccents';
 import { getIconComponent } from './MegaMenu';
 import { useToolTrack } from '../../context/ToolTrackContext';
 import { TOOLS_LIST } from '../../data/toolsList';
+import { useSearchShortcutLabel } from '../../lib/platform';
 import type { ToolItem } from '../../types';
 
 const RECENT_SEARCHES_KEY = 'tt_recent_searches';
@@ -42,15 +43,6 @@ const ROTATING_HOME_PLACEHOLDERS = [
   'Format JSON',
 ];
 
-function useShortcutLabel(): string {
-  const [label, setLabel] = useState('Ctrl+K');
-  useEffect(() => {
-    if (typeof navigator === 'undefined') return;
-    const platform = navigator.platform || navigator.userAgent || '';
-    setLabel(/Mac|iPhone|iPad|iPod/i.test(platform) ? '⌘K' : 'Ctrl+K');
-  }, []);
-  return label;
-}
 
 function readRecentSearches(): string[] {
   if (typeof window === 'undefined') return [];
@@ -573,7 +565,7 @@ export const GlobalToolSearch: React.FC<GlobalToolSearchProps> = ({
     [favoriteToolIds]
   );
 
-  const shortcutLabel = useShortcutLabel();
+  const shortcutLabel = useSearchShortcutLabel();
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
 
   useEffect(() => {

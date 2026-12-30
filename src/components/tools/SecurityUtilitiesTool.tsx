@@ -12,6 +12,8 @@ import {
   EyeOff,
   Sparkles,
 } from 'lucide-react';
+import { MagneticButton } from '../common/InteractiveButton';
+import { AnimatedActionGlyph } from '../common/AnimatedActionGlyphs';
 
 export type SecurityTab = 'password' | 'strength' | 'random';
 
@@ -41,7 +43,20 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
   const [generatedPassword, setGeneratedPassword] = useState('');
   const [showPassword, setShowPassword] = useState(true);
 
-  const generatePassword = () => {
+  // Unbiased cryptographic random integer in [0, max) using rejection sampling
+  const secureRandInt = (max: number): number => {
+    if (max <= 1) return 0;
+    const limit = Math.floor(0x100000000 / max) * max;
+    const buf = new Uint32Array(1);
+    let value: number;
+    do {
+      crypto.getRandomValues(buf);
+      value = buf[0];
+    } while (value >= limit);
+    return value % max;
+  };
+
+  const getFilteredCharClasses = () => {
     let upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     let lower = 'abcdefghijklmnopqrstuvwxyz';
     let numbers = '0123456789';
@@ -54,27 +69,47 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
       symbols = symbols.replace(/[|]/g, '');
     }
 
-    let charPool = '';
-    if (includeUpper) charPool += upper;
-    if (includeLower) charPool += lower;
-    if (includeNumbers) charPool += numbers;
-    if (includeSymbols) charPool += symbols;
+    const activeClasses: string[] = [];
+    if (includeUpper) activeClasses.push(upper);
+    if (includeLower) activeClasses.push(lower);
+    if (includeNumbers) activeClasses.push(numbers);
+    if (includeSymbols) activeClasses.push(symbols);
+
+    return {
+      activeClasses,
+      charPool: activeClasses.join(''),
+    };
+  };
+
+  const generatePassword = () => {
+    const { activeClasses, charPool } = getFilteredCharClasses();
 
     if (!charPool) {
       setGeneratedPassword('');
       return;
     }
 
-    // Cryptographically secure randomness
-    const randomBuffer = new Uint32Array(pwdLength);
-    crypto.getRandomValues(randomBuffer);
+    const chars: string[] = [];
 
-    let result = '';
-    for (let i = 0; i < pwdLength; i++) {
-      result += charPool[randomBuffer[i] % charPool.length];
+    // Guarantee at least one character from each enabled class when length allows
+    const classesToSeed = activeClasses.slice(0, pwdLength);
+    for (const cls of classesToSeed) {
+      chars.push(cls[secureRandInt(cls.length)]);
     }
 
-    setGeneratedPassword(result);
+    while (chars.length < pwdLength) {
+      chars.push(charPool[secureRandInt(charPool.length)]);
+    }
+
+    // Fisher-Yates shuffle with unbiased crypto randomness
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = secureRandInt(i + 1);
+      const tmp = chars[i];
+      chars[i] = chars[j];
+      chars[j] = tmp;
+    }
+
+    setGeneratedPassword(chars.join(''));
   };
 
   // Generate on initial load or option changes
@@ -82,18 +117,13 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
     generatePassword();
   }, [pwdLength, includeUpper, includeLower, includeNumbers, includeSymbols, excludeAmbiguous]);
 
-  // Compute password entropy in bits: E = L * log2(poolSize)
+  // Compute password entropy in bits from actual filtered pool: E = L * log2(poolSize)
   const passwordEntropy = useMemo(() => {
-    let poolSize = 0;
-    if (includeUpper) poolSize += 26;
-    if (includeLower) poolSize += 26;
-    if (includeNumbers) poolSize += 10;
-    if (includeSymbols) poolSize += 26;
-    if (poolSize === 0) return 0;
+    const { charPool } = getFilteredCharClasses();
+    if (charPool.length === 0) return 0;
 
-    const bits = Math.round(pwdLength * Math.log2(poolSize));
-    return bits;
-  }, [pwdLength, includeUpper, includeLower, includeNumbers, includeSymbols]);
+    return Math.round(pwdLength * Math.log2(charPool.length));
+  }, [pwdLength, includeUpper, includeLower, includeNumbers, includeSymbols, excludeAmbiguous]);
 
   // ----------------------------------------------------
   // 2. PASSWORD STRENGTH ANALYZER STATE
@@ -192,33 +222,53 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
   const [rngUnique, setRngUnique] = useState(true);
   const [rngSort, setRngSort] = useState<'none' | 'asc' | 'desc'>('none');
   const [rngResults, setRngResults] = useState<number[]>([]);
+  const [rngError, setRngError] = useState<string | null>(null);
 
   const generateRandomNumbers = () => {
-    const min = Math.min(rngMin, rngMax);
-    const max = Math.max(rngMin, rngMax);
+    const safeMin = Number.isFinite(rngMin) ? Math.trunc(rngMin) : 0;
+    const safeMax = Number.isFinite(rngMax) ? Math.trunc(rngMax) : 1;
+    const min = Math.min(safeMin, safeMax);
+    const max = Math.max(safeMin, safeMax);
     const range = max - min + 1;
-    const count = Math.min(Math.max(1, rngCount), 1000);
+    const count = Math.min(Math.max(1, Number.isFinite(rngCount) ? Math.trunc(rngCount) : 1), 1000);
 
-    if (rngUnique && count > range) {
-      alert(`Cannot generate ${count} unique numbers in a range of ${range}. Please increase the range or allow duplicates.`);
+    if (range <= 0 || !Number.isSafeInteger(range) || range > 0xffffffff) {
+      setRngError('Range is too large for unbiased integer generation. Please keep (max - min) under 4,294,967,295.');
+      setRngResults([]);
       return;
     }
 
+    if (rngUnique && count > range) {
+      setRngError(`Cannot generate ${count} unique numbers in a range of ${range}. Increase the range or allow duplicates.`);
+      setRngResults([]);
+      return;
+    }
+
+    setRngError(null);
     const numbers: number[] = [];
-    const used = new Set<number>();
 
-    while (numbers.length < count) {
-      const buffer = new Uint32Array(1);
-      crypto.getRandomValues(buffer);
-      const val = min + (buffer[0] % range);
-
-      if (rngUnique) {
-        if (!used.has(val)) {
-          used.add(val);
+    if (rngUnique && count > range / 2 && range <= 50000) {
+      // Partial Fisher-Yates shuffle avoids slow retry loops when picking most of a range
+      const pool = Array.from({ length: range }, (_, idx) => min + idx);
+      for (let i = 0; i < count; i++) {
+        const j = i + secureRandInt(range - i);
+        const tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
+        numbers.push(pool[i]);
+      }
+    } else {
+      const used = new Set<number>();
+      while (numbers.length < count) {
+        const val = min + secureRandInt(range);
+        if (rngUnique) {
+          if (!used.has(val)) {
+            used.add(val);
+            numbers.push(val);
+          }
+        } else {
           numbers.push(val);
         }
-      } else {
-        numbers.push(val);
       }
     }
 
@@ -295,15 +345,19 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
                   className="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
                   title="Generate new password"
                 >
-                  <RefreshCw className="w-4 h-4" />
+                  <AnimatedActionGlyph name="reset" size={16} />
                 </button>
-                <button
+                <MagneticButton
                   onClick={() => copyVal(generatedPassword)}
+                  glyph="copy"
+                  glyphSize={14}
+                  strength={3}
+                  state={copied ? 'success' : 'idle'}
+                  successLabel="Copied"
                   className="tt-ws-btn-primary px-3.5 py-2 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? 'Copied' : 'Copy'}</span>
-                </button>
+                  Copy
+                </MagneticButton>
               </div>
             </div>
 
@@ -507,13 +561,20 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
                 <input
                   type="number"
                   min="1"
-                  max="100"
+                  max="1000"
                   value={rngCount}
-                  onChange={(e) => setRngCount(parseInt(e.target.value) || 1)}
+                  onChange={(e) => setRngCount(parseInt(e.target.value, 10) || 1)}
                   className="w-full p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono text-center focus:outline-none"
                 />
               </div>
             </div>
+
+            {rngError && (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{rngError}</span>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-400">
@@ -541,13 +602,14 @@ export const SecurityUtilitiesTool: React.FC<SecurityUtilitiesToolProps> = ({ in
                 </div>
               </div>
 
-              <button
+              <MagneticButton
                 onClick={generateRandomNumbers}
+                glyph="generate"
+                glyphSize={15}
                 className="tt-ws-btn-primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
-                <Dices className="w-3.5 h-3.5" />
-                <span>Roll Numbers</span>
-              </button>
+                Roll Numbers
+              </MagneticButton>
             </div>
 
             {/* Results Grid */}

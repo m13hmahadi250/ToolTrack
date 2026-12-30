@@ -21,6 +21,7 @@ import { flattenPdf, removeMetadata, getPdfMetadata } from '../../lib/pdfUtils';
 import { PDFDocument } from 'pdf-lib';
 import { useToolTrack } from '../../context/ToolTrackContext';
 import { PdfProgressIndicator, PdfProgressDetails } from '../common/PdfProgressIndicator';
+import { MagneticButton } from '../common/InteractiveButton';
 
 export const CompressPdfTool: React.FC = () => {
   const { activeToolId, addJob, updateJob, addRecentActivity } = useToolTrack();
@@ -640,23 +641,20 @@ export const CompressPdfTool: React.FC = () => {
                 </p>
               </div>
 
-              <button
+              <MagneticButton
                 onClick={handleProcess}
-                disabled={processing}
+                glyph={isFlattenTool ? 'layers' : isCleanTool ? 'reset' : 'compress'}
+                state={processing ? 'processing' : 'idle'}
+                processingLabel="Processing..."
+                progress={
+                  processing
+                    ? Math.min(100, Math.max(0, progressPct > 0 && progressPct <= 1 ? progressPct * 100 : progressPct))
+                    : undefined
+                }
                 className="tt-ws-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold text-sm cursor-pointer"
               >
-                {processing ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span>Processing...</span>
-                  </>
-                ) : (
-                  <>
-                    <ToolIcon className="w-4 h-4" />
-                    <span>{meta.actionBtn}</span>
-                  </>
-                )}
-              </button>
+                {meta.actionBtn}
+              </MagneticButton>
             </div>
           )}
         </div>

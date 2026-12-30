@@ -61,10 +61,11 @@ export async function loadPdfDocument(data: ArrayBuffer | Uint8Array, password?:
     throw new Error('Failed to prepare PDF data buffer for worker: ' + String(err));
   }
 
+  const version = (pdfjsLib as { version?: string }).version || '6.3.289';
   const loadingTask = pdfjsLib.getDocument({
     data: safeBytes,
     password: password || '',
-    cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/cmaps/',
+    cMapUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${version}/cmaps/`,
     cMapPacked: true,
   });
   return await loadingTask.promise;
@@ -74,30 +75,38 @@ export async function getPdfPagesInfo(
   dataOrDoc: ArrayBuffer | Uint8Array | pdfjsLib.PDFDocumentProxy,
   password?: string
 ): Promise<DetectedPageInfo[]> {
-  const pdf = 'numPages' in dataOrDoc ? dataOrDoc : await loadPdfDocument(dataOrDoc, password);
+  const ownsDoc = !('numPages' in dataOrDoc);
+  const pdf = ownsDoc ? await loadPdfDocument(dataOrDoc as ArrayBuffer | Uint8Array, password) : (dataOrDoc as pdfjsLib.PDFDocumentProxy);
   const numPages = pdf.numPages;
   const pagesInfo: DetectedPageInfo[] = [];
 
-  for (let i = 1; i <= numPages; i++) {
-    const page = await pdf.getPage(i);
-    const viewport = page.getViewport({ scale: 1 });
-    const widthPt = viewport.width;
-    const heightPt = viewport.height;
-    const widthMm = Math.round(widthPt * PT_TO_MM * 10) / 10;
-    const heightMm = Math.round(heightPt * PT_TO_MM * 10) / 10;
+  try {
+    for (let i = 1; i <= numPages; i++) {
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale: 1 });
+      const widthPt = viewport.width;
+      const heightPt = viewport.height;
+      const widthMm = Math.round(widthPt * PT_TO_MM * 10) / 10;
+      const heightMm = Math.round(heightPt * PT_TO_MM * 10) / 10;
 
-    const orientation = widthPt > heightPt ? 'landscape' : widthPt < heightPt ? 'portrait' : 'square';
-    const detectedStandard = identifyStandardSize(widthPt, heightPt);
+      const orientation = widthPt > heightPt ? 'landscape' : widthPt < heightPt ? 'portrait' : 'square';
+      const detectedStandard = identifyStandardSize(widthPt, heightPt);
 
-    pagesInfo.push({
-      pageNumber: i,
-      widthPt,
-      heightPt,
-      widthMm,
-      heightMm,
-      orientation,
-      detectedStandard,
-    });
+      pagesInfo.push({
+        pageNumber: i,
+        widthPt,
+        heightPt,
+        widthMm,
+        heightMm,
+        orientation,
+        detectedStandard,
+      });
+      try { page.cleanup(); } catch {}
+    }
+  } finally {
+    if (ownsDoc) {
+      try { await pdf.loadingTask.destroy(); } catch {}
+    }
   }
 
   return pagesInfo;
@@ -131,6 +140,7 @@ export async function renderPageToCanvas(
 
   // @ts-expect-error PDF.js render returns RenderTask
   await page.render(renderContext).promise;
+  try { page.cleanup(); } catch {}
   return scale;
 }
 
@@ -140,8 +150,13 @@ export async function renderPageToImageDataUrl(
   maxWidth = 800
 ): Promise<string> {
   const canvas = document.createElement('canvas');
-  await renderPageToCanvas(pdfDoc, pageNumber, canvas, maxWidth);
-  return canvas.toDataURL('image/jpeg', 0.9);
+  try {
+    await renderPageToCanvas(pdfDoc, pageNumber, canvas, maxWidth);
+    return canvas.toDataURL('image/jpeg', 0.9);
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }
 
 export function cropCanvasRegionToDataUrl(
@@ -153,37 +168,50 @@ export function cropCanvasRegionToDataUrl(
   scale: number
 ): string {
   const cropCanvas = document.createElement('canvas');
-  const sx = Math.max(0, Math.floor(xPt * scale));
-  const sy = Math.max(0, Math.floor(yPt * scale));
-  const sw = Math.min(sourceCanvas.width - sx, Math.ceil(widthPt * scale));
-  const sh = Math.min(sourceCanvas.height - sy, Math.ceil(heightPt * scale));
+  try {
+    const sx = Math.max(0, Math.floor(xPt * scale));
+    const sy = Math.max(0, Math.floor(yPt * scale));
+    const sw = Math.min(sourceCanvas.width - sx, Math.ceil(widthPt * scale));
+    const sh = Math.min(sourceCanvas.height - sy, Math.ceil(heightPt * scale));
 
-  if (sw <= 0 || sh <= 0) return '';
+    if (sw <= 0 || sh <= 0) return '';
 
-  cropCanvas.width = sw;
-  cropCanvas.height = sh;
-  const ctx = cropCanvas.getContext('2d');
-  if (!ctx) return '';
+    cropCanvas.width = sw;
+    cropCanvas.height = sh;
+    const ctx = cropCanvas.getContext('2d');
+    if (!ctx) return '';
 
-  ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-  return cropCanvas.toDataURL('image/png');
+    ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    return cropCanvas.toDataURL('image/png');
+  } finally {
+    cropCanvas.width = 0;
+    cropCanvas.height = 0;
+  }
 }
 
 export async function extractTextFromPdf(
   dataOrDoc: ArrayBuffer | Uint8Array | pdfjsLib.PDFDocumentProxy,
   password?: string
 ): Promise<{ text: string; pages: string[] }> {
-  const pdf = 'numPages' in dataOrDoc ? dataOrDoc : await loadPdfDocument(dataOrDoc, password);
+  const ownsDoc = !('numPages' in dataOrDoc);
+  const pdf = ownsDoc ? await loadPdfDocument(dataOrDoc as ArrayBuffer | Uint8Array, password) : (dataOrDoc as pdfjsLib.PDFDocumentProxy);
   const pages: string[] = [];
 
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const textContent = await page.getTextContent();
-    const pageText = textContent.items
-      // @ts-expect-error item has str property in TextItem
-      .map((item: { str?: string }) => item.str || '')
-      .join(' ');
-    pages.push(pageText);
+  try {
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const textContent = await page.getTextContent();
+      const pageText = textContent.items
+        // @ts-expect-error item has str property in TextItem
+        .map((item: { str?: string }) => item.str || '')
+        .join(' ');
+      pages.push(pageText);
+      try { page.cleanup(); } catch {}
+    }
+  } finally {
+    if (ownsDoc) {
+      try { await pdf.loadingTask.destroy(); } catch {}
+    }
   }
 
   return {

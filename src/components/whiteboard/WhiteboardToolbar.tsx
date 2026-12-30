@@ -43,6 +43,7 @@ import {
   SmoothingMode,
   PenCursorChoice,
 } from '../../types/whiteboard';
+import { AnimatedActionGlyph } from '../common/AnimatedActionGlyphs';
 
 type DockPosition = 'bottom' | 'top' | 'left';
 
@@ -161,6 +162,11 @@ interface WhiteboardToolbarProps {
   eraserMode?: 'precision' | 'stroke';
   onChangeEraserMode?: (mode: 'precision' | 'stroke') => void;
   isDrawingActive?: boolean;
+  autoInkEnabled?: boolean;
+  onToggleAutoInk?: () => void;
+  onResetAutoInk?: () => void;
+  recentColors?: string[];
+  activeSurfaceLabel?: string;
 }
 
 const SHAPE_TOOLS: Array<{ id: WhiteboardTool; label: string; icon: React.ReactNode }> = [
@@ -213,6 +219,11 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
   eraserMode = 'precision',
   onChangeEraserMode,
   isDrawingActive = false,
+  autoInkEnabled = true,
+  onToggleAutoInk,
+  onResetAutoInk,
+  recentColors = [],
+  activeSurfaceLabel,
 }) => {
   const [shapesMenuOpen, setShapesMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -307,12 +318,18 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
     };
   }, []);
 
-  // Keyboard shortcut: 'M' toggles toolbar minimize/expand
+  // Keyboard shortcut: 'M' toggles toolbar minimize/expand (disabled while editing text or IME)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (document.body.dataset.wbEditing === 'true') return;
       if (e.key === 'm' || e.key === 'M') {
-        const tag = (e.target as HTMLElement)?.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) return;
+        const el = e.target as HTMLElement | null;
+        if (el) {
+          const tag = el.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return;
+          if (el.closest('[contenteditable="true"], [role="textbox"], [data-wb-text-editor="true"]')) return;
+        }
         if (!e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
           toggleMinimized();
@@ -403,18 +420,20 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
         <button
           onClick={onUndo}
           disabled={!canUndo}
-          className="p-2 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+          className="tt-glyph-host p-2 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer active:scale-95 transition"
           title="Undo (Ctrl+Z)"
+          aria-label="Undo"
         >
-          <Undo2 className="w-4 h-4" />
+          <AnimatedActionGlyph name="undo" size={16} />
         </button>
         <button
           onClick={onRedo}
           disabled={!canRedo}
-          className="p-2 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+          className="tt-glyph-host p-2 rounded-xl hover:bg-slate-900/5 dark:hover:bg-white/10 disabled:opacity-30 cursor-pointer active:scale-95 transition"
           title="Redo (Ctrl+Shift+Z)"
+          aria-label="Redo"
         >
-          <Redo2 className="w-4 h-4" />
+          <AnimatedActionGlyph name="redo" size={16} />
         </button>
       </div>
     );
@@ -720,6 +739,64 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
                           );
                         })}
                       </div>
+
+                      {/* Recent Colors */}
+                      {recentColors.length > 0 && (
+                        <div className="pt-1.5 space-y-1">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                            Recent
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {recentColors.slice(0, 6).map((col) => (
+                              <button
+                                key={`rec_${col}`}
+                                type="button"
+                                onClick={() => onChangeStrokeColor(col)}
+                                className={`w-5 h-5 rounded-full border transition cursor-pointer ${
+                                  currentStrokeColor.toLowerCase() === col.toLowerCase()
+                                    ? 'ring-2 ring-blue-500 scale-110 border-white'
+                                    : 'border-black/15 dark:border-white/25 hover:scale-110'
+                                }`}
+                                style={{ backgroundColor: col }}
+                                title={`Recent: ${col}`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Smart Auto Ink Toggle & Reset */}
+                      {(onToggleAutoInk || onResetAutoInk) && (
+                        <div className="pt-2 border-t border-slate-200/80 dark:border-white/10 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                              Auto Ink Color
+                            </span>
+                            {onToggleAutoInk && (
+                              <button
+                                type="button"
+                                onClick={onToggleAutoInk}
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer ${
+                                  autoInkEnabled
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                                }`}
+                              >
+                                {autoInkEnabled ? 'ON' : 'OFF'}
+                              </button>
+                            )}
+                          </div>
+                          {onResetAutoInk && (
+                            <button
+                              type="button"
+                              onClick={onResetAutoInk}
+                              className="w-full py-1 px-2 rounded-lg text-[10px] font-semibold border border-slate-200 dark:border-white/12 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition cursor-pointer"
+                            >
+                              Reset{activeSurfaceLabel ? ` (${activeSurfaceLabel})` : ''} to Automatic
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -1100,22 +1177,22 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
               type="button"
               onClick={onUndo}
               disabled={!canUndo}
-              className="min-w-[36px] min-h-[38px] p-2 rounded-xl hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] disabled:opacity-30 text-slate-600 dark:text-slate-300 transition cursor-pointer flex items-center justify-center active:scale-95"
+              className="tt-glyph-host min-w-[36px] min-h-[38px] p-2 rounded-xl hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] disabled:opacity-30 text-slate-600 dark:text-slate-300 transition cursor-pointer flex items-center justify-center active:scale-95"
               title="Undo (Ctrl+Z)"
               aria-label="Undo"
             >
-              <Undo2 className="w-4 h-4" />
+              <AnimatedActionGlyph name="undo" size={16} />
             </button>
 
             <button
               type="button"
               onClick={onRedo}
               disabled={!canRedo}
-              className="min-w-[36px] min-h-[38px] p-2 rounded-xl hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] disabled:opacity-30 text-slate-600 dark:text-slate-300 transition cursor-pointer flex items-center justify-center active:scale-95"
+              className="tt-glyph-host min-w-[36px] min-h-[38px] p-2 rounded-xl hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] disabled:opacity-30 text-slate-600 dark:text-slate-300 transition cursor-pointer flex items-center justify-center active:scale-95"
               title="Redo (Ctrl+Shift+Z)"
               aria-label="Redo"
             >
-              <Redo2 className="w-4 h-4" />
+              <AnimatedActionGlyph name="redo" size={16} />
             </button>
 
             {/* Minimize */}

@@ -5,6 +5,8 @@ import { FileUploader } from '../common/FileUploader';
 import { splitEveryPage, splitPdfByRanges } from '../../lib/pdfUtils';
 import { getPdfPagesInfo } from '../../lib/pdfRenderer';
 import { useToolTrack } from '../../context/ToolTrackContext';
+import { MagneticButton } from '../common/InteractiveButton';
+import { AnimatedActionGlyph } from '../common/AnimatedActionGlyphs';
 
 export const SplitPdfTool: React.FC = () => {
   const { addJob, updateJob, addRecentActivity } = useToolTrack();
@@ -274,13 +276,15 @@ export const SplitPdfTool: React.FC = () => {
                   <span>Split complete · {results.length} {results.length === 1 ? 'file' : 'files'} generated</span>
                 </h4>
                 {zipBlob && (
-                  <button
+                  <MagneticButton
                     onClick={downloadZip}
+                    glyph="download"
+                    glyphSize={15}
+                    strength={3}
                     className="tt-ws-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                   >
-                    <Archive className="w-3.5 h-3.5" />
-                    <span>Download all (ZIP)</span>
-                  </button>
+                    Download all (ZIP)
+                  </MagneticButton>
                 )}
               </div>
 
@@ -292,7 +296,7 @@ export const SplitPdfTool: React.FC = () => {
                       onClick={() => downloadSingle(item)}
                       className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold hover:underline shrink-0 cursor-pointer"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <AnimatedActionGlyph name="download" size={14} />
                       <span>Download</span>
                     </button>
                   </div>
@@ -313,23 +317,15 @@ export const SplitPdfTool: React.FC = () => {
                 </p>
               </div>
 
-              <button
+              <MagneticButton
                 onClick={handleSplit}
-                disabled={processing}
+                glyph="split"
+                state={processing ? 'processing' : 'idle'}
+                processingLabel="Splitting..."
                 className="tt-ws-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold text-sm cursor-pointer"
               >
-                {processing ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span>Splitting...</span>
-                  </>
-                ) : (
-                  <>
-                    <Split className="w-4 h-4" />
-                    <span>Split PDF now</span>
-                  </>
-                )}
-              </button>
+                Split PDF now
+              </MagneticButton>
             </div>
           )}
         </div>

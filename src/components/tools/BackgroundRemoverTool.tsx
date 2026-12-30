@@ -19,6 +19,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { FileUploader } from '../common/FileUploader';
+import { MagneticButton } from '../common/InteractiveButton';
 import {
   removeImageBackground,
   applyBrush,
@@ -895,16 +896,20 @@ export const BackgroundRemoverTool: React.FC = () => {
                   <Sliders className="w-4 h-4 text-indigo-600" />
                   <span>Detection & Contours</span>
                 </h3>
-                <button
+                <MagneticButton
                   onClick={() => {
                     if (file) runAutoSegmentation(file, sensitivity, edgeFeather);
                   }}
-                  disabled={processing}
-                  className="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition cursor-pointer disabled:opacity-50"
+                  glyph="remove-bg"
+                  glyphSize={14}
+                  strength={2.5}
+                  state={processing ? 'processing' : 'idle'}
+                  processingLabel="Applying..."
+                  className="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
                   title="Re-run segmentation with updated sensitivity and feathering"
                 >
                   Apply
-                </button>
+                </MagneticButton>
               </div>
 
               <div className="space-y-3 text-xs">
@@ -1002,14 +1007,16 @@ export const BackgroundRemoverTool: React.FC = () => {
                   </div>
                 )}
 
-                <button
+                <MagneticButton
                   onClick={handleExport}
-                  disabled={exporting || !workingImageData}
+                  disabled={!workingImageData}
+                  glyph="download"
+                  state={exporting ? 'processing' : 'idle'}
+                  processingLabel="Preparing..."
                   className="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
-                  <Download className="w-4 h-4" />
-                  <span>Download {exportFormat.split('/')[1].toUpperCase()}</span>
-                </button>
+                  Download {exportFormat.split('/')[1].toUpperCase()}
+                </MagneticButton>
               </div>
             </div>
           </div>

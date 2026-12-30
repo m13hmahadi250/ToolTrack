@@ -166,39 +166,80 @@
 /* Homepage Atmospheric Surfaces & Subtle Geometric Patterns */
 .tt-ambient-hero {
   background-image:
-    radial-gradient(ellipse 68% 58% at 18% 12%, rgba(37, 99, 235, 0.11) 0%, transparent 70%),
-    radial-gradient(ellipse 56% 52% at 84% 18%, rgba(79, 70, 229, 0.10) 0%, transparent 72%),
-    radial-gradient(ellipse 50% 42% at 52% 96%, rgba(14, 165, 233, 0.06) 0%, transparent 75%);
+    radial-gradient(ellipse 68% 58% at 14% 8%, rgba(37, 99, 235, 0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 56% 52% at 86% 16%, rgba(99, 102, 241, 0.10) 0%, transparent 72%),
+    radial-gradient(ellipse 52% 44% at 50% 98%, rgba(14, 165, 233, 0.065) 0%, transparent 76%);
 }
 
 .dark .tt-ambient-hero {
   background-image:
-    radial-gradient(ellipse 64% 56% at 16% 12%, rgba(37, 99, 235, 0.18) 0%, transparent 70%),
-    radial-gradient(ellipse 56% 50% at 86% 20%, rgba(99, 102, 241, 0.16) 0%, transparent 72%),
-    radial-gradient(ellipse 46% 36% at 50% 98%, rgba(56, 189, 248, 0.08) 0%, transparent 75%);
+    radial-gradient(ellipse 66% 58% at 14% 8%, rgba(37, 99, 235, 0.22) 0%, transparent 68%),
+    radial-gradient(ellipse 58% 52% at 86% 18%, rgba(124, 58, 237, 0.16) 0%, transparent 72%),
+    radial-gradient(ellipse 48% 38% at 50% 100%, rgba(56, 189, 248, 0.10) 0%, transparent 76%);
+}
+
+/* Cursor-responsive radial spotlight (GPU-composited via CSS vars) */
+.tt-hero-spotlight {
+  background: radial-gradient(
+    560px circle at var(--mx, 68%) var(--my, 38%),
+    rgba(37, 99, 235, 0.11),
+    rgba(99, 102, 241, 0.05) 38%,
+    transparent 70%
+  );
+}
+.dark .tt-hero-spotlight {
+  background: radial-gradient(
+    580px circle at var(--mx, 68%) var(--my, 38%),
+    rgba(96, 165, 250, 0.16),
+    rgba(139, 92, 246, 0.08) 40%,
+    transparent 72%
+  );
+}
+
+/* Signature continuous blue sweep stroke for hero preview */
+@keyframes tt-signature-flow {
+  0% {
+    background-position: -180% 0;
+  }
+  100% {
+    background-position: 180% 0;
+  }
+}
+
+.tt-signature-stroke {
+  background: linear-gradient(
+    90deg,
+    rgba(37, 99, 235, 0) 0%,
+    rgba(37, 99, 235, 0.55) 28%,
+    rgba(96, 165, 250, 0.95) 50%,
+    rgba(129, 140, 248, 0.65) 72%,
+    rgba(99, 102, 241, 0) 100%
+  );
+  background-size: 220% 100%;
+  animation: tt-signature-flow 6.5s linear infinite;
 }
 
 .tt-subtle-grid {
   background-image:
-    linear-gradient(to right, rgba(15, 23, 42, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.025) 1px, transparent 1px);
-  background-size: 40px 40px;
+    linear-gradient(to right, rgba(15, 23, 42, 0.022) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.022) 1px, transparent 1px);
+  background-size: 44px 44px;
 }
 
 .dark .tt-subtle-grid {
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
-  background-size: 40px 40px;
+    linear-gradient(to right, rgba(148, 163, 184, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.028) 1px, transparent 1px);
+  background-size: 44px 44px;
 }
 
 .tt-canvas-dots {
-  background-image: radial-gradient(rgba(100, 116, 139, 0.22) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(100, 116, 139, 0.19) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
 .dark .tt-canvas-dots {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
@@ -213,195 +254,141 @@
 }
 
 /* -------------------------------------------------------------------------- */
-/* Category-Specific Atmospheric Studio Backgrounds (Light & Dark Balanced)   */
+/* Category-Specific Atmospheric Studio Backgrounds (Calm & Balanced)         */
 /* -------------------------------------------------------------------------- */
 
-/* PDF & Page Studio — Editorial Print Desk with faint margin grid */
+/* PDF & Page Studio — Editorial Print Desk with soft ambient wash */
 .tt-bg-pdf {
   background-color: #FAF8F8;
   background-image:
-    radial-gradient(ellipse 65% 42% at 12% 0%, rgba(225, 29, 72, 0.06) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 38% at 92% 14%, rgba(249, 115, 22, 0.04) 0%, transparent 68%),
-    linear-gradient(to right, rgba(159, 18, 57, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(159, 18, 57, 0.025) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    radial-gradient(ellipse 65% 42% at 12% 0%, rgba(225, 29, 72, 0.055) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 38% at 92% 14%, rgba(249, 115, 22, 0.032) 0%, transparent 68%);
 }
 .dark .tt-bg-pdf {
-  background-color: #0C090E;
+  background-color: #090B13;
   background-image:
-    radial-gradient(ellipse 62% 42% at 14% 0%, rgba(244, 63, 94, 0.10) 0%, transparent 65%),
-    radial-gradient(ellipse 46% 36% at 90% 16%, rgba(251, 146, 60, 0.05) 0%, transparent 68%),
-    linear-gradient(to right, rgba(251, 113, 133, 0.028) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(251, 113, 133, 0.028) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    radial-gradient(ellipse 62% 42% at 14% 0%, rgba(244, 63, 94, 0.09) 0%, transparent 65%),
+    radial-gradient(ellipse 46% 36% at 90% 16%, rgba(251, 146, 60, 0.045) 0%, transparent 68%);
 }
 
-/* Office & Document Conversion — Crisp cerulean wash + subtle diagonal lines */
+/* Office & Document Conversion — Crisp cerulean wash */
 .tt-bg-office {
   background-color: #F7FAFD;
   background-image:
-    radial-gradient(ellipse 68% 45% at 88% 0%, rgba(37, 99, 235, 0.068) 0%, transparent 66%),
-    radial-gradient(ellipse 52% 38% at 8% 18%, rgba(14, 165, 233, 0.042) 0%, transparent 65%),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(37, 99, 235, 0.016) 0px,
-      rgba(37, 99, 235, 0.016) 1px,
-      transparent 1px,
-      transparent 24px
-    );
+    radial-gradient(ellipse 68% 45% at 88% 0%, rgba(37, 99, 235, 0.062) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 38% at 8% 18%, rgba(14, 165, 233, 0.038) 0%, transparent 65%);
 }
 .dark .tt-bg-office {
   background-color: #070B15;
   background-image:
     radial-gradient(ellipse 66% 45% at 88% 0%, rgba(59, 130, 246, 0.11) 0%, transparent 66%),
-    radial-gradient(ellipse 50% 38% at 10% 16%, rgba(14, 165, 233, 0.065) 0%, transparent 65%),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(96, 165, 250, 0.022) 0px,
-      rgba(96, 165, 250, 0.022) 1px,
-      transparent 1px,
-      transparent 24px
-    );
+    radial-gradient(ellipse 50% 38% at 10% 16%, rgba(14, 165, 233, 0.06) 0%, transparent 65%);
 }
 
-/* Image & Photo Lab — Optical emerald/teal glow + micro viewfinder dot matrix */
+/* Image & Photo Lab — Optical emerald/teal glow */
 .tt-bg-image {
   background-color: #F6FAF9;
   background-image:
-    radial-gradient(ellipse 60% 42% at 86% 2%, rgba(16, 185, 129, 0.07) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 40% at 12% 16%, rgba(20, 184, 166, 0.045) 0%, transparent 68%),
-    radial-gradient(rgba(5, 150, 105, 0.08) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 24px 24px;
+    radial-gradient(ellipse 60% 42% at 86% 2%, rgba(16, 185, 129, 0.06) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 12% 16%, rgba(20, 184, 166, 0.038) 0%, transparent 68%);
 }
 .dark .tt-bg-image {
-  background-color: #060D0F;
+  background-color: #070D11;
   background-image:
-    radial-gradient(ellipse 58% 42% at 86% 2%, rgba(16, 185, 129, 0.10) 0%, transparent 65%),
-    radial-gradient(ellipse 48% 38% at 14% 18%, rgba(45, 212, 191, 0.055) 0%, transparent 68%),
-    radial-gradient(rgba(52, 211, 153, 0.07) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 24px 24px;
+    radial-gradient(ellipse 58% 42% at 86% 2%, rgba(16, 185, 129, 0.09) 0%, transparent 65%),
+    radial-gradient(ellipse 48% 38% at 14% 18%, rgba(45, 212, 191, 0.05) 0%, transparent 68%);
 }
 
-/* Creative Atelier / Design Tools — Violet drafting aura + dual-scale dot grid */
+/* Creative Atelier / Design Tools — Violet drafting aura */
 .tt-bg-design {
   background-color: #F9F7FC;
   background-image:
-    radial-gradient(ellipse 60% 44% at 18% 0%, rgba(124, 58, 237, 0.07) 0%, transparent 66%),
-    radial-gradient(ellipse 52% 40% at 88% 12%, rgba(79, 70, 229, 0.055) 0%, transparent 68%),
-    radial-gradient(rgba(109, 40, 217, 0.085) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 22px 22px;
+    radial-gradient(ellipse 60% 44% at 18% 0%, rgba(124, 58, 237, 0.062) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 40% at 88% 12%, rgba(79, 70, 229, 0.048) 0%, transparent 68%);
 }
 .dark .tt-bg-design {
-  background-color: #0A0814;
+  background-color: #090814;
   background-image:
     radial-gradient(ellipse 60% 44% at 18% 0%, rgba(139, 92, 246, 0.11) 0%, transparent 66%),
-    radial-gradient(ellipse 50% 40% at 88% 14%, rgba(99, 102, 241, 0.08) 0%, transparent 68%),
-    radial-gradient(rgba(167, 139, 250, 0.075) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 22px 22px;
+    radial-gradient(ellipse 50% 40% at 88% 14%, rgba(99, 102, 241, 0.075) 0%, transparent 68%);
 }
 
-/* Academic Study Desk — Warm parchment-amber wash + faint ruled notebook lines */
+/* Academic Study Desk — Warm parchment-amber wash */
 .tt-bg-student {
   background-color: #FBF9F5;
   background-image:
-    radial-gradient(ellipse 65% 42% at 20% 0%, rgba(217, 119, 6, 0.062) 0%, transparent 66%),
-    radial-gradient(ellipse 46% 36% at 88% 16%, rgba(245, 158, 11, 0.042) 0%, transparent 68%),
-    linear-gradient(to bottom, transparent 27px, rgba(180, 83, 9, 0.032) 28px);
-  background-size: 100% 100%, 100% 100%, 100% 28px;
+    radial-gradient(ellipse 65% 42% at 20% 0%, rgba(217, 119, 6, 0.055) 0%, transparent 66%),
+    radial-gradient(ellipse 46% 36% at 88% 16%, rgba(245, 158, 11, 0.036) 0%, transparent 68%);
 }
 .dark .tt-bg-student {
-  background-color: #0F0D09;
+  background-color: #0B0C11;
   background-image:
-    radial-gradient(ellipse 62% 40% at 18% 0%, rgba(245, 158, 11, 0.09) 0%, transparent 65%),
-    radial-gradient(ellipse 46% 36% at 86% 16%, rgba(234, 88, 12, 0.048) 0%, transparent 68%),
-    linear-gradient(to bottom, transparent 27px, rgba(251, 191, 36, 0.028) 28px);
-  background-size: 100% 100%, 100% 100%, 100% 28px;
+    radial-gradient(ellipse 62% 40% at 18% 0%, rgba(245, 158, 11, 0.085) 0%, transparent 65%),
+    radial-gradient(ellipse 46% 36% at 86% 16%, rgba(234, 88, 12, 0.045) 0%, transparent 68%);
 }
 
-/* OCR Scanner Lab — Crisp cyan ambient light + precision scanline grid */
+/* OCR Scanner Lab — Crisp cyan ambient light */
 .tt-bg-ocr {
   background-color: #F6FAFC;
   background-image:
-    radial-gradient(ellipse 64% 40% at 50% 0%, rgba(6, 182, 212, 0.072) 0%, transparent 66%),
-    radial-gradient(ellipse 44% 38% at 88% 20%, rgba(59, 130, 246, 0.042) 0%, transparent 68%),
-    linear-gradient(to right, rgba(8, 145, 178, 0.028) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(8, 145, 178, 0.032) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 18px;
+    radial-gradient(ellipse 64% 40% at 50% 0%, rgba(6, 182, 212, 0.062) 0%, transparent 66%),
+    radial-gradient(ellipse 44% 38% at 88% 20%, rgba(59, 130, 246, 0.038) 0%, transparent 68%);
 }
 .dark .tt-bg-ocr {
-  background-color: #060D13;
+  background-color: #070C14;
   background-image:
-    radial-gradient(ellipse 62% 40% at 50% 0%, rgba(34, 211, 238, 0.10) 0%, transparent 66%),
-    radial-gradient(ellipse 46% 38% at 88% 20%, rgba(59, 130, 246, 0.055) 0%, transparent 68%),
-    linear-gradient(to right, rgba(34, 211, 238, 0.026) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 18px;
+    radial-gradient(ellipse 62% 40% at 50% 0%, rgba(34, 211, 238, 0.09) 0%, transparent 66%),
+    radial-gradient(ellipse 46% 38% at 88% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 68%);
 }
 
-/* Security Vault — Calm teal/slate radial depth + delicate diamond mesh */
+/* Security Vault — Calm teal/slate radial depth */
 .tt-bg-security {
   background-color: #F6FAFA;
   background-image:
-    radial-gradient(ellipse 62% 44% at 15% 0%, rgba(13, 148, 136, 0.068) 0%, transparent 65%),
-    radial-gradient(ellipse 52% 40% at 88% 12%, rgba(15, 23, 42, 0.035) 0%, transparent 68%),
-    linear-gradient(45deg, rgba(13, 148, 136, 0.018) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(13, 148, 136, 0.018) 25%, transparent 25%);
-  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    radial-gradient(ellipse 62% 44% at 15% 0%, rgba(13, 148, 136, 0.058) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 40% at 88% 12%, rgba(15, 23, 42, 0.03) 0%, transparent 68%);
 }
 .dark .tt-bg-security {
-  background-color: #060D0E;
+  background-color: #070C12;
   background-image:
-    radial-gradient(ellipse 60% 44% at 15% 0%, rgba(20, 184, 166, 0.10) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 40% at 88% 14%, rgba(56, 189, 248, 0.045) 0%, transparent 68%),
-    linear-gradient(45deg, rgba(45, 212, 191, 0.018) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(45, 212, 191, 0.018) 25%, transparent 25%);
-  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    radial-gradient(ellipse 60% 44% at 15% 0%, rgba(20, 184, 166, 0.09) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 88% 14%, rgba(56, 189, 248, 0.04) 0%, transparent 68%);
 }
 
-/* Developer Workbench — Precision indigo/cyan terminal coordinate grid */
+/* Developer Workbench — Precision indigo/cyan ambient wash */
 .tt-bg-dev {
   background-color: #F6F8FC;
   background-image:
-    radial-gradient(ellipse 62% 44% at 82% 0%, rgba(79, 70, 229, 0.068) 0%, transparent 64%),
-    radial-gradient(ellipse 50% 40% at 12% 10%, rgba(6, 182, 212, 0.05) 0%, transparent 66%),
-    linear-gradient(to right, rgba(71, 85, 105, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(71, 85, 105, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+    radial-gradient(ellipse 62% 44% at 82% 0%, rgba(79, 70, 229, 0.06) 0%, transparent 64%),
+    radial-gradient(ellipse 50% 40% at 12% 10%, rgba(6, 182, 212, 0.042) 0%, transparent 66%);
 }
 .dark .tt-bg-dev {
   background-color: #060912;
   background-image:
-    radial-gradient(ellipse 62% 44% at 82% 0%, rgba(99, 102, 241, 0.11) 0%, transparent 64%),
-    radial-gradient(ellipse 48% 38% at 12% 12%, rgba(34, 211, 238, 0.06) 0%, transparent 66%),
-    linear-gradient(to right, rgba(148, 163, 184, 0.028) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.028) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+    radial-gradient(ellipse 62% 44% at 82% 0%, rgba(99, 102, 241, 0.10) 0%, transparent 64%),
+    radial-gradient(ellipse 48% 38% at 12% 12%, rgba(34, 211, 238, 0.055) 0%, transparent 66%);
 }
 
-/* Everyday Utility Studio — Airy sky/indigo aurora + soft dot matrix */
+/* Everyday Utility Studio — Airy sky/indigo aurora */
 .tt-bg-utility {
   background-color: #F7FAFC;
   background-image:
-    radial-gradient(ellipse 64% 42% at 16% 0%, rgba(14, 165, 233, 0.064) 0%, transparent 66%),
-    radial-gradient(ellipse 52% 40% at 86% 12%, rgba(99, 102, 241, 0.052) 0%, transparent 68%),
-    radial-gradient(rgba(100, 116, 139, 0.075) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 24px 24px;
+    radial-gradient(ellipse 64% 42% at 16% 0%, rgba(14, 165, 233, 0.056) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 40% at 86% 12%, rgba(99, 102, 241, 0.045) 0%, transparent 68%);
 }
 .dark .tt-bg-utility {
   background-color: #070B14;
   background-image:
-    radial-gradient(ellipse 64% 42% at 16% 0%, rgba(56, 189, 248, 0.09) 0%, transparent 66%),
-    radial-gradient(ellipse 52% 40% at 86% 12%, rgba(99, 102, 241, 0.085) 0%, transparent 68%),
-    radial-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 24px 24px;
+    radial-gradient(ellipse 64% 42% at 16% 0%, rgba(56, 189, 248, 0.085) 0%, transparent 66%),
+    radial-gradient(ellipse 52% 40% at 86% 12%, rgba(99, 102, 241, 0.075) 0%, transparent 68%);
 }
 
 /* Compiler IDE — Focused cool slate-indigo backdrop */
 .tt-bg-compiler {
   background-color: #F5F7FB;
   background-image:
-    radial-gradient(ellipse 60% 34% at 20% 0%, rgba(79, 70, 229, 0.06) 0%, transparent 62%),
-    radial-gradient(ellipse 50% 30% at 85% 0%, rgba(37, 99, 235, 0.048) 0%, transparent 62%);
+    radial-gradient(ellipse 60% 34% at 20% 0%, rgba(79, 70, 229, 0.055) 0%, transparent 62%),
+    radial-gradient(ellipse 50% 30% at 85% 0%, rgba(37, 99, 235, 0.045) 0%, transparent 62%);
 }
 .dark .tt-bg-compiler {
   background-color: #060912;
@@ -623,12 +610,13 @@
     0 6px 18px -6px rgba(15, 23, 42, 0.08);
 }
 .dark .tt-glass-surface {
-  background: rgba(14, 19, 34, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: linear-gradient(160deg, rgba(22, 31, 52, 0.94) 0%, rgba(12, 18, 34, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.10) inset,
-    0 28px 70px -18px rgba(0, 0, 0, 0.78),
-    0 8px 22px -6px rgba(0, 0, 0, 0.45);
+    0 1px 0 0 rgba(255, 255, 255, 0.16) inset,
+    0 0 0 1px rgba(148, 163, 184, 0.05) inset,
+    0 28px 70px -18px rgba(0, 0, 0, 0.80),
+    0 8px 24px -6px rgba(0, 0, 0, 0.48);
 }
 
 /* Progressive enhancement: realistic frosted blur where supported */
@@ -668,13 +656,13 @@
 
   .tt-glass-surface {
     background: rgba(255, 255, 255, 0.86);
-    backdrop-filter: blur(26px) saturate(180%);
-    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(175%);
+    -webkit-backdrop-filter: blur(24px) saturate(175%);
   }
   .dark .tt-glass-surface {
-    background: rgba(12, 17, 30, 0.84);
-    backdrop-filter: blur(26px) saturate(175%);
-    -webkit-backdrop-filter: blur(26px) saturate(175%);
+    background: linear-gradient(160deg, rgba(24, 34, 58, 0.78) 0%, rgba(13, 19, 36, 0.82) 100%);
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
   }
 }
 
@@ -789,21 +777,23 @@
     0 6px 16px -4px rgba(15, 23, 42, 0.10);
 }
 .dark .tt-wb-glass {
-  background: rgba(13, 18, 32, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(165deg, rgba(26, 36, 62, 0.84) 0%, rgba(13, 20, 36, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.12) inset,
-    0 -1px 0 rgba(0, 0, 0, 0.4) inset,
-    0 22px 54px -16px rgba(0, 0, 0, 0.80),
-    0 4px 14px -4px rgba(0, 0, 0, 0.50);
+    0 1px 0 rgba(255, 255, 255, 0.18) inset,
+    0 -1px 0 rgba(0, 0, 0, 0.35) inset,
+    0 0 0 1px rgba(148, 163, 184, 0.05) inset,
+    0 20px 50px -14px rgba(0, 0, 0, 0.76),
+    0 6px 18px -4px rgba(0, 0, 0, 0.45);
 }
 .dark .tt-wb-glass:hover {
-  border-color: rgba(96, 165, 250, 0.28);
+  border-color: rgba(147, 197, 253, 0.28);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.16) inset,
-    0 -1px 0 rgba(0, 0, 0, 0.45) inset,
-    0 26px 60px -16px rgba(0, 0, 0, 0.85),
-    0 6px 18px -4px rgba(0, 0, 0, 0.55);
+    0 1px 0 rgba(255, 255, 255, 0.22) inset,
+    0 -1px 0 rgba(0, 0, 0, 0.38) inset,
+    0 0 0 1px rgba(147, 197, 253, 0.08) inset,
+    0 24px 56px -14px rgba(0, 0, 0, 0.82),
+    0 8px 20px -4px rgba(0, 0, 0, 0.50);
 }
 
 .tt-glass-card {
@@ -833,14 +823,14 @@
     -webkit-backdrop-filter: blur(18px) saturate(165%);
   }
   .tt-wb-glass {
-    background: rgba(255, 255, 255, 0.74);
-    backdrop-filter: blur(24px) saturate(190%);
-    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.80) 0%, rgba(248, 250, 252, 0.72) 100%);
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
   }
   .dark .tt-wb-glass {
-    background: rgba(11, 16, 29, 0.72);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    background: linear-gradient(165deg, rgba(28, 38, 66, 0.66) 0%, rgba(14, 21, 38, 0.74) 100%);
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
   }
   .tt-glass-card {
     background: rgba(255, 255, 255, 0.78);
@@ -1301,6 +1291,1376 @@
   .dark .animate-shimmer {
     background: rgba(30, 41, 59, 0.6) !important;
   }
+
+  .tt-signature-stroke,
+  .tt-scan-beam,
+  .tt-btn-sweep,
+  .tt-btn-border-trace,
+  .tt-btn-ripple,
+  .tt-sfx * {
+    animation: none !important;
+  }
+
+  [data-tt-magnetic="true"],
+  [data-tt-btn-auto-mag="true"] {
+    transform: none !important;
+  }
+
+  .tt-btn-enhanced::before,
+  .tt-ws-btn-primary::before,
+  .tt-glass-control::before,
+  .tt-ws-btn-secondary::before,
+  .tt-btn-sweep,
+  .tt-btn-border-trace,
+  .tt-sfx {
+    display: none !important;
+  }
 }
+
+/* ========================================================================== */
+/* EXPRESSIVE INTERACTIVE BUTTONS — FULL SURFACE, SWEEP, BORDER, RIPPLE & FX  */
+/* ========================================================================== */
+
+/* Spring-overshoot magnetic pull + subtle 3D tilt + animated gradient fill */
+.tt-btn-enhanced,
+.tt-ws-btn-primary,
+[data-tt-btn-auto-mag="true"] {
+  --tt-mag-x: 0px;
+  --tt-mag-y: 0px;
+  --tt-tilt-x: 0deg;
+  --tt-tilt-y: 0deg;
+  --tt-bx: 50%;
+  --tt-by: 50%;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transform: perspective(560px)
+    translate3d(var(--tt-mag-x, 0px), var(--tt-mag-y, 0px), 0)
+    rotateX(var(--tt-tilt-x, 0deg))
+    rotateY(var(--tt-tilt-y, 0deg));
+  transition:
+    transform 440ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-position 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.tt-btn-enhanced:hover:not(:disabled),
+.tt-ws-btn-primary:hover:not(:disabled),
+[data-tt-btn-auto-mag="true"]:hover:not(:disabled) {
+  transform: perspective(560px)
+    translate3d(var(--tt-mag-x, 0px), calc(var(--tt-mag-y, 0px) - 2px), 0)
+    rotateX(var(--tt-tilt-x, 0deg))
+    rotateY(var(--tt-tilt-y, 0deg))
+    scale(1.032);
+}
+
+.tt-btn-enhanced:active:not(:disabled),
+.tt-ws-btn-primary:active:not(:disabled),
+[data-tt-btn-auto-mag="true"]:active:not(:disabled) {
+  transform: perspective(560px)
+    translate3d(var(--tt-mag-x, 0px), var(--tt-mag-y, 0px), 0)
+    scale(0.955);
+  transition-duration: 130ms;
+}
+
+/* Expressive animated gradient shift on primary buttons */
+.tt-ws-btn-primary,
+.tt-btn-enhanced.bg-\[\#2563EB\],
+.tt-btn-enhanced.bg-blue-600,
+.tt-btn-enhanced.bg-indigo-600,
+.tt-btn-enhanced.bg-violet-600,
+.tt-btn-enhanced.bg-amber-500,
+.tt-btn-enhanced.bg-emerald-600,
+.tt-btn-enhanced.bg-rose-600 {
+  background-size: 220% 220%;
+  background-position: 0% 50%;
+}
+
+.tt-ws-btn-primary {
+  background-image: linear-gradient(125deg, #2563eb 0%, #4f46e5 48%, #0ea5e9 100%);
+  box-shadow: 0 10px 26px -10px rgba(37, 99, 235, 0.58);
+}
+
+.tt-btn-enhanced.bg-\[\#2563EB\],
+.tt-btn-enhanced.bg-blue-600 {
+  background-image: linear-gradient(125deg, #2563eb 0%, #3b82f6 42%, #6366f1 100%);
+}
+.tt-btn-enhanced.bg-indigo-600 {
+  background-image: linear-gradient(125deg, #4f46e5 0%, #6366f1 46%, #8b5cf6 100%);
+}
+.tt-btn-enhanced.bg-violet-600 {
+  background-image: linear-gradient(125deg, #7c3aed 0%, #8b5cf6 46%, #2563eb 100%);
+}
+.tt-btn-enhanced.bg-amber-500 {
+  background-image: linear-gradient(125deg, #f59e0b 0%, #f97316 52%, #eab308 100%);
+}
+.tt-btn-enhanced.bg-emerald-600 {
+  background-image: linear-gradient(125deg, #059669 0%, #10b981 50%, #0d9488 100%);
+}
+.tt-btn-enhanced.bg-rose-600 {
+  background-image: linear-gradient(125deg, #e11d48 0%, #f43f5e 52%, #db2777 100%);
+}
+
+.tt-ws-btn-primary:hover:not(:disabled),
+.tt-btn-enhanced:hover:not(:disabled) {
+  background-position: 100% 50%;
+}
+
+.tt-ws-btn-primary:hover:not(:disabled),
+.tt-btn-enhanced.bg-\[\#2563EB\]:hover:not(:disabled),
+.tt-btn-enhanced.bg-blue-600:hover:not(:disabled),
+.tt-btn-enhanced.bg-indigo-600:hover:not(:disabled) {
+  box-shadow:
+    0 16px 34px -10px rgba(37, 99, 235, 0.72),
+    0 0 0 1px rgba(147, 197, 253, 0.45);
+}
+.tt-btn-enhanced.bg-violet-600:hover:not(:disabled) {
+  box-shadow:
+    0 16px 34px -10px rgba(124, 58, 237, 0.72),
+    0 0 0 1px rgba(196, 181, 253, 0.45);
+}
+.tt-btn-enhanced.bg-amber-500:hover:not(:disabled) {
+  box-shadow:
+    0 16px 34px -10px rgba(245, 158, 11, 0.7),
+    0 0 0 1px rgba(253, 230, 138, 0.5);
+}
+.tt-btn-enhanced.bg-emerald-600:hover:not(:disabled) {
+  box-shadow:
+    0 16px 34px -10px rgba(16, 185, 129, 0.68),
+    0 0 0 1px rgba(110, 231, 183, 0.45);
+}
+
+/* Cursor-responsive radial spotlight overlay (clearly visible on dark & light!) */
+.tt-btn-enhanced::before,
+.tt-ws-btn-primary::before,
+[data-tt-btn-auto-mag="true"]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    140px circle at var(--tt-bx, 50%) var(--tt-by, 50%),
+    rgba(255, 255, 255, 0.42),
+    rgba(255, 255, 255, 0.14) 40%,
+    transparent 74%
+  );
+  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+}
+
+.tt-btn-enhanced:hover:not(:disabled)::before,
+.tt-ws-btn-primary:hover:not(:disabled)::before,
+[data-tt-btn-auto-mag="true"]:hover:not(:disabled)::before {
+  opacity: 1;
+}
+
+/* Secondary & glass buttons get a crisp blue/violet cursor spotlight in both modes */
+.tt-glass-control,
+.tt-ws-btn-secondary {
+  --tt-bx: 50%;
+  --tt-by: 50%;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.tt-glass-control::before,
+.tt-ws-btn-secondary::before,
+.tt-btn-enhanced.tt-glass-control::before,
+.tt-btn-enhanced.tt-ws-btn-secondary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    140px circle at var(--tt-bx, 50%) var(--tt-by, 50%),
+    rgba(37, 99, 235, 0.24),
+    rgba(99, 102, 241, 0.1) 42%,
+    transparent 74%
+  );
+  transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+}
+.dark .tt-glass-control::before,
+.dark .tt-ws-btn-secondary::before,
+.dark .tt-btn-enhanced.tt-glass-control::before,
+.dark .tt-btn-enhanced.tt-ws-btn-secondary::before {
+  background: radial-gradient(
+    150px circle at var(--tt-bx, 50%) var(--tt-by, 50%),
+    rgba(147, 197, 253, 0.28),
+    rgba(139, 92, 246, 0.12) 44%,
+    transparent 76%
+  );
+}
+.tt-glass-control:hover:not(:disabled)::before,
+.tt-ws-btn-secondary:hover:not(:disabled)::before {
+  opacity: 1;
+}
+
+/* Glossy directional light sweep across entire button surface */
+.tt-btn-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  z-index: 2;
+}
+.tt-btn-sweep::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -45%;
+  width: 55%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 32%,
+    rgba(255, 255, 255, 0.48) 50%,
+    rgba(255, 255, 255, 0.08) 68%,
+    transparent 100%
+  );
+  transform: translate3d(-100%, 0, 0) skewX(-18deg);
+  pointer-events: none;
+}
+.tt-glass-control .tt-btn-sweep::after,
+.tt-ws-btn-secondary .tt-btn-sweep::after,
+.tt-nav-btn-fx .tt-btn-sweep::after {
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(37, 99, 235, 0.08) 30%,
+    rgba(59, 130, 246, 0.34) 50%,
+    rgba(139, 92, 246, 0.14) 68%,
+    transparent 100%
+  );
+}
+.dark .tt-glass-control .tt-btn-sweep::after,
+.dark .tt-ws-btn-secondary .tt-btn-sweep::after,
+.dark .tt-nav-btn-fx .tt-btn-sweep::after {
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(147, 197, 253, 0.08) 30%,
+    rgba(224, 242, 254, 0.38) 50%,
+    rgba(167, 139, 250, 0.18) 68%,
+    transparent 100%
+  );
+}
+@keyframes tt-btn-light-sweep {
+  0% { transform: translate3d(-100%, 0, 0) skewX(-18deg); opacity: 0.9; }
+  100% { transform: translate3d(380%, 0, 0) skewX(-18deg); opacity: 0.9; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-btn-sweep::after {
+  animation: tt-btn-light-sweep 640ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Luminous border tracing sweep around button perimeter */
+.tt-btn-border-trace {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.7px;
+  background: linear-gradient(
+    120deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.92) 45%,
+    rgba(191, 219, 254, 0.95) 55%,
+    transparent 85%
+  );
+  background-size: 260% 260%;
+  background-position: 0% 50%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  z-index: 4;
+  transition: opacity 320ms ease;
+}
+.tt-glass-control .tt-btn-border-trace,
+.tt-ws-btn-secondary .tt-btn-border-trace,
+.tt-nav-btn-fx .tt-btn-border-trace {
+  background: linear-gradient(
+    120deg,
+    transparent 10%,
+    rgba(37, 99, 235, 0.9) 42%,
+    rgba(124, 58, 237, 0.92) 58%,
+    transparent 90%
+  );
+  background-size: 260% 260%;
+}
+.dark .tt-glass-control .tt-btn-border-trace,
+.dark .tt-ws-btn-secondary .tt-btn-border-trace,
+.dark .tt-nav-btn-fx .tt-btn-border-trace {
+  background: linear-gradient(
+    120deg,
+    transparent 10%,
+    rgba(96, 165, 250, 0.95) 42%,
+    rgba(196, 181, 253, 0.95) 58%,
+    transparent 90%
+  );
+  background-size: 260% 260%;
+}
+@keyframes tt-border-trace-run {
+  0% { background-position: 0% 50%; opacity: 0.95; }
+  75% { opacity: 1; }
+  100% { background-position: 100% 50%; opacity: 0.65; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-btn-border-trace {
+  opacity: 1;
+  animation: tt-border-trace-run 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Global auto-sweep on regular tool buttons tagged by globalButtonEffects.ts */
+[data-tt-btn-auto-mag="true"]::after,
+[data-tt-action]:not(.tt-btn-enhanced):not(.tt-nav-btn-fx)::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -45%;
+  width: 50%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-100%, 0, 0) skewX(-18deg);
+  pointer-events: none;
+  z-index: 1;
+}
+:is([data-tt-btn-auto-mag="true"], [data-tt-action]:not(.tt-btn-enhanced):not(.tt-nav-btn-fx)):not(.tt-no-sweep) {
+  position: relative;
+  overflow: hidden;
+}
+:is([data-tt-btn-auto-mag="true"], [data-tt-action]:not(.tt-btn-enhanced):not(.tt-nav-btn-fx)):is(:hover, :focus-visible):not(:disabled)::after {
+  animation: tt-btn-light-sweep 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Click / tap expanding ripple effect */
+.tt-ripple-host {
+  position: relative !important;
+  overflow: hidden !important;
+}
+.tt-ripple-clip {
+  overflow: hidden !important;
+}
+@keyframes tt-ripple-expand {
+  0% {
+    transform: scale(0);
+    opacity: 0.58;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.tt-btn-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.24) 55%,
+    transparent 100%
+  );
+  transform: scale(0);
+  animation: tt-ripple-expand 580ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.tt-glass-control .tt-btn-ripple,
+.tt-ws-btn-secondary .tt-btn-ripple,
+.tt-nav-btn-fx .tt-btn-ripple {
+  background: radial-gradient(
+    circle,
+    rgba(37, 99, 235, 0.36) 0%,
+    rgba(124, 58, 237, 0.16) 58%,
+    transparent 100%
+  );
+}
+.dark .tt-glass-control .tt-btn-ripple,
+.dark .tt-ws-btn-secondary .tt-btn-ripple,
+.dark .tt-nav-btn-fx .tt-btn-ripple {
+  background: radial-gradient(
+    circle,
+    rgba(147, 197, 253, 0.42) 0%,
+    rgba(167, 139, 250, 0.18) 58%,
+    transparent 100%
+  );
+}
+
+/* Text micro-motion — stays crisp, readable, and adds tactile vitality */
+.tt-btn-text {
+  display: inline-block;
+  transition:
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    letter-spacing 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    text-shadow 360ms ease;
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-btn-text {
+  transform: translateY(-0.5px);
+  letter-spacing: 0.012em;
+}
+
+/* ========================================================================== */
+/* FULL-SURFACE PURPOSE-SPECIFIC BUTTON ILLUSTRATIONS (`.tt-sfx`)             */
+/* ========================================================================== */
+
+.tt-sfx {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx {
+  opacity: 1;
+}
+
+/* --- DOWNLOAD: Visible downward arrow stream & fill bar across entire button --- */
+.tt-sfx-download svg path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.52);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tt-glass-control .tt-sfx-download svg path,
+.tt-ws-btn-secondary .tt-sfx-download svg path {
+  stroke: rgba(37, 99, 235, 0.45);
+}
+.dark .tt-glass-control .tt-sfx-download svg path,
+.dark .tt-ws-btn-secondary .tt-sfx-download svg path {
+  stroke: rgba(96, 165, 250, 0.52);
+}
+.tt-sfx-dl-bar {
+  fill: rgba(255, 255, 255, 0.35);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+}
+.tt-ws-btn-secondary .tt-sfx-dl-bar {
+  fill: rgba(37, 99, 235, 0.32);
+}
+@keyframes tt-sfx-dl-fall {
+  0% { transform: translateY(-22px); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translateY(34px); opacity: 0; }
+}
+@keyframes tt-sfx-dl-fill {
+  0% { transform: scaleY(0); opacity: 0.4; }
+  65% { transform: scaleY(1); opacity: 0.9; }
+  100% { transform: scaleY(0.5); opacity: 0.55; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-dl-s1 {
+  animation: tt-sfx-dl-fall 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-dl-s2 {
+  animation: tt-sfx-dl-fall 640ms 90ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-dl-s3 {
+  animation: tt-sfx-dl-fall 580ms 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-dl-bar {
+  animation: tt-sfx-dl-fill 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* --- UPLOAD: Rising chevron wave across full button surface --- */
+.tt-sfx-upload svg path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.48);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tt-glass-control .tt-sfx-upload svg path,
+.tt-ws-btn-secondary .tt-sfx-upload svg path {
+  stroke: rgba(37, 99, 235, 0.45);
+}
+.dark .tt-glass-control .tt-sfx-upload svg path,
+.dark .tt-ws-btn-secondary .tt-sfx-upload svg path {
+  stroke: rgba(96, 165, 250, 0.52);
+}
+@keyframes tt-sfx-ul-rise {
+  0% { transform: translateY(20px); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translateY(-34px); opacity: 0; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-ul-s1 {
+  animation: tt-sfx-ul-rise 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-ul-s2 {
+  animation: tt-sfx-ul-rise 640ms 90ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-ul-s3 {
+  animation: tt-sfx-ul-rise 580ms 160ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* --- WHITEBOARD: Handwriting stroke sweeping across button background --- */
+.tt-sfx-wb-path {
+  stroke: rgba(255, 255, 255, 0.65);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 290;
+  stroke-dashoffset: 290;
+}
+.tt-sfx-wb-path-2 {
+  stroke: rgba(255, 255, 255, 0.34);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+}
+.tt-nav-btn-fx .tt-sfx-wb-path,
+.tt-glass-control .tt-sfx-wb-path {
+  stroke: rgba(124, 58, 237, 0.62);
+}
+.tt-nav-btn-fx .tt-sfx-wb-path-2,
+.tt-glass-control .tt-sfx-wb-path-2 {
+  stroke: rgba(139, 92, 246, 0.36);
+}
+.dark .tt-nav-btn-fx .tt-sfx-wb-path,
+.dark .tt-glass-control .tt-sfx-wb-path {
+  stroke: rgba(196, 181, 253, 0.72);
+}
+.dark .tt-nav-btn-fx .tt-sfx-wb-path-2,
+.dark .tt-glass-control .tt-sfx-wb-path-2 {
+  stroke: rgba(167, 139, 250, 0.42);
+}
+.tt-sfx-wb-nib {
+  fill: #fff;
+  opacity: 0;
+  offset-path: path('M-6 34 C 18 10, 34 40, 62 20 C 86 4, 104 38, 134 18 C 156 5, 174 34, 206 14');
+  offset-distance: 0%;
+}
+.tt-nav-btn-fx .tt-sfx-wb-nib,
+.tt-glass-control .tt-sfx-wb-nib {
+  fill: #7c3aed;
+}
+.dark .tt-nav-btn-fx .tt-sfx-wb-nib,
+.dark .tt-glass-control .tt-sfx-wb-nib {
+  fill: #ddd6fe;
+}
+@keyframes tt-sfx-wb-write {
+  0% { stroke-dashoffset: 290; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes tt-sfx-wb-write-2 {
+  0% { stroke-dashoffset: 220; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes tt-sfx-wb-nib-run {
+  0% { offset-distance: 0%; opacity: 0; }
+  12% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-wb-path {
+  animation: tt-sfx-wb-write 660ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-wb-path-2 {
+  animation: tt-sfx-wb-write-2 680ms 90ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-wb-nib {
+  animation: tt-sfx-wb-nib-run 660ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* --- COMPILER: Miniature animated code lines across button background --- */
+.tt-sfx-code-line {
+  fill: rgba(255, 255, 255, 0.34);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+.tt-sfx-cl-2,
+.tt-sfx-cl-4 {
+  fill: rgba(165, 180, 252, 0.56);
+}
+.tt-sfx-cl-6 {
+  fill: rgba(110, 231, 183, 0.52);
+}
+.tt-glass-control .tt-sfx-code-line,
+.tt-nav-btn-fx .tt-sfx-code-line {
+  fill: rgba(79, 70, 229, 0.28);
+}
+.tt-glass-control .tt-sfx-cl-2,
+.tt-glass-control .tt-sfx-cl-4,
+.tt-nav-btn-fx .tt-sfx-cl-2,
+.tt-nav-btn-fx .tt-sfx-cl-4 {
+  fill: rgba(124, 58, 237, 0.34);
+}
+.tt-glass-control .tt-sfx-cl-6,
+.tt-nav-btn-fx .tt-sfx-cl-6 {
+  fill: rgba(16, 185, 129, 0.34);
+}
+.dark .tt-glass-control .tt-sfx-code-line,
+.dark .tt-nav-btn-fx .tt-sfx-code-line {
+  fill: rgba(129, 140, 248, 0.34);
+}
+.dark .tt-glass-control .tt-sfx-cl-6,
+.dark .tt-nav-btn-fx .tt-sfx-cl-6 {
+  fill: rgba(52, 211, 153, 0.42);
+}
+.tt-sfx-code-cursor {
+  fill: #34d399;
+  opacity: 0;
+}
+@keyframes tt-sfx-type {
+  0% { transform: scaleX(0); opacity: 0.2; }
+  75% { opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0.92; }
+}
+@keyframes tt-sfx-cursor-flash {
+  0%, 49%, 100% { opacity: 1; }
+  50%, 75% { opacity: 0.15; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-cl-1 { animation: tt-sfx-type 420ms 0ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-cl-2 { animation: tt-sfx-type 420ms 60ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-cl-3 { animation: tt-sfx-type 460ms 110ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-cl-4 { animation: tt-sfx-type 420ms 170ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-cl-5 { animation: tt-sfx-type 440ms 210ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-cl-6 { animation: tt-sfx-type 420ms 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-cl-7 { animation: tt-sfx-type 420ms 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-code-cursor { animation: tt-sfx-cursor-flash 650ms 120ms ease forwards; }
+
+/* --- ALL TOOLS: Small rearranging tile grid across entire button --- */
+.tt-sfx-all-tools {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 3px;
+  padding: 4px;
+}
+.tt-sfx-tile {
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.24);
+  transition: transform 540ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 420ms ease;
+}
+.tt-nav-btn-fx .tt-sfx-tile,
+.tt-glass-control .tt-sfx-tile {
+  background: rgba(37, 99, 235, 0.16);
+}
+.dark .tt-nav-btn-fx .tt-sfx-tile,
+.dark .tt-glass-control .tt-sfx-tile {
+  background: rgba(96, 165, 250, 0.22);
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-t1 { transform: translate(18%, 22%) scale(0.82); }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-t2 { transform: translate(-24%, 14%) scale(1.06); }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-t3 { transform: translate(20%, 26%) scale(0.88); }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-t4 { transform: translate(-18%, 12%) scale(0.8); }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-t5 { transform: translate(22%, -20%) scale(1.04); }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-t6 { transform: translate(-16%, -22%) scale(0.85); }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-t7 { transform: translate(14%, -18%) scale(0.88); }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-t8 { transform: translate(-22%, -18%) scale(1.08); }
+
+/* --- MERGE: Dual sheets slide inward and interlock at center --- */
+.tt-sfx-merge-panel {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 36%;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.24);
+}
+.tt-sfx-ml { left: 2%; transform: translateX(-60%); }
+.tt-sfx-mr { right: 2%; transform: translateX(60%); }
+.tt-sfx-merge-seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%) scaleY(0);
+  background: rgba(255, 255, 255, 0.85);
+}
+@keyframes tt-sfx-ml-in {
+  0% { transform: translateX(-60%); opacity: 0.2; }
+  100% { transform: translateX(38%); opacity: 0.9; }
+}
+@keyframes tt-sfx-mr-in {
+  0% { transform: translateX(60%); opacity: 0.2; }
+  100% { transform: translateX(-38%); opacity: 0.9; }
+}
+@keyframes tt-sfx-seam-flash {
+  0%, 40% { transform: translateX(-50%) scaleY(0); opacity: 0; }
+  75% { transform: translateX(-50%) scaleY(1); opacity: 1; }
+  100% { transform: translateX(-50%) scaleY(0.8); opacity: 0; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-ml { animation: tt-sfx-ml-in 540ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-mr { animation: tt-sfx-mr-in 540ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-merge-seam { animation: tt-sfx-seam-flash 660ms ease forwards; }
+
+/* --- SPLIT: Center cut flashes as left & right halves drift apart --- */
+.tt-sfx-split-panel {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 44%;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.24);
+}
+.tt-sfx-sl { left: 6%; }
+.tt-sfx-sr { right: 6%; }
+.tt-sfx-split-cut {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2.5px;
+  transform: translateX(-50%) scaleY(0);
+  background: linear-gradient(to bottom, transparent, #fff, transparent);
+}
+@keyframes tt-sfx-sl-out { 0% { transform: translateX(0); } 100% { transform: translateX(-18%); } }
+@keyframes tt-sfx-sr-out { 0% { transform: translateX(0); } 100% { transform: translateX(18%); } }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-sl { animation: tt-sfx-sl-out 560ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-sr { animation: tt-sfx-sr-out 560ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-split-cut { animation: tt-sfx-seam-flash 580ms ease forwards; }
+
+/* --- COMPRESS: Dual side walls squeeze inward toward center --- */
+.tt-sfx-comp-wall {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 22%;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.34), transparent);
+}
+.tt-sfx-cwl { left: 0; transform: translateX(-100%); }
+.tt-sfx-cwr {
+  right: 0;
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.34), transparent);
+  transform: translateX(100%);
+}
+@keyframes tt-sfx-cwl-in { 0% { transform: translateX(-100%); } 65% { transform: translateX(85%); } 100% { transform: translateX(55%); } }
+@keyframes tt-sfx-cwr-in { 0% { transform: translateX(100%); } 65% { transform: translateX(-85%); } 100% { transform: translateX(-55%); } }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-cwl { animation: tt-sfx-cwl-in 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-cwr { animation: tt-sfx-cwr-in 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+/* --- RUN: High-energy chevron thrust sweeping left-to-right --- */
+.tt-sfx-run svg path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.54);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: translateX(-40px);
+  opacity: 0;
+}
+@keyframes tt-sfx-run-go {
+  0% { transform: translateX(-40px); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translateX(110px); opacity: 0; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-rc1 { animation: tt-sfx-run-go 560ms 0ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-rc2 { animation: tt-sfx-run-go 580ms 80ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-rc3 { animation: tt-sfx-run-go 600ms 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+/* --- STOP / SAVE / DELETE / CONVERT / SEARCH / STUDENT / EXPORT / SCAN --- */
+.tt-sfx-stop-wave {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.36) 0%, transparent 68%);
+  transform: scale(0.3);
+  opacity: 0;
+}
+@keyframes tt-sfx-stop-pulse {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-stop-wave {
+  animation: tt-sfx-stop-pulse 560ms ease-out forwards;
+}
+
+.tt-sfx-scan-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 40%;
+  top: -45%;
+  background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.45), transparent);
+}
+@keyframes tt-sfx-scan-y {
+  0% { transform: translateY(0%); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(380%); opacity: 0; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-scan-band {
+  animation: tt-sfx-scan-y 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.tt-sfx-spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #fff;
+  transform: scale(0);
+  opacity: 0;
+}
+.tt-sfx-sp1 { left: 24%; top: 28%; }
+.tt-sfx-sp2 { left: 74%; top: 24%; }
+.tt-sfx-sp3 { left: 58%; top: 68%; }
+@keyframes tt-sfx-spark-pop {
+  0% { transform: scale(0); opacity: 0; }
+  45% { transform: scale(1.35); opacity: 1; }
+  100% { transform: scale(0.2); opacity: 0; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-sp1 { animation: tt-sfx-spark-pop 520ms 60ms ease forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-sp2 { animation: tt-sfx-spark-pop 560ms 160ms ease forwards; }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-sp3 { animation: tt-sfx-spark-pop 520ms 240ms ease forwards; }
+
+.tt-sfx-copy-ghost {
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  border: 2px dashed rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.14);
+  transform: translate(0, 0);
+  opacity: 0;
+}
+.tt-ws-btn-secondary .tt-sfx-copy-ghost {
+  border-color: rgba(37, 99, 235, 0.45);
+  background: rgba(37, 99, 235, 0.12);
+}
+@keyframes tt-sfx-copy-shift {
+  0% { transform: translate(-8px, -4px); opacity: 0; }
+  45% { opacity: 1; }
+  100% { transform: translate(6px, 4px); opacity: 0.2; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-copy-ghost {
+  animation: tt-sfx-copy-shift 560ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.tt-sfx-page-flip {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.4) 0%, rgba(254, 243, 199, 0.24) 40%, transparent 72%);
+  transform-origin: left center;
+  transform: perspective(240px) rotateY(-55deg);
+  opacity: 0;
+}
+.tt-nav-btn-fx .tt-sfx-page-flip {
+  background: linear-gradient(100deg, rgba(245, 158, 11, 0.28) 0%, rgba(251, 191, 36, 0.14) 45%, transparent 76%);
+}
+@keyframes tt-sfx-flip {
+  0% { transform: perspective(240px) rotateY(-55deg); opacity: 0; }
+  45% { opacity: 1; }
+  100% { transform: perspective(240px) rotateY(15deg); opacity: 0.7; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-page-flip {
+  animation: tt-sfx-flip 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tt-sfx-diag-band {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(135deg, transparent 32%, rgba(255, 255, 255, 0.42) 50%, transparent 68%);
+  transform: translate(-45%, 45%);
+}
+@keyframes tt-sfx-diag {
+  0% { transform: translate(-45%, 45%); opacity: 0.9; }
+  100% { transform: translate(45%, -45%); opacity: 0.9; }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-diag-band {
+  animation: tt-sfx-diag 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tt-sfx-radar-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(37, 99, 235, 0.28) 50%, transparent 100%);
+  transform: translateX(-100%);
+}
+.tt-btn-enhanced:not(.tt-glass-control):not(.tt-ws-btn-secondary) .tt-sfx-radar-sweep {
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.38) 50%, transparent 100%);
+}
+.dark .tt-glass-control .tt-sfx-radar-sweep,
+.dark .tt-nav-btn-fx .tt-sfx-radar-sweep {
+  background: linear-gradient(90deg, transparent 0%, rgba(96, 165, 250, 0.32) 50%, transparent 100%);
+}
+@keyframes tt-sfx-radar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-radar-sweep {
+  animation: tt-sfx-radar 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tt-sfx-del-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(244, 63, 94, 0.28), transparent 78%);
+  transform: translateY(100%);
+}
+@keyframes tt-sfx-rise-wash {
+  0% { transform: translateY(100%); }
+  100% { transform: translateY(0%); }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-del-wash {
+  animation: tt-sfx-rise-wash 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tt-sfx-save-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(16, 185, 129, 0.32), transparent 82%);
+  transform: translateY(100%);
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-save-fill {
+  animation: tt-sfx-rise-wash 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tt-sfx-rewind-band {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(270deg, transparent 0%, rgba(255, 255, 255, 0.34) 50%, transparent 100%);
+  transform: translateX(100%);
+}
+.tt-glass-control .tt-sfx-rewind-band,
+.tt-ws-btn-secondary .tt-sfx-rewind-band {
+  background: linear-gradient(270deg, transparent 0%, rgba(37, 99, 235, 0.24) 50%, transparent 100%);
+}
+@keyframes tt-sfx-rewind {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-rewind-band {
+  animation: tt-sfx-rewind 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tt-sfx-conv-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 46%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+}
+.tt-sfx-cb1 { top: 2%; transform: translateX(-100%); }
+.tt-sfx-cb2 { bottom: 2%; transform: translateX(100%); }
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-cb1 {
+  animation: tt-sfx-radar 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+:is(.tt-btn-enhanced, .tt-nav-btn-fx):is(:hover, :focus-visible):not(:disabled) .tt-sfx-cb2 {
+  animation: tt-sfx-rewind 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Nav button container clipping & subtle spring lift */
+.tt-nav-btn-fx {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 280ms ease,
+    border-color 280ms ease,
+    color 240ms ease,
+    box-shadow 360ms ease;
+}
+.tt-nav-btn-fx:hover:not(:disabled) {
+  transform: translateY(-1.5px) scale(1.03);
+}
+.tt-nav-btn-fx:active:not(:disabled) {
+  transform: scale(0.955);
+  transition-duration: 120ms;
+}
+
+/* Prevent sticky magnetic pull on touch devices; crisp tap scale */
+@media (hover: none) {
+  .tt-btn-enhanced,
+  .tt-ws-btn-primary,
+  [data-tt-btn-auto-mag="true"] {
+    transform: none;
+  }
+  .tt-btn-enhanced:active:not(:disabled),
+  .tt-ws-btn-primary:active:not(:disabled),
+  [data-tt-btn-auto-mag="true"]:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+}
+
+/* Intelligent Button Error Shake */
+@keyframes tt-btn-error-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  18% { transform: translate3d(-5px, 0, 0); }
+  38% { transform: translate3d(5px, 0, 0); }
+  58% { transform: translate3d(-3px, 0, 0); }
+  78% { transform: translate3d(2px, 0, 0); }
+}
+[data-tt-state="error"] {
+  animation: tt-btn-error-shake 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Animated state checkmark draw + ring pop + spin */
+@keyframes tt-g-spin {
+  to { transform: rotate(360deg); }
+}
+.tt-glyph-spin {
+  animation: tt-g-spin 760ms linear infinite;
+}
+
+@keyframes tt-g-check-draw {
+  0% { stroke-dashoffset: 28; opacity: 0.25; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes tt-g-ring-pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  65% { transform: scale(1.14); opacity: 0.3; }
+  100% { transform: scale(1); opacity: 0.24; }
+}
+.tt-glyph-state-enter .tt-g-check-path {
+  stroke-dasharray: 28;
+  animation: tt-g-check-draw 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.tt-glyph-state-enter .tt-g-check-ring {
+  animation: tt-g-ring-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ========================================================================== */
+/* EXPRESSIVE MINIATURE SVG GLYPH ANIMATIONS (420–680ms)                      */
+/* ========================================================================== */
+
+.tt-glyph * {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    stroke-dashoffset 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    fill-opacity 380ms ease;
+}
+
+/* 1. Home — roof & walls smoothly draw themselves with door lift */
+@keyframes tt-g-draw {
+  0% { stroke-dashoffset: 44; opacity: 0.25; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-home-roof {
+  stroke-dasharray: 44;
+  animation: tt-g-draw 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-home-body {
+  stroke-dasharray: 44;
+  animation: tt-g-draw 560ms 60ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-home-door {
+  transform: translateY(-1.4px) scaleY(1.08);
+  fill-opacity: 0.45;
+}
+
+/* 2. All Tools — bold grid tile rearrangement */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-grid-1 {
+  transform: translate(1.8px, 1.8px) rotate(12deg) scale(0.9);
+  fill-opacity: 0.45;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-grid-2 {
+  transform: translate(-1.8px, 1.8px) rotate(-12deg) scale(0.9);
+  fill-opacity: 0.35;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-grid-3 {
+  transform: translate(1.8px, -1.8px) rotate(-12deg) scale(0.9);
+  fill-opacity: 0.35;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-grid-4 {
+  transform: translate(-1.8px, -1.8px) rotate(12deg) scale(0.9);
+  fill-opacity: 0.5;
+}
+
+/* 3. Whiteboard — pen sweeps boldly drawing a curved stroke */
+.tt-g-wb-stroke {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 0;
+}
+@keyframes tt-g-wb-draw {
+  0% { stroke-dashoffset: 28; opacity: 0.25; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-wb-stroke {
+  animation: tt-g-wb-draw 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-wb-pen {
+  transform: translate(2px, -2.2px) rotate(-16deg) scale(1.08);
+}
+
+/* 4. Compiler — brackets open wide, code bars slide, cursor executes */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-code-l {
+  transform: translateX(-2.2px);
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-code-r {
+  transform: translateX(2.2px);
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-code-line-1 {
+  transform: scaleX(1.25);
+  opacity: 1;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-code-line-2 {
+  transform: scaleX(1.35);
+  opacity: 1;
+}
+@keyframes tt-g-cursor-exec {
+  0%, 100% { opacity: 1; transform: scaleY(1); }
+  25% { opacity: 0.1; transform: scaleY(0.65); }
+  50% { opacity: 1; transform: scaleY(1.15); }
+  75% { opacity: 0.15; transform: scaleY(0.75); }
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-code-cursor {
+  animation: tt-g-cursor-exec 620ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+/* 5. Student — expressive 3D page turn */
+.tt-g-book-page {
+  transform-origin: left center;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-book-page {
+  transform: perspective(60px) rotateY(-46deg);
+  fill-opacity: 0.45;
+}
+
+/* 6. Search — magnifying glass scans with radar ping */
+@keyframes tt-g-search-scan {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  35% { transform: translate(2.2px, -1.5px) rotate(-14deg) scale(1.06); }
+  70% { transform: translate(-1.4px, 1px) rotate(10deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes tt-g-ping {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-search-lens {
+  animation: tt-g-search-scan 580ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-search-ping {
+  animation: tt-g-ping 620ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+/* 7. Favorites — golden star fills & pops sparkles */
+.tt-g-star-spark-1,
+.tt-g-star-spark-2,
+.tt-g-star-spark-3 {
+  opacity: 0;
+  transform: scale(0.2);
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-star-body {
+  transform: scale(1.18) rotate(14deg);
+  fill-opacity: 1;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-star-spark-1,
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-star-spark-2,
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-star-spark-3 {
+  opacity: 1;
+  transform: scale(1.25);
+}
+
+/* 8. Theme — sun & moon dramatic spin morph */
+.tt-g-theme-sun {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+.tt-g-theme-sun.is-dark {
+  opacity: 0;
+  transform: scale(0.35) rotate(110deg);
+}
+.tt-g-theme-moon {
+  opacity: 0;
+  transform: scale(0.35) rotate(-95deg);
+}
+.tt-g-theme-moon.is-dark {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-theme-sun:not(.is-dark) {
+  transform: scale(1.14) rotate(45deg);
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-theme-moon.is-dark {
+  transform: scale(1.14) rotate(-24deg);
+}
+
+/* 9. Download — bold downward plunge & tray fill flash */
+@keyframes tt-g-dl-drop {
+  0% { transform: translateY(-3.5px); }
+  45% { transform: translateY(3.4px); }
+  75% { transform: translateY(1.2px); }
+  100% { transform: translateY(2px); }
+}
+@keyframes tt-g-dl-fill-pulse {
+  0% { opacity: 0; transform: scaleX(0); }
+  60% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0.7; transform: scaleX(1); }
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-dl-arrow {
+  animation: tt-g-dl-drop 540ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-dl-tray {
+  transform: translateY(1.5px);
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-dl-fill {
+  animation: tt-g-dl-fill-pulse 580ms 100ms ease forwards;
+}
+
+/* 10. Upload — strong upward launch */
+@keyframes tt-g-ul-launch {
+  0% { transform: translateY(2.5px); }
+  50% { transform: translateY(-4px); }
+  100% { transform: translateY(-2.4px); }
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-ul-arrow {
+  animation: tt-g-ul-launch 540ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* 11. Compress — squeeze inward boldly */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-comp-tl { transform: translate(2.8px, 2.8px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-comp-br { transform: translate(-2.8px, -2.8px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-comp-core { transform: scale(0.68); fill-opacity: 0.6; }
+
+/* 12. Merge — pages combine strongly */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-merge-l { transform: translate(4.2px, 2.2px) rotate(-4deg); fill-opacity: 0.35; }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-merge-r { transform: translate(-4.2px, -2.2px) rotate(4deg); fill-opacity: 0.45; }
+
+/* 13. Split — halves separate clearly */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-split-l { transform: translateX(-3px) rotate(-5deg); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-split-r { transform: translateX(3px) rotate(5deg); }
+
+/* 14. Convert — arrows cross briskly */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-conv-top { transform: translateX(2.8px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-conv-bot { transform: translateX(-2.8px); }
+
+/* 15. Rotate — full crisp turn */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-rot-doc { transform: rotate(90deg); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-rot-arc { transform: rotate(65deg); }
+
+/* 16. Resize — expand outward clearly */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-res-tl { transform: translate(-2.2px, -2.2px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-res-tr { transform: translate(2.2px, -2.2px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-res-bl { transform: translate(-2.2px, 2.2px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-res-br { transform: translate(2.2px, 2.2px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-res-box { transform: scale(1.18); fill-opacity: 0.35; }
+
+/* 17. Upscale */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-up-arrow { transform: translate(2.5px, -2.5px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-up-spark { transform: scale(1.6); }
+
+/* 18. Remove Background — vivid vertical scan sweep */
+@keyframes tt-g-scanline {
+  0% { transform: translateY(0); opacity: 0.4; }
+  50% { transform: translateY(13px); opacity: 1; }
+  100% { transform: translateY(0); opacity: 0.55; }
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-bg-scan {
+  animation: tt-g-scanline 620ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+/* 19. Generate */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-gen-core { transform: scale(1.2) rotate(35deg); fill-opacity: 0.55; }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-gen-dot-1 { transform: translate(1.8px, -1.8px) scale(1.45); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-gen-dot-2 { transform: translate(-1.8px, -1.8px) scale(1.45); }
+
+/* 20. Copy */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-copy-back { transform: translate(-2px, -2px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-copy-front { transform: translate(2px, 2px); fill-opacity: 0.42; }
+
+/* 21. Delete — lid flips wide open */
+.tt-g-del-lid { transform-origin: left bottom; }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-del-lid { transform: rotate(-28deg) translateY(-1.8px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-del-inner { transform: translateY(1.6px); }
+
+/* 22. Save */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-save-card { transform: translateY(-1.8px); fill-opacity: 0.5; }
+
+/* 23. Reset — full 180° rewind spin */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-reset-spin {
+  transform: rotate(-210deg);
+  transition-duration: 560ms;
+}
+
+/* 24. Run / Stop */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-run-tri { transform: translateX(2.4px) scale(1.14); fill-opacity: 0.6; }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-stop-sq { transform: scale(0.84); fill-opacity: 0.6; }
+
+/* 25. Export */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-exp-arrow { transform: translate(2.8px, -2.8px); }
+
+/* 26. Undo / Redo */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-undo-arc { transform: translateX(-2.4px) rotate(-14deg); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-redo-arc { transform: translateX(2.4px) rotate(14deg); }
+
+/* 27. Lock / Unlock */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-lock-shackle { transform: translateY(1.8px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-unlock-shackle { transform: translateY(-2.4px) rotate(-12deg); }
+
+/* 28. Arrows, Layers, Clock, Eye, Grid, Help, Settings, Inspect, Plus */
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-ar-r { transform: translateX(3.4px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-ar-l { transform: translateX(-3.4px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-ar-u { transform: translateY(-3.4px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-ar-ur { transform: translate(2.8px, -2.8px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-plus { transform: rotate(180deg) scale(1.1); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-layer-top { transform: translateY(-2.2px); fill-opacity: 0.42; }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-layer-bot { transform: translateY(2.2px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-clk-hand { transform-origin: 12px 12px; transform: rotate(120deg); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-eye-pupil { transform: scale(1.38); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-help-mark { transform: scale(1.16) rotate(8deg); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-insp-beam {
+  animation: tt-g-scanline 600ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-set-knob-1 { transform: translateX(4.5px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-set-knob-2 { transform: translateX(-4.5px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-set-knob-3 { transform: translateX(4px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-tpl-1 { transform: translate(-1.6px, -1.6px) scale(1.04); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-tpl-2 { transform: translateX(1.6px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-tpl-3 { transform: translate(-1.6px, 1.6px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-min-tr { transform: translate(-2px, 2px); }
+.tt-glyph-host:is(:hover, :focus-visible) .tt-g-min-bl { transform: translate(2px, -2px); }
+
+/* 29. Bold universal semantic hover animations for existing lucide-react icons
+       inside ALL 62+ tool buttons tagged automatically by globalButtonEffects.ts */
+[data-tt-action] svg:not(.tt-glyph) {
+  transition: transform 440ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 280ms ease;
+}
+[data-tt-action="download"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: translateY(3.5px) scale(1.12); }
+[data-tt-action="upload"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: translateY(-3.5px) scale(1.12); }
+[data-tt-action="compress"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: scale(0.78); }
+[data-tt-action="merge"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: scale(1.16); }
+[data-tt-action="split"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: scaleX(1.18); }
+[data-tt-action="convert"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: rotate(90deg); }
+[data-tt-action="rotate"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: rotate(120deg); }
+[data-tt-action="resize"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: scale(1.2); }
+[data-tt-action="upscale"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: translate(2px, -2px) scale(1.16); }
+[data-tt-action="remove-bg"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: scale(1.16) rotate(-10deg); }
+[data-tt-action="copy"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: translateY(-2px) scale(1.14); }
+[data-tt-action="delete"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: rotate(-18deg) translateY(-1.5px) scale(1.1); }
+[data-tt-action="reset"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: rotate(-180deg); }
+[data-tt-action="run"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: translateX(3px) scale(1.18); }
+[data-tt-action="stop"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: scale(0.8); }
+[data-tt-action="export"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: translate(2.8px, -2.8px) scale(1.12); }
+[data-tt-action="undo"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: translateX(-3px) rotate(-18deg); }
+[data-tt-action="redo"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: translateX(3px) rotate(18deg); }
+[data-tt-action="generate"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: scale(1.18) rotate(18deg); }
+[data-tt-action="save"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: translateY(-2.4px) scale(1.1); }
+[data-tt-action="search"]:is(:hover, :focus-visible):not(:disabled) svg:not(.tt-glyph) { transform: scale(1.16) rotate(-12deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-glyph *,
+  .tt-sfx,
+  .tt-sfx *,
+  .tt-btn-sweep,
+  .tt-btn-border-trace,
+  .tt-btn-ripple,
+  .tt-btn-text,
+  [data-tt-action] svg {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
 
 

@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { UploadCloud, File as FileIcon, AlertCircle, Shield, X } from 'lucide-react';
 import { validateFile } from '../../lib/fileValidator';
+import { getPasteShortcutLabel, useIsMac } from '../../lib/platform';
 import type { ValidationResult } from '../../types';
+import { AnimatedActionGlyph } from './AnimatedActionGlyphs';
 
 interface FileUploaderProps {
   acceptedFormats: string[];
@@ -27,6 +29,8 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [warningMessage, setWarningMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isMac = useIsMac();
+  const pasteShortcut = getPasteShortcutLabel(isMac);
 
   // Clipboard paste support
   useEffect(() => {
@@ -174,10 +178,10 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
             fileInputRef.current?.click();
           }
         }}
-        className={`tt-dropzone relative group cursor-pointer overflow-hidden rounded-3xl p-8 sm:p-11 text-center transition-all duration-200 border focus-visible:ring-2 focus-visible:outline-none ${
+        className={`tt-dropzone tt-glyph-host relative group cursor-pointer overflow-hidden rounded-3xl p-8 sm:p-11 text-center transition-all duration-200 border focus-visible:ring-2 focus-visible:outline-none ${
           isDragging
-            ? 'border-[var(--tt-cat-accent,#2563EB)] bg-[var(--tt-cat-soft,rgba(37,99,235,0.08))] shadow-xl scale-[1.008]'
-            : 'border-slate-200/90 dark:border-[#1F2A3E] bg-white/95 dark:bg-[#101522] hover:border-[var(--tt-cat-border,rgba(59,130,246,0.5))] hover:shadow-lg hover:shadow-slate-900/5 dark:hover:shadow-black/30'
+            ? 'border-[var(--tt-cat-accent,#2563EB)] bg-[var(--tt-cat-soft,rgba(37,99,235,0.08))] shadow-[0_20px_50px_-16px_rgba(37,99,235,0.32)] scale-[1.01]'
+            : 'border-slate-200/90 dark:border-white/[0.09] bg-white/95 dark:bg-[#101522] hover:border-[var(--tt-cat-border,rgba(59,130,246,0.5))] hover:shadow-[0_16px_40px_-20px_rgba(15,23,42,0.18)] dark:hover:shadow-[0_20px_48px_-20px_rgba(0,0,0,0.65)]'
         }`}
       >
         {/* Subtle inner dashed frame */}
@@ -185,12 +189,17 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
           className={`pointer-events-none absolute inset-3 rounded-2xl border border-dashed transition-colors duration-200 ${
             isDragging
               ? 'border-[var(--tt-cat-accent,#2563EB)]'
-              : 'border-slate-300/80 dark:border-[#293752] group-hover:border-[var(--tt-cat-border,rgba(59,130,246,0.45))]'
+              : 'border-slate-300/75 dark:border-[#293752] group-hover:border-[var(--tt-cat-border,rgba(59,130,246,0.45))]'
           }`}
         />
 
-        {/* Subtle dot ambience */}
-        <div className="pointer-events-none absolute inset-0 tt-canvas-dots opacity-40 dark:opacity-30" />
+        {/* Calm minimal radial hover glow */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 transition-opacity duration-200 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,var(--tt-cat-soft,rgba(37,99,235,0.08)),transparent_72%)] ${
+            isDragging ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
+        />
 
         <input
           ref={fileInputRef}
@@ -211,9 +220,13 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
             }`}
           >
             {validating ? (
-              <div className="w-6 h-6 border-2 border-current border-t-transparent rounded-full animate-spin" />
+              <AnimatedActionGlyph name="upload" size={26} state="processing" />
             ) : (
-              <UploadCloud className={`w-6 h-6 transition-transform duration-200 ${isDragging ? '-translate-y-0.5' : ''}`} />
+              <AnimatedActionGlyph
+                name="upload"
+                size={26}
+                className={`transition-transform duration-200 ${isDragging ? '-translate-y-1 scale-110' : ''}`}
+              />
             )}
           </div>
 
@@ -250,7 +263,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
             <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-[#1F2A3E]">
               <span>Paste</span>
               <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-slate-100 dark:bg-[#171E2E] border border-slate-200 dark:border-[#24314A] rounded text-slate-600 dark:text-slate-300">
-                Ctrl+V
+                {pasteShortcut}
               </kbd>
             </span>
           </div>

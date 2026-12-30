@@ -4,6 +4,7 @@ import { useToolTrack } from '../../context/ToolTrackContext';
 import { InfoModal } from './InfoModal';
 import { ToolTrackBrand } from './ToolTrackBrand';
 import { TOOLS_LIST } from '../../data/toolsList';
+import { AnimatedActionGlyph } from './AnimatedActionGlyphs';
 
 export const Footer: React.FC = () => {
   const {
@@ -96,9 +97,9 @@ export const Footer: React.FC = () => {
               <button
                 type="button"
                 onClick={triggerSearch}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#101522] hover:bg-[#171E2E] border border-[#1F2A3E] text-xs text-[#AAB6CC] hover:text-white transition cursor-pointer"
+                className="tt-glyph-host inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#101522] hover:bg-[#171E2E] border border-[#1F2A3E] text-xs text-[#AAB6CC] hover:text-white transition cursor-pointer active:scale-95"
               >
-                <Search className="w-3.5 h-3.5 text-[#60A5FA]" />
+                <AnimatedActionGlyph name="search" size={14} className="text-[#60A5FA]" />
                 <span>Quick search</span>
                 <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#171E2E] border border-[#2E3A54] text-[#CBD5E1]">
                   ⌘K
@@ -208,11 +209,11 @@ export const Footer: React.FC = () => {
             <button
               type="button"
               onClick={scrollToTop}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#101522] hover:bg-[#171E2E] border border-[#1F2A3E] text-[#CBD5E1] hover:text-white transition cursor-pointer text-xs font-medium"
+              className="tt-glyph-host inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#101522] hover:bg-[#171E2E] border border-[#1F2A3E] text-[#CBD5E1] hover:text-white transition cursor-pointer text-xs font-medium active:scale-95"
               aria-label="Scroll back to top"
             >
               <span>Top</span>
-              <ChevronUp className="w-3.5 h-3.5" />
+              <AnimatedActionGlyph name="arrow-up" size={14} />
             </button>
           </div>
         </div>

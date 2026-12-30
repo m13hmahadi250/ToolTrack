@@ -2,7 +2,7 @@ import express, { Request, Response } from 'express';
 import http from 'http';
 import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -11,6 +11,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import mammoth from 'mammoth';
+import * as XLSX from 'xlsx';
 import { generateSitemapXml, runSeoAudit, injectSeoIntoHtml } from './src/data/seoRegistry';
 import { runClientCpp, parseCompilerDiagnostics } from './src/lib/clientCppRunner';
 
@@ -168,6 +169,7 @@ app.post('/api/compress-image', async (req: Request, res: Response) => {
     let maxDimension = 0;
     let format = 'same';
     let allowWebp = false;
+    let preserveDimensions = false;
 
     // Header parameters
     if (req.headers['x-quality']) quality = Number(req.headers['x-quality']);
@@ -176,6 +178,7 @@ app.post('/api/compress-image', async (req: Request, res: Response) => {
     if (req.headers['x-max-dimension']) maxDimension = Number(req.headers['x-max-dimension']);
     if (req.headers['x-format']) format = String(req.headers['x-format']);
     if (req.headers['x-allow-webp']) allowWebp = req.headers['x-allow-webp'] === 'true';
+    if (req.headers['x-preserve-dimensions']) preserveDimensions = req.headers['x-preserve-dimensions'] === 'true';
 
     // Body parsing
     if (Buffer.isBuffer(req.body) && req.body.length > 0) {
@@ -196,6 +199,7 @@ app.post('/api/compress-image', async (req: Request, res: Response) => {
       if (req.body.maxDimension) maxDimension = Number(req.body.maxDimension);
       if (req.body.format) format = String(req.body.format);
       if (req.body.allowWebp !== undefined) allowWebp = Boolean(req.body.allowWebp);
+      if (req.body.preserveDimensions !== undefined) preserveDimensions = Boolean(req.body.preserveDimensions);
     }
 
     if (!imageBuffer || imageBuffer.length === 0) {
@@ -208,6 +212,9 @@ app.post('/api/compress-image', async (req: Request, res: Response) => {
     const origWidth = metadata.width || 1920;
     const origHeight = metadata.height || 1080;
     const origFormat = metadata.format || 'jpeg';
+    const origMime = contentType && contentType.startsWith('image/')
+      ? contentType
+      : `image/${String(origFormat) === 'jpg' ? 'jpeg' : origFormat}`;
 
     // Normalize quality: if 0 to 1 was passed, convert to 1-100
     let sharpQuality = quality > 1 ? Math.round(quality) : Math.round(quality * 100);
@@ -215,7 +222,7 @@ app.post('/api/compress-image', async (req: Request, res: Response) => {
 
     // Determine max dimension constraint based on preset or explicit limit
     let maxDim = maxDimension > 0 ? maxDimension : 0;
-    if (!maxDim) {
+    if (!maxDim && !preserveDimensions) {
       if (preset === 'maximum') {
         maxDim = 1600;
       } else if (preset === 'strong') {
@@ -227,24 +234,23 @@ app.post('/api/compress-image', async (req: Request, res: Response) => {
       }
     }
 
-    let targetW = origWidth;
-    let targetH = origHeight;
     if (maxDim > 0 && Math.max(origWidth, origHeight) > maxDim) {
-      const scale = maxDim / Math.max(origWidth, origHeight);
-      targetW = Math.max(1, Math.round(origWidth * scale));
-      targetH = Math.max(1, Math.round(origHeight * scale));
       sharpInstance = sharpInstance.resize({
-        width: targetW,
-        height: targetH,
+        width: maxDim,
+        height: maxDim,
         fit: 'inside',
         withoutEnlargement: true,
       });
     }
 
-    // Target format determination
+    // Target format determination (honor explicit requested format strictly)
+    const explicitFormatChange = format !== 'same' && format !== origMime;
     let outMime = 'image/jpeg';
-    let outFmt = 'jpeg';
-    if (format === 'image/webp' || (format === 'same' && origFormat === 'webp') || (allowWebp && origFormat === 'png')) {
+    let outFmt: 'jpeg' | 'webp' | 'png' | 'bmp' = 'jpeg';
+    if (format === 'image/bmp') {
+      outMime = 'image/bmp';
+      outFmt = 'bmp';
+    } else if (format === 'image/webp' || (format === 'same' && origFormat === 'webp') || (format === 'same' && allowWebp && origFormat === 'png')) {
       outMime = 'image/webp';
       outFmt = 'webp';
     } else if (format === 'image/png' || (format === 'same' && origFormat === 'png')) {
@@ -255,93 +261,148 @@ app.post('/api/compress-image', async (req: Request, res: Response) => {
       outFmt = 'jpeg';
     }
 
-    // Configure encoder
-    if (outFmt === 'jpeg') {
-      sharpInstance = sharpInstance.jpeg({
-        quality: sharpQuality,
-        mozjpeg: true,
-        trellisQuantisation: true,
-        overshootDeringing: true,
-        chromaSubsampling: sharpQuality <= 45 ? '4:2:0' : '4:4:4',
-      });
-    } else if (outFmt === 'webp') {
-      sharpInstance = sharpInstance.webp({
-        quality: sharpQuality,
-        alphaQuality: sharpQuality,
-        effort: 4,
-      });
-    } else if (outFmt === 'png') {
-      if (preset === 'maximum' || preset === 'strong' || sharpQuality < 70) {
-        sharpInstance = sharpInstance.png({
+    // Helper: encode RGBA/RGB sharp output as true uncompressed 24-bit BMP
+    const encodeRawToBmp = (raw: Buffer, width: number, height: number, channels: number): Buffer => {
+      const rowSize = Math.floor((width * 3 + 3) / 4) * 4;
+      const pixelDataSize = rowSize * height;
+      const fileSize = 54 + pixelDataSize;
+      const bmp = Buffer.alloc(fileSize);
+      bmp.write('BM', 0, 'ascii');
+      bmp.writeUInt32LE(fileSize, 2);
+      bmp.writeUInt32LE(54, 10);
+      bmp.writeUInt32LE(40, 14);
+      bmp.writeInt32LE(width, 18);
+      bmp.writeInt32LE(height, 22);
+      bmp.writeUInt16LE(1, 26);
+      bmp.writeUInt16LE(24, 28);
+      bmp.writeUInt32LE(pixelDataSize, 34);
+      bmp.writeInt32LE(2835, 38);
+      bmp.writeInt32LE(2835, 42);
+      for (let y = 0; y < height; y++) {
+        const srcRow = (height - 1 - y) * width * channels;
+        const dstRow = 54 + y * rowSize;
+        for (let x = 0; x < width; x++) {
+          const sIdx = srcRow + x * channels;
+          const dIdx = dstRow + x * 3;
+          const r = raw[sIdx];
+          const g = raw[sIdx + 1];
+          const b = raw[sIdx + 2];
+          if (channels >= 4) {
+            const a = raw[sIdx + 3] / 255;
+            bmp[dIdx] = Math.round(b * a + 255 * (1 - a));
+            bmp[dIdx + 1] = Math.round(g * a + 255 * (1 - a));
+            bmp[dIdx + 2] = Math.round(r * a + 255 * (1 - a));
+          } else {
+            bmp[dIdx] = b;
+            bmp[dIdx + 1] = g;
+            bmp[dIdx + 2] = r;
+          }
+        }
+      }
+      return bmp;
+    };
+
+    const runEncode = async (inst: Sharp, q: number): Promise<Buffer> => {
+      if (outFmt === 'bmp') {
+        const { data, info } = await inst.raw().toBuffer({ resolveWithObject: true });
+        return encodeRawToBmp(data, info.width, info.height, info.channels);
+      }
+      if (outFmt === 'jpeg') {
+        return inst.jpeg({
+          quality: q,
+          mozjpeg: true,
+          trellisQuantisation: true,
+          overshootDeringing: true,
+          chromaSubsampling: q <= 90 ? '4:2:0' : '4:4:4',
+        }).toBuffer();
+      }
+      if (outFmt === 'webp') {
+        return inst.webp({
+          quality: q,
+          alphaQuality: q,
+          effort: 4,
+        }).toBuffer();
+      }
+      // PNG
+      if (preset === 'maximum' || preset === 'strong' || q < 75) {
+        return inst.png({
           compressionLevel: 9,
           palette: true,
-          quality: sharpQuality,
-          colours: sharpQuality <= 30 ? 64 : sharpQuality <= 50 ? 128 : 256,
-        });
-      } else {
-        sharpInstance = sharpInstance.png({
-          compressionLevel: 9,
-        });
+          quality: q,
+          colours: q <= 25 ? 64 : q <= 50 ? 128 : 256,
+        }).toBuffer();
       }
-    }
+      return inst.png({ compressionLevel: 9 }).toBuffer();
+    };
 
-    let outputBuf = await sharpInstance.toBuffer();
+    let outputBuf = await runEncode(sharpInstance, sharpQuality);
 
     // Target size iterative optimization
-    if (targetSizeKb > 0 && outputBuf.length > targetSizeKb * 1024) {
+    if (outFmt !== 'bmp' && targetSizeKb > 0 && outputBuf.length > targetSizeKb * 1024) {
       const targetBytes = targetSizeKb * 1024;
       let currQ = sharpQuality;
       let currDim = maxDim || Math.max(origWidth, origHeight);
       let attempts = 0;
 
-      while (attempts < 6 && outputBuf.length > targetBytes && currQ > 10) {
+      while (attempts < 10 && outputBuf.length > targetBytes && (currQ > 8 || currDim > 240)) {
         attempts++;
-        currQ = Math.max(8, currQ - 15);
-        if (currQ <= 20 && currDim > 400) {
-          currDim = Math.round(currDim * 0.75);
+        if (currQ > 8) {
+          currQ = Math.max(8, currQ - 12);
+        }
+        if ((currQ <= 30 || attempts >= 4) && currDim > 240 && !preserveDimensions) {
+          currDim = Math.max(240, Math.round(currDim * 0.78));
         }
 
         let retry = sharp(imageBuffer).rotate();
         if (currDim > 0 && Math.max(origWidth, origHeight) > currDim) {
           retry = retry.resize({ width: currDim, height: currDim, fit: 'inside', withoutEnlargement: true });
         }
-        if (outFmt === 'jpeg') {
-          retry = retry.jpeg({ quality: currQ, mozjpeg: true, trellisQuantisation: true, chromaSubsampling: '4:2:0' });
-        } else if (outFmt === 'webp') {
-          retry = retry.webp({ quality: currQ, alphaQuality: currQ, effort: 4 });
-        } else {
-          retry = retry.png({ compressionLevel: 9, palette: true, quality: currQ, colours: 128 });
-        }
-        const candidate = await retry.toBuffer();
+        const candidate = await runEncode(retry, currQ);
         if (candidate.length < outputBuf.length) {
           outputBuf = candidate;
         }
       }
     }
 
-    // Anti-bloat protection: If output is larger than input, retry with minimum quality or return original
-    if (outputBuf.length >= imageBuffer.length) {
+    // Anti-bloat protection: NEVER silently change the output format MIME type!
+    let finalMime = outMime;
+    let finalEncoder = outFmt === 'bmp' ? 'sharp-bmp' : outFmt === 'png' ? 'sharp-png' : outFmt === 'webp' ? 'sharp-webp' : 'sharp-mozjpeg';
+    if (!explicitFormatChange && outFmt !== 'bmp' && outputBuf.length >= imageBuffer.length) {
       let rescue = sharp(imageBuffer).rotate();
-      if (Math.max(origWidth, origHeight) > 1200) {
-        rescue = rescue.resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true });
+      const rescueDim = preserveDimensions ? 0 : Math.min(1200, maxDim || 1200);
+      if (rescueDim > 0 && Math.max(origWidth, origHeight) > rescueDim) {
+        rescue = rescue.resize({ width: rescueDim, height: rescueDim, fit: 'inside', withoutEnlargement: true });
       }
-      if (outFmt === 'jpeg') {
-        rescue = rescue.jpeg({ quality: 35, mozjpeg: true, chromaSubsampling: '4:2:0' });
-      } else {
-        rescue = rescue.webp({ quality: 35 });
-      }
-      const rescueBuf = await rescue.toBuffer();
+      const rescueBuf = await runEncode(rescue, outFmt === 'png' ? 40 : 35);
       if (rescueBuf.length < imageBuffer.length) {
         outputBuf = rescueBuf;
+      } else {
+        // Still larger — return the untouched original bytes with its true MIME type
+        outputBuf = imageBuffer;
+        finalMime = origMime;
+        finalEncoder = 'original-kept';
       }
     }
 
-    res.setHeader('Content-Type', outMime);
+    let finalW = origWidth;
+    let finalH = origHeight;
+    if (outFmt === 'bmp' && outputBuf.length >= 26) {
+      finalW = Math.abs(outputBuf.readInt32LE(18));
+      finalH = Math.abs(outputBuf.readInt32LE(22));
+    } else {
+      try {
+        const finalMeta = await sharp(outputBuf).metadata();
+        if (finalMeta.width) finalW = finalMeta.width;
+        if (finalMeta.height) finalH = finalMeta.height;
+      } catch {}
+    }
+
+    res.setHeader('Content-Type', finalMime);
     res.setHeader('X-Original-Size', String(imageBuffer.length));
     res.setHeader('X-Output-Size', String(outputBuf.length));
-    res.setHeader('X-Encoder-Used', 'sharp-mozjpeg');
-    res.setHeader('X-Target-Width', String(targetW));
-    res.setHeader('X-Target-Height', String(targetH));
+    res.setHeader('X-Encoder-Used', finalEncoder);
+    res.setHeader('X-Target-Width', String(finalW));
+    res.setHeader('X-Target-Height', String(finalH));
     return res.send(outputBuf);
   } catch (err: unknown) {
     console.error('[CompressImage API Error]:', err);
@@ -847,6 +908,167 @@ async function renderDocxBufferToPdfFallback(docxBuffer: Buffer): Promise<Buffer
  * Uses native LibreOffice headless Calc engine (calc_pdf_Export).
  * Preserves spreadsheet tables, column widths, borders, fonts, formulas, and multiple sheets.
  */
+/**
+ * Pure-Node fallback spreadsheet -> PDF renderer using xlsx + pdf-lib.
+ * Preserves all sheets, borders, header shading, smart column widths, and automatic landscape layout.
+ */
+async function renderSpreadsheetBufferToPdf(inputBuffer: Buffer): Promise<Buffer> {
+  const wb = XLSX.read(inputBuffer, { type: 'buffer' });
+  const pdfDoc = await PDFDocument.create();
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+  const sanitizeWinAnsi = (value: unknown): string => {
+    const raw = String(value ?? '').replace(/\r?\n/g, ' ').replace(/\t/g, '  ');
+    let out = '';
+    for (let i = 0; i < raw.length; i++) {
+      const code = raw.charCodeAt(i);
+      if (code >= 32 && code <= 126) out += raw[i];
+      else if (code >= 160 && code <= 255) out += raw[i];
+      else if (raw[i] === '\u2013' || raw[i] === '\u2014') out += '-';
+      else if (raw[i] === '\u2018' || raw[i] === '\u2019') out += "'";
+      else if (raw[i] === '\u201C' || raw[i] === '\u201D') out += '"';
+      else out += '?';
+    }
+    return out;
+  };
+
+  const truncateToWidth = (text: string, f: typeof font, size: number, maxW: number): string => {
+    if (!text) return '';
+    if (f.widthOfTextAtSize(text, size) <= maxW) return text;
+    let clipped = text;
+    while (clipped.length > 0 && f.widthOfTextAtSize(clipped + '...', size) > maxW) {
+      clipped = clipped.slice(0, -1);
+    }
+    return clipped ? clipped + '...' : '';
+  };
+
+  const sheetNames = wb.SheetNames.length > 0 ? wb.SheetNames : ['Sheet1'];
+  for (const sheetName of sheetNames) {
+    const sheet = wb.Sheets[sheetName];
+    const rawRows = sheet
+      ? (XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }) as unknown[][])
+      : [];
+
+    const nonEmptyRows = rawRows.filter((r) => Array.isArray(r) && r.some((c) => String(c ?? '').trim() !== ''));
+    const maxCols = Math.max(1, ...nonEmptyRows.map((r) => r.length));
+    const isLandscape = maxCols > 6;
+    const pageW = isLandscape ? 841.89 : 595.28;
+    const pageH = isLandscape ? 595.28 : 841.89;
+    const margin = 32;
+    const usableW = pageW - margin * 2;
+    const fontSize = maxCols > 10 ? 7 : maxCols > 6 ? 8 : 9;
+    const rowH = Math.max(16, fontSize + 9);
+
+    // Proportional column widths based on sampled content length
+    const weights = new Array<number>(maxCols).fill(8);
+    for (let r = 0; r < Math.min(nonEmptyRows.length, 60); r++) {
+      for (let c = 0; c < maxCols; c++) {
+        const len = String(nonEmptyRows[r]?.[c] ?? '').length;
+        if (len > weights[c]) weights[c] = Math.min(36, len);
+      }
+    }
+    const weightSum = weights.reduce((a, b) => a + b, 0) || maxCols;
+    const colWidths = weights.map((w) => Math.max(28, (w / weightSum) * usableW));
+    const actualScale = usableW / (colWidths.reduce((a, b) => a + b, 0) || 1);
+    const finalColWidths = colWidths.map((w) => w * actualScale);
+
+    const drawHeader = (page: ReturnType<typeof pdfDoc.addPage>, headerText: string, pageIdxInSheet: number) => {
+      page.drawText(sanitizeWinAnsi(`${sheetName}${pageIdxInSheet > 0 ? ' (cont.)' : ''}`), {
+        x: margin,
+        y: pageH - margin - 12,
+        size: 12,
+        font: boldFont,
+        color: rgb(0.1, 0.14, 0.25),
+      });
+      if (headerText) {
+        page.drawText(sanitizeWinAnsi(headerText), {
+          x: margin,
+          y: pageH - margin - 26,
+          size: 8,
+          font,
+          color: rgb(0.45, 0.5, 0.6),
+        });
+      }
+      return pageH - margin - 40;
+    };
+
+    let sheetPageIdx = 0;
+    let page = pdfDoc.addPage([pageW, pageH]);
+    let y = drawHeader(page, nonEmptyRows.length === 0 ? 'Empty sheet' : `${nonEmptyRows.length} rows x ${maxCols} columns`, sheetPageIdx);
+
+    if (nonEmptyRows.length === 0) {
+      page.drawText('(No data in this sheet)', {
+        x: margin,
+        y: y - 16,
+        size: 10,
+        font,
+        color: rgb(0.5, 0.55, 0.62),
+      });
+      continue;
+    }
+
+    const drawRow = (row: unknown[], isHeader: boolean, rowIndex: number) => {
+      const topY = y;
+      page.drawRectangle({
+        x: margin,
+        y: topY - rowH,
+        width: usableW,
+        height: rowH,
+        color: isHeader
+          ? rgb(0.91, 0.93, 0.97)
+          : rowIndex % 2 === 0
+          ? rgb(0.98, 0.99, 1)
+          : rgb(1, 1, 1),
+        borderColor: rgb(0.82, 0.85, 0.9),
+        borderWidth: 0.4,
+      });
+
+      let cx = margin;
+      for (let c = 0; c < maxCols; c++) {
+        if (c > 0) {
+          page.drawLine({
+            start: { x: cx, y: topY },
+            end: { x: cx, y: topY - rowH },
+            thickness: 0.35,
+            color: rgb(0.82, 0.85, 0.9),
+          });
+        }
+        const cellText = sanitizeWinAnsi(row[c] ?? '');
+        const f = isHeader ? boldFont : font;
+        const maxTextW = Math.max(4, finalColWidths[c] - 8);
+        const display = truncateToWidth(cellText, f, fontSize, maxTextW);
+        if (display) {
+          page.drawText(display, {
+            x: cx + 4,
+            y: topY - rowH + (rowH - fontSize) / 2 + 1,
+            size: fontSize,
+            font: f,
+            color: isHeader ? rgb(0.08, 0.12, 0.22) : rgb(0.18, 0.22, 0.3),
+          });
+        }
+        cx += finalColWidths[c];
+      }
+      y -= rowH;
+    };
+
+    const headerRow = nonEmptyRows[0];
+    drawRow(headerRow, true, 0);
+
+    for (let r = 1; r < nonEmptyRows.length; r++) {
+      if (y - rowH < margin + 12) {
+        sheetPageIdx++;
+        page = pdfDoc.addPage([pageW, pageH]);
+        y = drawHeader(page, '', sheetPageIdx);
+        drawRow(headerRow, true, 0);
+      }
+      drawRow(nonEmptyRows[r], false, r);
+    }
+  }
+
+  return Buffer.from(await pdfDoc.save({ useObjectStreams: true }));
+}
+
 app.post('/api/convert-excel-to-pdf', async (req: Request, res: Response) => {
   let tmpDir: string | null = null;
   try {
@@ -911,6 +1133,9 @@ app.post('/api/convert-excel-to-pdf', async (req: Request, res: Response) => {
       inputFilePath,
     ];
 
+    let pdfBuffer: Buffer | null = null;
+    let providerUsed = 'libreoffice-calc';
+
     try {
       const { stdout, stderr } = await execFileAsync('soffice', sofficeArgs, {
         timeout: 60000,
@@ -918,20 +1143,20 @@ app.post('/api/convert-excel-to-pdf', async (req: Request, res: Response) => {
       });
       if (stdout) console.log('[ExcelToPdf soffice stdout]:', stdout.trim());
       if (stderr && !stderr.includes('javaldx')) console.warn('[ExcelToPdf soffice stderr]:', stderr.trim());
-    } catch (execErr: unknown) {
-      console.error('[ExcelToPdf] LibreOffice process error:', execErr);
-      throw new Error('Spreadsheet rendering engine failed to execute: ' + String(execErr));
-    }
 
-    let pdfBuffer: Buffer | null = null;
-    if (fs.existsSync(expectedPdfPath)) {
-      pdfBuffer = await fs.promises.readFile(expectedPdfPath);
-    } else {
-      const files = await fs.promises.readdir(tmpDir);
-      const pdfFile = files.find((f) => f.endsWith('.pdf'));
-      if (pdfFile) {
-        pdfBuffer = await fs.promises.readFile(path.join(tmpDir, pdfFile));
+      if (fs.existsSync(expectedPdfPath)) {
+        pdfBuffer = await fs.promises.readFile(expectedPdfPath);
+      } else {
+        const files = await fs.promises.readdir(tmpDir);
+        const pdfFile = files.find((f) => f.endsWith('.pdf'));
+        if (pdfFile) {
+          pdfBuffer = await fs.promises.readFile(path.join(tmpDir, pdfFile));
+        }
       }
+    } catch (execErr: unknown) {
+      console.warn('[ExcelToPdf] LibreOffice unavailable, using pure-Node XLSX + pdf-lib renderer:', String(execErr));
+      providerUsed = 'node-xlsx-pdflib';
+      pdfBuffer = await renderSpreadsheetBufferToPdf(inputBuffer);
     }
 
     if (!pdfBuffer || pdfBuffer.length === 0) {
@@ -952,7 +1177,7 @@ app.post('/api/convert-excel-to-pdf', async (req: Request, res: Response) => {
     const outPdfName = `${safeBaseName}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(outPdfName)}"`);
-    res.setHeader('X-Provider-Used', 'libreoffice-calc');
+    res.setHeader('X-Provider-Used', providerUsed);
     res.setHeader('X-Page-Count', String(validation.pageCount));
     res.setHeader('X-Original-Size', String(inputBuffer.length));
     res.setHeader('X-Output-Size', String(pdfBuffer.length));
@@ -996,129 +1221,180 @@ app.post('/api/compress-pdf', async (req: Request, res: Response) => {
     const inputPath = path.join(tmpDir, 'input.pdf');
     await fs.promises.writeFile(inputPath, pdfBuffer);
 
-    // Helper to run Ghostscript with specific optimization parameters
-    const runGsCompression = async (pdfSetting: string, dpi: number, quality: number, outName: string): Promise<Buffer | null> => {
+    // Helper to sanitize text for pdf-lib WinAnsi in spreadsheet fallback (already handled below)
+    // Helper to run Ghostscript 9.55 with valid setdistillerparams QFactor and threshold controls
+    const runGsCompression = async (
+      pdfSetting: string,
+      dpi: number,
+      qFactor: number,
+      outName: string
+    ): Promise<Buffer | null> => {
       const outputPath = path.join(tmpDir, outName);
+      const safeDpi = Math.max(36, Math.round(dpi));
+      const monoDpi = Math.max(150, Math.round(safeDpi * 1.5));
+      const safeQ = Math.max(0.1, Math.min(2.4, Number(qFactor.toFixed(2))));
+
+      const distillerCmd =
+        `<< /AutoFilterColorImages false ` +
+        `/ColorImageFilter /DCTEncode ` +
+        `/ColorImageDownsampleType /Bicubic ` +
+        `/ColorImageResolution ${safeDpi} ` +
+        `/ColorImageDownsampleThreshold 1.0 ` +
+        `/ColorImageDict << /QFactor ${safeQ} /HSamples [2 1 1 2] /VSamples [2 1 1 2] >> ` +
+        `/AutoFilterGrayImages false ` +
+        `/GrayImageFilter /DCTEncode ` +
+        `/GrayImageDownsampleType /Bicubic ` +
+        `/GrayImageResolution ${safeDpi} ` +
+        `/GrayImageDownsampleThreshold 1.0 ` +
+        `/GrayImageDict << /QFactor ${safeQ} /HSamples [2 1 1 2] /VSamples [2 1 1 2] >> ` +
+        `/MonoImageDownsampleType /Subsample ` +
+        `/MonoImageResolution ${monoDpi} ` +
+        `/MonoImageDownsampleThreshold 1.0 ` +
+        `/DetectDuplicateImages true ` +
+        `/CompressStreams true ` +
+        `/CompressFonts true ` +
+        `/SubsetFonts true >> setdistillerparams`;
+
       const gsArgs = [
         '-sDEVICE=pdfwrite',
-        '-dCompatibilityLevel=1.4',
+        '-dCompatibilityLevel=1.5',
         `-dPDFSETTINGS=${pdfSetting}`,
         '-dNOPAUSE',
         '-dQUIET',
         '-dBATCH',
+        '-dSAFER',
+        '-dPassThroughJPEGImages=false',
+        '-dPassThroughMonoImages=false',
+        '-dAutoRotatePages=/None',
+        '-dDetectDuplicateImages=true',
+        '-dCompressFonts=true',
+        '-dSubsetFonts=true',
+        '-dDownsampleColorImages=true',
         '-dColorImageDownsampleType=/Bicubic',
-        `-dColorImageResolution=${dpi}`,
+        `-dColorImageResolution=${safeDpi}`,
+        '-dDownsampleGrayImages=true',
         '-dGrayImageDownsampleType=/Bicubic',
-        `-dGrayImageResolution=${dpi}`,
-        '-dMonoImageDownsampleType=/Bicubic',
-        `-dMonoImageResolution=${Math.max(150, dpi * 1.5)}`,
+        `-dGrayImageResolution=${safeDpi}`,
+        '-dDownsampleMonoImages=true',
+        '-dMonoImageDownsampleType=/Subsample',
+        `-dMonoImageResolution=${monoDpi}`,
         '-dAutoFilterColorImages=false',
         '-dColorImageFilter=/DCTEncode',
-        `-dJPEGQ=${quality}`,
         '-dAutoFilterGrayImages=false',
         '-dGrayImageFilter=/DCTEncode',
+        ...(removeMetadata ? ['-dDiscardDocInfo=true'] : []),
         `-sOutputFile=${outputPath}`,
+        '-c',
+        distillerCmd,
+        '-f',
         inputPath,
       ];
 
       try {
-        await execFileAsync('gs', gsArgs, { timeout: 45000 });
+        await execFileAsync('gs', gsArgs, { timeout: 60000, maxBuffer: 50 * 1024 * 1024 });
         if (fs.existsSync(outputPath)) {
-          return await fs.promises.readFile(outputPath);
+          const buf = await fs.promises.readFile(outputPath);
+          if (buf.length > 0) return buf;
         }
       } catch (gsErr) {
-        console.warn(`[CompressPDF] GS pass (${pdfSetting}, ${dpi}dpi, Q${quality}) error:`, gsErr);
+        console.warn(`[CompressPDF] GS pass (${pdfSetting}, ${safeDpi}dpi, QFactor=${safeQ}) error:`, gsErr);
       }
       return null;
     };
 
+    const stripMetadataIfRequested = async (buf: Buffer): Promise<Buffer> => {
+      if (!removeMetadata) return buf;
+      try {
+        const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
+        doc.setTitle('');
+        doc.setAuthor('');
+        doc.setSubject('');
+        doc.setKeywords([]);
+        doc.setCreator('');
+        doc.setProducer('ToolTrack PDF Engine');
+        const saved = Buffer.from(await doc.save({ useObjectStreams: true }));
+        return saved.length < buf.length ? saved : buf;
+      } catch {
+        return buf;
+      }
+    };
+
     let bestCandidate: Buffer | null = null;
+    const considerCandidate = (cand: Buffer | null) => {
+      if (!cand || cand.length === 0) return;
+      if (!bestCandidate || cand.length < bestCandidate.length) {
+        bestCandidate = cand;
+      }
+    };
+
     const targetBytes = targetSizeKb > 0 ? targetSizeKb * 1024 : 0;
 
     if (targetBytes > 0) {
-      // Iterative Candidate Search for Target Size
-      // Candidate 1: Standard Balanced
-      const c1 = await runGsCompression('/ebook', 150, 75, 'cand1.pdf');
-      if (c1) {
-        bestCandidate = c1;
-        if (c1.length <= targetBytes) {
-          // Target achieved!
-        } else {
-          // Candidate 2: Stronger downsampling
-          const c2 = await runGsCompression('/ebook', 120, 65, 'cand2.pdf');
-          if (c2 && c2.length < bestCandidate.length) {
-            bestCandidate = c2;
-            if (c2.length > targetBytes) {
-              // Candidate 3: Maximum compression
-              const c3 = await runGsCompression('/screen', 96, 55, 'cand3.pdf');
-              if (c3 && c3.length < bestCandidate.length) {
-                bestCandidate = c3;
-                if (c3.length > targetBytes) {
-                  // Candidate 4: Ultra low
-                  const c4 = await runGsCompression('/screen', 72, 45, 'cand4.pdf');
-                  if (c4 && c4.length < bestCandidate.length) {
-                    bestCandidate = c4;
-                  }
-                }
-              }
-            }
-          }
+      // Deep iterative candidate ladder: pick the highest-quality pass that meets targetBytes,
+      // or the smallest valid output if target cannot be reached cleanly.
+      const ladder: Array<{ setting: string; dpi: number; qFactor: number; name: string }> = [
+        { setting: '/ebook', dpi: 150, qFactor: 0.40, name: 'cand1.pdf' },
+        { setting: '/ebook', dpi: 120, qFactor: 0.65, name: 'cand2.pdf' },
+        { setting: '/screen', dpi: 96, qFactor: 0.90, name: 'cand3.pdf' },
+        { setting: '/screen', dpi: 72, qFactor: 1.25, name: 'cand4.pdf' },
+        { setting: '/screen', dpi: 56, qFactor: 1.60, name: 'cand5.pdf' },
+        { setting: '/screen', dpi: 42, qFactor: 2.00, name: 'cand6.pdf' },
+      ];
+      for (const step of ladder) {
+        const cand = await runGsCompression(step.setting, step.dpi, step.qFactor, step.name);
+        considerCandidate(cand);
+        if (cand && cand.length <= targetBytes) {
+          break;
         }
       }
     } else {
-      // Preset-based compression
+      // Preset-based compression (never worse than a lighter pass)
       if (preset === 'maximum') {
-        bestCandidate = await runGsCompression('/screen', 72, 50, 'out_max.pdf');
+        considerCandidate(await runGsCompression('/screen', 72, 1.25, 'out_max.pdf'));
       } else if (preset === 'strong') {
-        bestCandidate = await runGsCompression('/ebook', 120, 65, 'out_strong.pdf');
-      } else if (preset === 'low') {
-        bestCandidate = await runGsCompression('/printer', 220, 85, 'out_low.pdf');
+        considerCandidate(await runGsCompression('/ebook', 110, 0.75, 'out_strong.pdf'));
+      } else if (preset === 'low' || preset === 'high') {
+        considerCandidate(await runGsCompression('/printer', 220, 0.20, 'out_low.pdf'));
       } else if (preset === 'smart') {
-        // Smart compression tries high quality first, if savings < 15% tries balanced
-        const cHigh = await runGsCompression('/ebook', 160, 80, 'out_smart_high.pdf');
-        if (cHigh && cHigh.length < pdfBuffer.length * 0.85) {
-          bestCandidate = cHigh;
-        } else {
-          bestCandidate = await runGsCompression('/ebook', 140, 70, 'out_smart_bal.pdf');
+        const cHigh = await runGsCompression('/ebook', 160, 0.35, 'out_smart_high.pdf');
+        considerCandidate(cHigh);
+        if (!cHigh || cHigh.length >= pdfBuffer.length * 0.85) {
+          considerCandidate(await runGsCompression('/ebook', 130, 0.60, 'out_smart_bal.pdf'));
         }
       } else {
         // Default Balanced
-        bestCandidate = await runGsCompression('/ebook', 150, 75, 'out_bal.pdf');
+        considerCandidate(await runGsCompression('/ebook', 150, 0.45, 'out_bal.pdf'));
       }
     }
 
-    // Pass 1 fallback or post-clean via pdf-lib if GS produced nothing or for metadata stripping
-    if (!bestCandidate) {
-      try {
-        const doc = await PDFDocument.load(pdfBuffer, { ignoreEncryption: true });
-        if (removeMetadata) {
-          doc.setTitle('');
-          doc.setAuthor('');
-          doc.setProducer('ToolTrack PDF Engine');
-        }
-        bestCandidate = Buffer.from(await doc.save({ useObjectStreams: true }));
-      } catch {
-        bestCandidate = pdfBuffer;
+    // Also try pure structural object-stream re-save via pdf-lib (often smaller for text-only PDFs)
+    try {
+      const doc = await PDFDocument.load(pdfBuffer, { ignoreEncryption: true });
+      if (removeMetadata) {
+        doc.setTitle('');
+        doc.setAuthor('');
+        doc.setSubject('');
+        doc.setKeywords([]);
+        doc.setCreator('');
+        doc.setProducer('ToolTrack PDF Engine');
       }
+      const structural = Buffer.from(await doc.save({ useObjectStreams: true }));
+      considerCandidate(structural);
+    } catch {}
+
+    if (bestCandidate && removeMetadata) {
+      bestCandidate = await stripMetadataIfRequested(bestCandidate);
     }
 
     const originalSize = pdfBuffer.length;
-    const outputSize = bestCandidate.length;
+    const outputSize = bestCandidate ? bestCandidate.length : originalSize;
 
-    // Strict Anti-Bloat Rule (Section 4):
-    // If output is not smaller than original, report that the PDF is already optimized.
-    // Never claim fake reductions or fabricate statistics.
-    let wasCompressed = outputSize < originalSize;
-    let isAlreadyOptimized = false;
-    let finalBuffer = bestCandidate;
+    // Strict Anti-Bloat Rule: NEVER return a larger PDF than the input.
+    const wasCompressed = Boolean(bestCandidate && outputSize < originalSize);
+    const isAlreadyOptimized = !wasCompressed;
+    const finalBuffer = wasCompressed && bestCandidate ? bestCandidate : pdfBuffer;
 
-    if (!wasCompressed) {
-      isAlreadyOptimized = true;
-      wasCompressed = false;
-      finalBuffer = pdfBuffer; // Return original pristine file
-    }
-
-    const savedBytes = wasCompressed ? originalSize - outputSize : 0;
+    const savedBytes = wasCompressed ? originalSize - finalBuffer.length : 0;
     const savedPercent = wasCompressed ? Number(((savedBytes / originalSize) * 100).toFixed(1)) : 0;
 
     res.setHeader('Content-Type', 'application/pdf');
@@ -2789,9 +3065,13 @@ if _mpl_loaded or 'matplotlib.pyplot' in sys.modules:
       try {
         const dirFiles = (await fs.promises.readdir(tmpDir)).sort();
         for (const file of dirFiles) {
-          if (file.endsWith('.png') && (file.startsWith('_plot_') || file.includes('plot'))) {
-            const imgBuf = await fs.promises.readFile(path.join(tmpDir, file));
-            plots.push(imgBuf.toString('base64'));
+          if (file.toLowerCase().endsWith('.png') && plots.length < 12) {
+            const fullPath = path.join(tmpDir, file);
+            const st = await fs.promises.stat(fullPath);
+            if (st.size > 0 && st.size <= 8 * 1024 * 1024) {
+              const imgBuf = await fs.promises.readFile(fullPath);
+              plots.push(imgBuf.toString('base64'));
+            }
           }
         }
       } catch {}

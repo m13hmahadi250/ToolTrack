@@ -222,9 +222,10 @@ export async function analyzePdfLayout(
   let totalBoxes = 0;
   let totalDiagrams = 0;
 
-  for (let pNum = 1; pNum <= totalPages; pNum++) {
-    const page = await pdfDoc.getPage(pNum);
-    const viewport = page.getViewport({ scale: 1.0 });
+  try {
+    for (let pNum = 1; pNum <= totalPages; pNum++) {
+      const page = await pdfDoc.getPage(pNum);
+      const viewport = page.getViewport({ scale: 1.0 });
     const widthPt = viewport.width;
     const heightPt = viewport.height;
     const orientation = widthPt > heightPt ? 'landscape' : 'portrait';
@@ -727,6 +728,9 @@ export async function analyzePdfLayout(
     const rightMargin = Math.max(36, Math.min(72, widthPt - maxTextX));
 
     const pagePreviewUrl = canvas.toDataURL('image/jpeg', 0.9);
+    canvas.width = 0;
+    canvas.height = 0;
+    try { page.cleanup(); } catch {}
 
     analyzedPages.push({
       pageNumber: pNum,
@@ -748,16 +752,36 @@ export async function analyzePdfLayout(
       complexityScore,
       pagePreviewUrl,
     });
+    }
+  } finally {
+    try { await pdfDoc.loadingTask.destroy(); } catch {}
   }
 
-  // Calculate overall layout fidelity index (0-100%)
-  const overallFidelityScore = Math.min(
-    99,
-    Math.max(
-      94,
-      96 + (totalBoxes > 0 ? 2 : 0) + (totalDiagrams > 0 ? 1 : 0)
-    )
-  );
+  // Genuine layout fidelity index (0-100%) derived from actual extracted structure
+  const scannedPages = analyzedPages.filter((p) => p.hasScannedContent).length;
+  const totalTextEls = analyzedPages.reduce((sum, p) => sum + p.textElements.length, 0);
+  const nonScannedRatio = totalPages > 0 ? (totalPages - scannedPages) / totalPages : 0;
+  let overallFidelityScore = 0;
+  if (totalPages > 0) {
+    if (totalTextEls === 0 && totalBoxes === 0 && totalDiagrams === 0) {
+      // Blank or fully rasterized image-only PDF
+      overallFidelityScore = 15;
+    } else {
+      overallFidelityScore = Math.min(
+        98,
+        Math.max(
+          20,
+          Math.round(
+            nonScannedRatio * 82 +
+              (totalTextEls > 0 ? 8 : 0) +
+              (totalTables > 0 ? 4 : 0) +
+              (totalBoxes > 0 ? 2 : 0) +
+              (totalDiagrams > 0 ? 2 : 0)
+          )
+        )
+      );
+    }
+  }
 
   return {
     totalPages,

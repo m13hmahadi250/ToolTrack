@@ -1,12 +1,17 @@
 import React, { useState } from 'react';
 import {
-  ShieldCheck,
-  FileCheck2,
   ArrowRight,
-  Info,
-  CheckCircle2,
-  HelpCircle,
   ChevronDown,
+  Download,
+  FileText,
+  HelpCircle,
+  Info,
+  Play,
+  ScanText,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  Upload,
 } from 'lucide-react';
 import { getToolGuide } from '../../data/toolGuides';
 import { TOOLS_LIST } from '../../data/toolsList';
@@ -15,12 +20,34 @@ import { useToolTrack } from '../../context/ToolTrackContext';
 import { getIconComponent } from './MegaMenu';
 import { getToolAccent } from '../../lib/categoryAccents';
 import { getToolVisualTheme } from '../../lib/toolVisualThemes';
-import { ToolVisualPreview } from './ToolVisualPreview';
+import { AnimatedToolDemo } from '../demos/AnimatedToolDemo';
 
 interface ToolGuideSectionProps {
   toolId: string;
   toolName: string;
   category: string;
+}
+
+function getStepIcon(title: string, idx: number, total: number) {
+  const lower = title.toLowerCase();
+  if (lower.includes('upload') || lower.includes('select') || lower.includes('add') || lower.includes('drop') || lower.includes('import') || lower.includes('paste')) {
+    return Upload;
+  }
+  if (lower.includes('download') || lower.includes('export') || lower.includes('save') || lower.includes('copy')) {
+    return Download;
+  }
+  if (lower.includes('scan') || lower.includes('ocr') || lower.includes('inspect') || lower.includes('detect')) {
+    return ScanText;
+  }
+  if (lower.includes('run') || lower.includes('compile') || lower.includes('start') || lower.includes('execute')) {
+    return Play;
+  }
+  if (lower.includes('choose') || lower.includes('set') || lower.includes('configure') || lower.includes('pick') || lower.includes('adjust') || lower.includes('arrange') || lower.includes('reorder')) {
+    return Settings2;
+  }
+  if (idx === 0) return FileText;
+  if (idx === total - 1) return Download;
+  return Sparkles;
 }
 
 export const ToolGuideSection: React.FC<ToolGuideSectionProps> = ({
@@ -29,19 +56,24 @@ export const ToolGuideSection: React.FC<ToolGuideSectionProps> = ({
   category,
 }) => {
   const { setActiveToolId } = useToolTrack();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [faqOpen, setFaqOpen] = useState(false);
+
+  // Exclude Whiteboard completely as a safety guard
+  if (toolId === 'whiteboard') return null;
+
   const guide = getToolGuide(toolId, category, toolName);
   const toolSeo = TOOLS_SEO[toolId];
   const theme = getToolVisualTheme(category, toolId);
 
-  const [specsOpen, setSpecsOpen] = useState(false);
-  const [faqOpen, setFaqOpen] = useState(false);
-
-  const steps = toolSeo?.howTo || guide.howItWorks;
-  const features = toolSeo?.features || guide.goodToKnow;
+  const steps = (toolSeo?.howTo || guide.howItWorks).slice(0, 4);
+  const tips = (toolSeo?.features || guide.goodToKnow).slice(0, 4);
+  const faqs = toolSeo?.faq || [];
 
   const relatedTools = (toolSeo?.relatedToolIds || guide.relatedToolIds)
+    .filter((id) => id !== toolId)
     .map((id) => TOOLS_LIST.find((t) => t.id === id))
-    .filter((t): t is typeof TOOLS_LIST[number] => Boolean(t))
+    .filter((t): t is (typeof TOOLS_LIST)[number] => Boolean(t))
     .slice(0, 4);
 
   const handleSelectRelatedTool = (id: string) => {
@@ -49,424 +81,205 @@ export const ToolGuideSection: React.FC<ToolGuideSectionProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  /* ------------------------------------------------------------------------ */
-  /* Category-Specific Layout Variants (6 distinct structures)                */
-  /* ------------------------------------------------------------------------ */
-
-  const renderShowcaseAndSteps = () => {
-    // 1. PDF Studio — Visual Example on top + connected horizontal Timeline Stepper
-    if (theme.guideLayout === 'timeline') {
-      return (
-        <div className="space-y-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-            <div className="lg:col-span-5 space-y-3">
-              <div className={`text-xs font-semibold ${theme.accentText}`}>
-                {theme.label} · Overview
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight text-balance">
-                How {toolName} works
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-[#AAB6CC] leading-relaxed">
-                {theme.tagline} Follow the clean step-by-step flow below — everything stays private inside your browser.
-              </p>
-              <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                <span>Local processing</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">{steps.length} quick steps</span>
-                <span aria-hidden="true">·</span>
-                <span>Original layout intact</span>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7">
-              <ToolVisualPreview toolId={toolId} category={category} toolName={toolName} />
-            </div>
-          </div>
-
-          <div className="relative pt-4">
-            <div
-              aria-hidden="true"
-              className="hidden lg:block absolute top-[30px] left-6 right-6 h-px bg-rose-200/80 dark:bg-rose-500/20"
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative">
-              {steps.map((step) => (
-                <div key={step.step} className="space-y-3">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`inline-flex items-center justify-center w-8 h-8 rounded-full font-mono text-xs font-bold tabular-nums border ${theme.accentSoftBg} ${theme.accentBorder} ${theme.accentText} shadow-2xs relative z-10`}
-                    >
-                      0{step.step}
-                    </span>
-                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 lg:hidden">
-                      Step {step.step}
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
-                      {step.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-[#AAB6CC] leading-relaxed">
-                      {step.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    // 2. Image Lab & Design Atelier — Asymmetric Bento Split (Visual Dominant)
-    if (theme.guideLayout === 'bento') {
-      return (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-          <div className="lg:col-span-7 flex flex-col justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className={`text-xs font-semibold ${theme.accentText}`}>
-                {theme.label} · Interactive example
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight text-balance">
-                See {toolName} in action
-              </h2>
-            </div>
-            <ToolVisualPreview toolId={toolId} category={category} toolName={toolName} />
-          </div>
-
-          <div className="lg:col-span-5 flex flex-col justify-center">
-            <div className="divide-y divide-slate-200/80 dark:divide-[#1F2A3E]">
-              {steps.map((step) => (
-                <div key={step.step} className="py-4 first:pt-0 last:pb-0 flex items-start gap-4">
-                  <span
-                    className={`font-mono text-sm font-bold tabular-nums shrink-0 mt-0.5 ${theme.accentText}`}
-                  >
-                    0{step.step}
-                  </span>
-                  <div className="space-y-1 min-w-0">
-                    <h3 className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
-                      {step.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-[#AAB6CC] leading-relaxed">
-                      {step.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    // 3. Office & Document Conversion — Editorial Magazine Layout (Zero card boxes)
-    if (theme.guideLayout === 'editorial') {
-      return (
-        <div className="space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-blue-200/70 dark:border-blue-500/20">
-            <div className="space-y-1.5 max-w-xl">
-              <div className={`text-xs font-semibold ${theme.accentText}`}>
-                {theme.label}
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
-                Clean conversion workflow
-              </h2>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-[#AAB6CC] max-w-xs md:text-right leading-relaxed">
-              {theme.tagline}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {steps.map((step) => (
-              <div key={step.step} className="space-y-2">
-                <div className={`text-2xl font-bold font-mono tabular-nums tracking-tight ${theme.accentText}`}>
-                  {step.step < 10 ? `0${step.step}` : step.step}.
-                </div>
-                <h3 className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
-                  {step.title}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-[#AAB6CC] leading-relaxed">
-                  {step.description}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="max-w-3xl">
-            <ToolVisualPreview toolId={toolId} category={category} toolName={toolName} />
-          </div>
-        </div>
-      );
-    }
-
-    // 4. Student & Academic Desk — Warm Notebook Sheet
-    if (theme.guideLayout === 'notebook') {
-      return (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-6 p-6 rounded-2xl bg-[#FFFDF8]/78 dark:bg-[#17120B]/74 backdrop-blur-md border border-amber-200/80 dark:border-amber-500/25 shadow-[0_14px_34px_-22px_rgba(120,53,15,0.22)] space-y-5">
-            <div className="space-y-1">
-              <div className={`text-xs font-semibold ${theme.accentText}`}>
-                {theme.label} · Quick checklist
-              </div>
-              <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
-                How to prepare with {toolName}
-              </h2>
-            </div>
-
-            <ol className="space-y-3.5">
-              {steps.map((step) => (
-                <li
-                  key={step.step}
-                  className="flex items-start gap-3 pb-3.5 border-b border-amber-200/60 dark:border-amber-500/15 last:border-b-0 last:pb-0"
-                >
-                  <span className="w-6 h-6 rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-mono text-xs font-bold tabular-nums flex items-center justify-center shrink-0 mt-0.5">
-                    {step.step}
-                  </span>
-                  <div className="space-y-0.5">
-                    <h3 className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                      {step.title}
-                    </h3>
-                    <p className="text-xs text-slate-600 dark:text-[#AAB6CC] leading-relaxed">
-                      {step.description}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          <div className="lg:col-span-6 flex flex-col justify-center">
-            <ToolVisualPreview toolId={toolId} category={category} toolName={toolName} />
-          </div>
-        </div>
-      );
-    }
-
-    // 5. Developer Workbench / Security Vault / Compiler — Technical Pipeline
-    if (theme.guideLayout === 'pipeline') {
-      return (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            <div className="lg:col-span-5 space-y-2.5">
-              <div className={`text-xs font-semibold ${theme.accentText}`}>
-                {theme.label}
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
-                Pipeline overview
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-[#AAB6CC] leading-relaxed">
-                {theme.tagline}
-              </p>
-            </div>
-            <div className="lg:col-span-7">
-              <ToolVisualPreview toolId={toolId} category={category} toolName={toolName} />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {steps.map((step, idx) => (
-              <div
-                key={step.step}
-                className="tt-glass-card relative p-4 rounded-xl flex flex-col justify-between gap-3"
-              >
-                <div className="flex items-center justify-between text-[11px] font-mono">
-                  <span className={`font-bold tabular-nums ${theme.accentText}`}>0{step.step}</span>
-                  {idx < steps.length - 1 && (
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 hidden lg:block" />
-                  )}
-                </div>
-                <div className="space-y-1">
-                  <h3 className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
-                    {step.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-[#AAB6CC] leading-relaxed">
-                    {step.description}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-    }
-
-    // 6. OCR Scanner Lab & Utilities — Blueprint Split Grid
-    return (
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-6 space-y-4">
-          <div className="space-y-1">
-            <div className={`text-xs font-semibold ${theme.accentText}`}>
-              {theme.label} · Example
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
-              Using {toolName}
-            </h2>
-          </div>
-          <ToolVisualPreview toolId={toolId} category={category} toolName={toolName} />
-        </div>
-
-        <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5 lg:pt-11">
-          {steps.map((step) => (
-            <div
-              key={step.step}
-              className="tt-glass-card p-4 rounded-xl space-y-2"
-            >
-              <span className={`inline-block font-mono text-xs font-bold tabular-nums ${theme.accentText}`}>
-                Step 0{step.step}
-              </span>
-              <h3 className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
-                {step.title}
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-[#AAB6CC] leading-relaxed">
-                {step.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  };
+  const inputFormats = toolSeo ? toolSeo.supportedFormats.input.join(', ') : guide.specs.supportedFormats;
+  const outputFormats = toolSeo ? toolSeo.supportedFormats.output.join(', ') : guide.specs.outputFormat;
 
   return (
     <section
       id="tool-guide-section"
-      className={`w-full mt-14 pt-10 border-t ${theme.dividerClass} space-y-10 animate-fade-in`}
+      className={`w-full max-w-5xl mx-auto mt-16 pt-12 pb-8 border-t ${theme.dividerClass} space-y-16`}
     >
-      {/* 1. Category-Distinct Visual Example & Workflow Steps */}
-      {renderShowcaseAndSteps()}
-
-      {/* 2. Collapsible Technical Specs & FAQ */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-        <div className="tt-glass-card rounded-2xl overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setSpecsOpen((v) => !v)}
-            className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50/80 dark:hover:bg-[#171E2E]/60 transition-colors cursor-pointer"
-            aria-expanded={specsOpen}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <FileCheck2 className={`w-4 h-4 shrink-0 ${theme.accentText}`} />
-              <span className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC] truncate">
-                Technical specs &amp; supported formats
-              </span>
-            </div>
-            <ChevronDown
-              className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
-                specsOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-
-          {specsOpen && (
-            <div className="px-4 pb-4 pt-1 border-t border-slate-100 dark:border-[#1F2A3E] space-y-4 animate-fade-in">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0C111E] border border-slate-200/70 dark:border-[#1C263B] space-y-0.5">
-                  <span className="text-slate-500 dark:text-slate-400 font-medium">Input formats</span>
-                  <p className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                    {toolSeo ? toolSeo.supportedFormats.input.join(', ') : guide.specs.supportedFormats}
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0C111E] border border-slate-200/70 dark:border-[#1C263B] space-y-0.5">
-                  <span className="text-slate-500 dark:text-slate-400 font-medium">Output format</span>
-                  <p className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                    {toolSeo ? toolSeo.supportedFormats.output.join(', ') : guide.specs.outputFormat}
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0C111E] border border-slate-200/70 dark:border-[#1C263B] space-y-0.5">
-                  <span className="text-slate-500 dark:text-slate-400 font-medium">Size limit</span>
-                  <p className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
-                    {guide.specs.maxLimit}
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0C111E] border border-slate-200/70 dark:border-[#1C263B] space-y-0.5">
-                  <span className="text-slate-500 dark:text-slate-400 font-medium">Engine</span>
-                  <p className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                    {guide.specs.processingType}
-                  </p>
-                </div>
-              </div>
-
-              {features.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    <Info className={`w-3.5 h-3.5 ${theme.accentText}`} />
-                    <span>Key capabilities</span>
-                  </div>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-600 dark:text-[#AAB6CC]">
-                    {features.map((tip, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${theme.accentText}`} />
-                        <span className="leading-relaxed">{tip}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div className="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/35 border border-emerald-200/70 dark:border-emerald-900/50 flex items-start gap-2.5 text-xs text-emerald-900 dark:text-emerald-200">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <span>{guide.specs.privacyNote}</span>
-              </div>
-            </div>
-          )}
+      {/* SECTION A — See How It Works */}
+      <div className="space-y-6">
+        <div className="text-center max-w-2xl mx-auto space-y-2">
+          <div className={`text-xs font-semibold tracking-wide ${theme.accentText}`}>
+            {theme.label}
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight text-balance">
+            See how it works
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-[#AAB6CC] leading-relaxed">
+            A quick visual walkthrough of {toolName} from input to finished result.
+          </p>
         </div>
 
-        {toolSeo && toolSeo.faq && toolSeo.faq.length > 0 ? (
-          <div className="tt-glass-card rounded-2xl overflow-hidden">
+        <AnimatedToolDemo toolId={toolId} accentKey={theme.key} />
+      </div>
+
+      {/* SECTION B — How to Use */}
+      <div className="space-y-8">
+        <div className="text-center max-w-xl mx-auto space-y-1.5">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
+            How to use {toolName}
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-[#AAB6CC]">
+            Complete your task in {steps.length} straightforward steps.
+          </p>
+        </div>
+
+        <div
+          className={`grid grid-cols-1 sm:grid-cols-2 ${
+            steps.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
+          } gap-6 sm:gap-8`}
+        >
+          {steps.map((step, idx) => {
+            const StepIcon = getStepIcon(step.title, idx, steps.length);
+            return (
+              <div key={step.step} className="space-y-3 pt-4 border-t border-slate-200/80 dark:border-[#1E2A40]">
+                <div className="flex items-center justify-between">
+                  <span className={`font-mono text-xs font-bold tabular-nums ${theme.accentText}`}>
+                    0{idx + 1}
+                  </span>
+                  <StepIcon className={`w-4 h-4 ${theme.accentText} opacity-85`} />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {step.title}
+                  </h3>
+                  <p className="text-xs sm:text-[13px] text-slate-600 dark:text-[#AAB6CC] leading-relaxed">
+                    {step.description}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* SECTION C — Helpful Information */}
+      <div className="space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-[#1E2A40]">
+          <h2 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
+            Helpful information
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {inputFormats} <span aria-hidden="true">→</span> {outputFormats}
+            <span aria-hidden="true"> · </span>
+            <span className="tabular-nums">{guide.specs.maxLimit}</span>
+          </p>
+        </div>
+
+        {/* Concise privacy + essential note */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-1" />
+            <div className="space-y-1">
+              <h3 className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
+                Privacy &amp; processing
+              </h3>
+              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-[#AAB6CC] leading-relaxed">
+                {guide.specs.privacyNote}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Info className={`w-4 h-4 shrink-0 mt-1 ${theme.accentText}`} />
+            <div className="space-y-1">
+              <h3 className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
+                Key note
+              </h3>
+              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-[#AAB6CC] leading-relaxed">
+                {tips[0] || `Processed using ${guide.specs.processingType}.`}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Clean collapsible details */}
+        <div className="divide-y divide-slate-200/80 dark:divide-[#1E2A40] border-t border-b border-slate-200/80 dark:border-[#1E2A40]">
+          <div>
             <button
               type="button"
-              onClick={() => setFaqOpen((v) => !v)}
-              className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50/80 dark:hover:bg-[#171E2E]/60 transition-colors cursor-pointer"
-              aria-expanded={faqOpen}
+              onClick={() => setMoreOpen((v) => !v)}
+              aria-expanded={moreOpen}
+              className="w-full flex items-center justify-between gap-3 py-3.5 text-left text-sm font-medium text-[#0F172A] dark:text-[#F8FAFC] hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <HelpCircle className={`w-4 h-4 shrink-0 ${theme.accentText}`} />
-                <span className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC] truncate">
-                  Frequently asked questions ({toolSeo.faq.length})
-                </span>
-              </div>
+              <span>Tips, supported formats &amp; engine details</span>
               <ChevronDown
                 className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
-                  faqOpen ? 'rotate-180' : ''
+                  moreOpen ? 'rotate-180' : ''
                 }`}
               />
             </button>
 
-            {faqOpen && (
-              <div className="px-4 pb-4 pt-2 border-t border-slate-100 dark:border-[#1F2A3E] space-y-2.5 animate-fade-in">
-                {toolSeo.faq.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3 rounded-xl bg-slate-50 dark:bg-[#0C111E] border border-slate-200/70 dark:border-[#1C263B] space-y-1 text-xs"
-                  >
-                    <h3 className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                      {item.question}
-                    </h3>
-                    <p className="text-slate-600 dark:text-[#AAB6CC] leading-relaxed">
-                      {item.answer}
-                    </p>
+            {moreOpen && (
+              <div className="pb-5 space-y-4 text-xs sm:text-[13px] text-slate-600 dark:text-[#AAB6CC]">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+                  <div>
+                    <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Input</dt>
+                    <dd className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] mt-0.5">{inputFormats}</dd>
                   </div>
-                ))}
+                  <div>
+                    <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Output</dt>
+                    <dd className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] mt-0.5">{outputFormats}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Limit</dt>
+                    <dd className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] mt-0.5 tabular-nums">{guide.specs.maxLimit}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Engine</dt>
+                    <dd className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] mt-0.5">{guide.specs.processingType}</dd>
+                  </div>
+                </dl>
+
+                {tips.length > 1 && (
+                  <ul className="space-y-1.5 list-disc list-inside text-slate-600 dark:text-[#AAB6CC]">
+                    {tips.slice(1).map((tip, i) => (
+                      <li key={i} className="leading-relaxed">
+                        {tip}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
           </div>
-        ) : (
-          <div className="tt-glass-card rounded-2xl p-4 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-900/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-              <ShieldCheck className="w-4 h-4" />
+
+          {faqs.length > 0 && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setFaqOpen((v) => !v)}
+                aria-expanded={faqOpen}
+                className="w-full flex items-center justify-between gap-3 py-3.5 text-left text-sm font-medium text-[#0F172A] dark:text-[#F8FAFC] hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-slate-400" />
+                  Common questions ({faqs.length})
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                    faqOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {faqOpen && (
+                <div className="pb-5 space-y-4 pt-1">
+                  {faqs.map((item, idx) => (
+                    <div key={idx} className="space-y-1">
+                      <h3 className="text-xs sm:text-[13px] font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                        {item.question}
+                      </h3>
+                      <p className="text-xs sm:text-[13px] text-slate-600 dark:text-[#AAB6CC] leading-relaxed">
+                        {item.answer}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <p className="text-xs text-slate-600 dark:text-[#AAB6CC] leading-relaxed">
-              {guide.specs.privacyNote}
-            </p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* 3. Related Tools */}
+      {/* SECTION D — Related Tools */}
       {relatedTools.length > 0 && (
-        <div className="space-y-3.5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
+        <div className="space-y-5">
+          <div className="flex items-end justify-between gap-3">
+            <h2 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
               Related tools
             </h2>
             <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -489,22 +302,19 @@ export const ToolGuideSection: React.FC<ToolGuideSectionProps> = ({
                     e.preventDefault();
                     handleSelectRelatedTool(relTool.id);
                   }}
-                  className="tt-glass-card group text-left p-4 rounded-2xl hover:border-slate-300 dark:hover:border-[#2E3A54] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between gap-3"
+                  className="group rounded-xl border border-slate-200/80 dark:border-[#1E2A40] bg-white/85 dark:bg-[#0D1322]/85 p-4 hover:border-slate-300 dark:hover:border-[#2F3F5E] transition-colors flex flex-col justify-between gap-3 cursor-pointer"
                 >
-                  <div className="flex items-start justify-between">
-                    <div
-                      className={`p-2 rounded-xl border ${relAccent.iconBg} border-slate-200/60 dark:border-[#1F2A3E] ${relAccent.iconText}`}
-                    >
+                  <div className="flex items-center justify-between">
+                    <div className={`p-2 rounded-lg ${relAccent.iconBg} ${relAccent.iconText}`}>
                       <IconComp className="w-4 h-4" />
                     </div>
                     <ArrowRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-slate-700 dark:group-hover:text-slate-200 group-hover:translate-x-0.5 transition-all" />
                   </div>
-
-                  <div>
-                    <h3 className="font-semibold text-sm text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                       {relTool.name}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-[#AAB6CC] mt-1 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-500 dark:text-[#AAB6CC] line-clamp-2 leading-relaxed">
                       {relTool.description}
                     </p>
                   </div>

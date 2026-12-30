@@ -77,19 +77,20 @@ function md5(string: string): string {
     return addUnsigned(rotateLeft(a, s), b);
   }
   function convertToWordArray(str: string) {
+    const utf8Bytes = new TextEncoder().encode(str);
     let lWordCount;
-    const lMessageLength = str.length;
+    const lMessageLength = utf8Bytes.length;
     const lNumberOfWords_temp1 = lMessageLength + 8;
     const lNumberOfWords_temp2 = (lNumberOfWords_temp1 - (lNumberOfWords_temp1 % 64)) / 64;
     const lNumberOfWords = (lNumberOfWords_temp2 + 1) * 16;
-    const lWordArray = Array(lNumberOfWords - 1);
+    const lWordArray = Array(lNumberOfWords).fill(0);
     let lBytePosition = 0;
     let lByteCount = 0;
     while (lByteCount < lMessageLength) {
       lWordCount = (lByteCount - (lByteCount % 4)) / 4;
       lBytePosition = (lByteCount % 4) * 8;
       lWordArray[lWordCount] =
-        lWordArray[lWordCount] | (str.charCodeAt(lByteCount) << lBytePosition);
+        lWordArray[lWordCount] | (utf8Bytes[lByteCount] << lBytePosition);
       lByteCount++;
     }
     lWordCount = (lByteCount - (lByteCount % 4)) / 4;
@@ -276,24 +277,67 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
     }
     try {
       if (csvDirection === 'csv2json') {
-        const lines = csvInput.trim().split(/\r\n|\r|\n/);
-        if (lines.length < 1) {
+        // RFC-4180 compliant CSV parser (handles quoted delimiters, escaped quotes "", and embedded newlines)
+        const parseRfc4180 = (text: string, delimiter: string): string[][] => {
+          const rows: string[][] = [];
+          let row: string[] = [];
+          let field = '';
+          let inQuotes = false;
+          for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (inQuotes) {
+              if (ch === '"') {
+                if (text[i + 1] === '"') {
+                  field += '"';
+                  i++;
+                } else {
+                  inQuotes = false;
+                }
+              } else {
+                field += ch;
+              }
+            } else if (ch === '"' && field.length === 0) {
+              inQuotes = true;
+            } else if (ch === delimiter) {
+              row.push(field);
+              field = '';
+            } else if (ch === '\r' && text[i + 1] === '\n') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
+          }
+          if (field.length > 0 || row.length > 0) {
+            row.push(field);
+            rows.push(row);
+          }
+          return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
+        };
+
+        const parsedRows = parseRfc4180(csvInput.trim(), csvDelimiter);
+        if (parsedRows.length < 1) {
           setCsvOutput('[]');
           return;
         }
 
-        const headers = lines[0].split(csvDelimiter).map((h) => h.trim().replace(/^"|"$/g, ''));
-        const rows = lines.slice(1);
+        const headers = parsedRows[0].map((h) => h.trim());
+        const dataRows = parsedRows.slice(1);
         const result: any[] = [];
 
-        for (const row of rows) {
-          if (!row.trim()) continue;
-          const values = row.split(csvDelimiter).map((v) => v.trim().replace(/^"|"$/g, ''));
+        for (const values of dataRows) {
           const item: any = {};
           headers.forEach((h, i) => {
-            const rawVal = values[i] ?? '';
-            // auto cast number / boolean if applicable
-            if (!isNaN(Number(rawVal)) && rawVal !== '') {
+            const rawVal = (values[i] ?? '').trim();
+            if (rawVal !== '' && /^-?\d+(\.\d+)?$/.test(rawVal) && !isNaN(Number(rawVal))) {
               item[h] = Number(rawVal);
             } else if (rawVal.toLowerCase() === 'true') {
               item[h] = true;
@@ -357,8 +401,12 @@ export const DevDataUtilitiesTool: React.FC<DevDataUtilitiesToolProps> = ({ init
         bytes.forEach((b) => (binary += String.fromCharCode(b)));
         setB64Output(btoa(binary));
       } else {
-        // UTF-8 safe decoding using TextDecoder
-        const binary = atob(b64Input.trim());
+        // UTF-8 safe decoding using TextDecoder (supports whitespace & URL-safe -/_ Base64)
+        let normalized = b64Input.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+        const mod = normalized.length % 4;
+        if (mod === 2) normalized += '==';
+        else if (mod === 3) normalized += '=';
+        const binary = atob(normalized);
         const bytes = new Uint8Array(binary.length);
         for (let i = 0; i < binary.length; i++) {
           bytes[i] = binary.charCodeAt(i);

@@ -46,6 +46,7 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
 
   const [inspectedFile, setInspectedFile] = useState<FileMetadata | null>(null);
   const [hashingFile, setHashingFile] = useState(false);
+  const [inspectError, setInspectError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const formatFileSize = (bytes: number): string => {
@@ -61,6 +62,7 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
     if (!file) return;
 
     setHashingFile(true);
+    setInspectError(null);
 
     let dimensions: { width: number; height: number } | undefined = undefined;
     if (file.type.startsWith('image/')) {
@@ -97,6 +99,7 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
       });
     } catch (err) {
       console.error('File inspection error:', err);
+      setInspectError('Unable to read this file or compute its SHA-256 checksum.');
     } finally {
       setHashingFile(false);
     }
@@ -135,15 +138,30 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
   // ----------------------------------------------------
   const [hexColor, setHexColor] = useState('#4f46e5');
 
+  // Normalize 3-digit shorthand (#f0a -> #ff00aa) and 6-digit hex
+  const normalizedHex = useMemo(() => {
+    const clean = hexColor.trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+      const expanded = clean
+        .split('')
+        .map((ch) => ch + ch)
+        .join('');
+      return `#${expanded.toLowerCase()}`;
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+      return `#${clean.toLowerCase()}`;
+    }
+    return '#4f46e5';
+  }, [hexColor]);
+
   // Hex to RGB
   const rgbColor = useMemo(() => {
-    const clean = hexColor.replace('#', '');
-    if (clean.length !== 6) return { r: 79, g: 70, b: 229 };
-    const r = parseInt(clean.substring(0, 2), 16) || 0;
-    const g = parseInt(clean.substring(2, 4), 16) || 0;
-    const b = parseInt(clean.substring(4, 6), 16) || 0;
+    const clean = normalizedHex.slice(1);
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
     return { r, g, b };
-  }, [hexColor]);
+  }, [normalizedHex]);
 
   // RGB to HSL
   const hslColor = useMemo(() => {
@@ -177,6 +195,26 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
       h: Math.round(h * 360),
       s: Math.round(s * 100),
       l: Math.round(l * 100),
+    };
+  }, [rgbColor]);
+
+  // RGB to CMYK
+  const cmykColor = useMemo(() => {
+    const r = rgbColor.r / 255;
+    const g = rgbColor.g / 255;
+    const b = rgbColor.b / 255;
+    const k = 1 - Math.max(r, g, b);
+    if (k >= 1) {
+      return { c: 0, m: 0, y: 0, k: 100 };
+    }
+    const c = (1 - r - k) / (1 - k);
+    const m = (1 - g - k) / (1 - k);
+    const y = (1 - b - k) / (1 - k);
+    return {
+      c: Math.round(c * 100),
+      m: Math.round(m * 100),
+      y: Math.round(y * 100),
+      k: Math.round(k * 100),
     };
   }, [rgbColor]);
 
@@ -281,6 +319,12 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
             {hashingFile && (
               <div className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold animate-pulse">
                 Inspecting file & computing checksum...
+              </div>
+            )}
+
+            {inspectError && (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-300 text-left">
+                {inspectError}
               </div>
             )}
 
@@ -444,14 +488,14 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
             <div className="flex flex-col sm:flex-row items-center gap-6 p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
               <div
                 className="w-24 h-24 rounded-2xl shadow-md border-4 border-white dark:border-slate-800 shrink-0"
-                style={{ backgroundColor: hexColor }}
+                style={{ backgroundColor: normalizedHex }}
               />
 
               <div className="space-y-3 flex-1 w-full">
                 <div className="flex items-center gap-3">
                   <input
                     type="color"
-                    value={hexColor}
+                    value={normalizedHex}
                     onChange={(e) => setHexColor(e.target.value)}
                     className="w-10 h-10 rounded-xl cursor-pointer p-0 border border-slate-300"
                   />
@@ -459,29 +503,30 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
                     type="text"
                     value={hexColor}
                     onChange={(e) => setHexColor(e.target.value)}
+                    placeholder="#4f46e5 or #f0a"
                     className="p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono text-slate-900 dark:text-white uppercase focus:outline-none w-36"
                   />
                 </div>
                 <div className="text-xs text-slate-500">
-                  Pick any color or type hexadecimal code to convert between HEX, RGB, and HSL.
+                  Pick any color or type a 3-digit or 6-digit hex code to convert between HEX, RGB, HSL, and CMYK.
                 </div>
               </div>
             </div>
 
             {/* Formats Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-500">
                   <span>HEX</span>
                   <button
-                    onClick={() => copyVal(hexColor)}
+                    onClick={() => copyVal(normalizedHex.toUpperCase())}
                     className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                   >
                     Copy
                   </button>
                 </div>
                 <div className="font-mono text-sm font-bold text-slate-900 dark:text-white uppercase">
-                  {hexColor}
+                  {normalizedHex}
                 </div>
               </div>
 
@@ -512,6 +557,21 @@ export const ProductivityUtilitiesTool: React.FC<ProductivityUtilitiesToolProps>
                 </div>
                 <div className="font-mono text-sm font-bold text-slate-900 dark:text-white">
                   hsl({hslColor.h}, {hslColor.s}%, {hslColor.l}%)
+                </div>
+              </div>
+
+              <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+                  <span>CMYK</span>
+                  <button
+                    onClick={() => copyVal(`cmyk(${cmykColor.c}%, ${cmykColor.m}%, ${cmykColor.y}%, ${cmykColor.k}%)`)}
+                    className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <div className="font-mono text-sm font-bold text-slate-900 dark:text-white">
+                  cmyk({cmykColor.c}%, {cmykColor.m}%, {cmykColor.y}%, {cmykColor.k}%)
                 </div>
               </div>
             </div>

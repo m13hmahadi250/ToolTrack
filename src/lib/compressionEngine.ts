@@ -1,5 +1,5 @@
 import imageCompression from 'browser-image-compression';
-import { inspectImage, fileToImage, SupportedImageFormat } from './imageUtils';
+import { inspectImage, fileToImage, encodeCanvasToBlob, SupportedImageFormat } from './imageUtils';
 
 export type ImageCompressionPreset =
   | 'maximum'
@@ -153,15 +153,17 @@ export async function compressImage(
     }
   }
 
-  // 2. Determine Max Dimension Bounds
+  // 2. Determine Max Dimension Bounds (respecting both maxWidth & maxHeight independently!)
   let maxDim: number | undefined = options.maxDimension;
-  if (!maxDim && (options.maxWidth || options.maxHeight)) {
-    maxDim = Math.max(options.maxWidth || 0, options.maxHeight || 0);
+  let boundW = options.maxWidth;
+  let boundH = options.maxHeight;
+  if (maxDim && !boundW && !boundH) {
+    boundW = maxDim;
+    boundH = maxDim;
   }
 
-  if (!maxDim && !options.preserveDimensions) {
+  if (!maxDim && !boundW && !boundH && !options.preserveDimensions) {
     if (effectivePreset === 'maximum') {
-      // For maximum compression, cap at 1600px edge to avoid massive bloat
       maxDim = Math.min(1600, Math.max(originalWidth, originalHeight));
       if (actualQuality <= 0.15) {
         maxDim = Math.min(1280, maxDim);
@@ -170,6 +172,10 @@ export async function compressImage(
       maxDim = Math.min(2048, Math.max(originalWidth, originalHeight));
     } else if (effectivePreset === 'balanced') {
       maxDim = Math.min(2560, Math.max(originalWidth, originalHeight));
+    }
+    if (maxDim) {
+      boundW = maxDim;
+      boundH = maxDim;
     }
   }
 
@@ -205,14 +211,16 @@ export async function compressImage(
     }
   }
 
-  // Calculate target dimensions preserving aspect ratio
+  // Calculate target dimensions preserving aspect ratio within BOTH boundW and boundH
   let targetWidth = originalWidth;
   let targetHeight = originalHeight;
 
-  if (maxDim && Math.max(originalWidth, originalHeight) > maxDim) {
-    const scale = maxDim / Math.max(originalWidth, originalHeight);
-    targetWidth = Math.max(1, Math.round(originalWidth * scale));
-    targetHeight = Math.max(1, Math.round(originalHeight * scale));
+  const scaleW = boundW && boundW > 0 ? boundW / originalWidth : Infinity;
+  const scaleH = boundH && boundH > 0 ? boundH / originalHeight : Infinity;
+  const fitScale = Math.min(scaleW, scaleH, 1);
+  if (fitScale < 1 && Number.isFinite(fitScale)) {
+    targetWidth = Math.max(1, Math.round(originalWidth * fitScale));
+    targetHeight = Math.max(1, Math.round(originalHeight * fitScale));
   }
 
   // If PNG format is forced and preset is Maximum or Quality is very low, downscale dimensions
@@ -248,6 +256,9 @@ export async function compressImage(
       if (maxDim && maxDim > 0) {
         headers['X-Max-Dimension'] = String(maxDim);
       }
+      if (options.preserveDimensions) {
+        headers['X-Preserve-Dimensions'] = 'true';
+      }
       if (options.allowWebpConversion !== false) {
         headers['X-Allow-Webp'] = 'true';
       }
@@ -263,13 +274,18 @@ export async function compressImage(
         const serverTargetW = Number(res.headers.get('x-target-width') || targetWidth);
         const serverTargetH = Number(res.headers.get('x-target-height') || targetHeight);
         const encoderUsed = res.headers.get('x-encoder-used') || 'sharp-mozjpeg';
+        const explicitFmtReq =
+          options.format &&
+          options.format !== 'same' &&
+          options.format !== 'auto' &&
+          options.format !== originalFormat;
 
         let outputBlob = outBlob;
         let wasCompressed = outputBlob.size < originalSizeBytes;
         let isAlreadyOptimized = false;
         let antiBloat = false;
 
-        if (!wasCompressed) {
+        if (!wasCompressed && !explicitFmtReq) {
           isAlreadyOptimized = true;
           outputBlob = file instanceof Blob ? file : new Blob([file]);
           antiBloat = true;
@@ -277,7 +293,7 @@ export async function compressImage(
 
         const savedBytes = wasCompressed ? originalSizeBytes - outputBlob.size : 0;
         const savedPercent = wasCompressed ? Number(((savedBytes / originalSizeBytes) * 100).toFixed(1)) : 0;
-        const outFmt = res.headers.get('content-type') || targetFormat;
+        const outFmt = antiBloat ? originalFormat : res.headers.get('content-type') || targetFormat;
 
         const debugInfo: ImageCompressionDebugInfo = {
           fileName,
@@ -338,7 +354,7 @@ export async function compressImage(
   // -------------------------------------------------------------------------
   const img = await fileToImage(file);
 
-  // Helper: Canvas render & encode
+  // Helper: Stepped high-quality Canvas render & encode with immediate buffer cleanup
   const renderAndEncode = async (
     width: number,
     height: number,
@@ -346,27 +362,75 @@ export async function compressImage(
     quality: number,
     quantize: boolean = false
   ): Promise<Blob> => {
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
     const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = w;
+    canvas.height = h;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Failed to initialize 2D canvas context');
+    let tempCanvas: HTMLCanvasElement | null = null;
+    try {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Failed to initialize 2D canvas context');
 
-    if (format === 'image/jpeg') {
-      ctx.fillStyle = options.backgroundColor || '#ffffff';
-      ctx.fillRect(0, 0, width, height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      if (format === 'image/jpeg' || format === 'image/bmp') {
+        ctx.fillStyle = options.backgroundColor || '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Stepped halving downscale for crisp high-ratio resizing
+      if (img.naturalWidth > w * 2 && img.naturalHeight > h * 2) {
+        let curW = img.naturalWidth;
+        let curH = img.naturalHeight;
+        tempCanvas = document.createElement('canvas');
+        tempCanvas.width = curW;
+        tempCanvas.height = curH;
+        const tCtx = tempCanvas.getContext('2d');
+        if (tCtx) {
+          tCtx.imageSmoothingEnabled = true;
+          tCtx.imageSmoothingQuality = 'high';
+          tCtx.drawImage(img, 0, 0, curW, curH);
+          while (curW * 0.5 > w && curH * 0.5 > h) {
+            const nextW = Math.max(w, Math.round(curW * 0.5));
+            const nextH = Math.max(h, Math.round(curH * 0.5));
+            const nextCanvas = document.createElement('canvas');
+            nextCanvas.width = nextW;
+            nextCanvas.height = nextH;
+            const nCtx = nextCanvas.getContext('2d');
+            if (!nCtx) break;
+            nCtx.imageSmoothingEnabled = true;
+            nCtx.imageSmoothingQuality = 'high';
+            nCtx.drawImage(tempCanvas, 0, 0, curW, curH, 0, 0, nextW, nextH);
+            tempCanvas.width = 0;
+            tempCanvas.height = 0;
+            tempCanvas = nextCanvas;
+            curW = nextW;
+            curH = nextH;
+          }
+          ctx.drawImage(tempCanvas, 0, 0, curW, curH, 0, 0, w, h);
+        } else {
+          ctx.drawImage(img, 0, 0, w, h);
+        }
+      } else {
+        ctx.drawImage(img, 0, 0, w, h);
+      }
+
+      if (quantize && format === 'image/png') {
+        quantizeCanvasColors(ctx, w, h, actualQuality <= 0.2 ? 16 : 32);
+      }
+
+      return await encodeCanvasToBlob(canvas, format, quality);
+    } finally {
+      if (tempCanvas) {
+        tempCanvas.width = 0;
+        tempCanvas.height = 0;
+      }
+      canvas.width = 0;
+      canvas.height = 0;
     }
-
-    ctx.drawImage(img, 0, 0, width, height);
-
-    if (quantize && format === 'image/png') {
-      quantizeCanvasColors(ctx, width, height, actualQuality <= 0.2 ? 16 : 32);
-    }
-
-    return new Promise<Blob>((resolve) => {
-      canvas.toBlob((b) => resolve(b || new Blob()), format, quality);
-    });
   };
 
   let outputBlob: Blob | null = null;
@@ -427,17 +491,24 @@ export async function compressImage(
 
       let valid = candidates.filter((c) => c.blob.size <= targetBytes);
 
-      // If quality alone didn't reach target size, progressively downscale dimensions
+      // If quality alone didn't reach target size, progressively downscale dimensions & quality
       if (valid.length === 0) {
-        const downscaleSteps = [0.8, 0.65, 0.5, 0.38, 0.28];
-        for (const scale of downscaleSteps) {
-          const sw = Math.max(160, Math.round(targetWidth * scale));
-          const sh = Math.max(160, Math.round(targetHeight * scale));
-          const testBlob = await renderAndEncode(sw, sh, targetFormat, 0.45);
-          candidates.push({ blob: testBlob, quality: 0.45, width: sw, height: sh });
+        const downscaleSteps = [
+          { scale: 0.80, q: 0.45 },
+          { scale: 0.65, q: 0.40 },
+          { scale: 0.50, q: 0.35 },
+          { scale: 0.38, q: 0.30 },
+          { scale: 0.28, q: 0.25 },
+          { scale: 0.20, q: 0.20 },
+        ];
+        for (const step of downscaleSteps) {
+          const sw = Math.max(96, Math.round(targetWidth * step.scale));
+          const sh = Math.max(96, Math.round(targetHeight * step.scale));
+          const testBlob = await renderAndEncode(sw, sh, targetFormat, step.q, true);
+          candidates.push({ blob: testBlob, quality: step.q, width: sw, height: sh });
 
           if (testBlob.size <= targetBytes) {
-            valid.push({ blob: testBlob, quality: 0.45, width: sw, height: sh });
+            valid.push({ blob: testBlob, quality: step.q, width: sw, height: sh });
             break;
           }
         }
@@ -720,9 +791,10 @@ export async function convertImage(
   let targetHeight = originalHeight;
 
   if (options.maxWidth || options.maxHeight) {
-    const maxDim = Math.max(options.maxWidth || 0, options.maxHeight || 0);
-    if (maxDim > 0 && Math.max(originalWidth, originalHeight) > maxDim) {
-      const scale = maxDim / Math.max(originalWidth, originalHeight);
+    const scaleW = options.maxWidth && options.maxWidth > 0 ? options.maxWidth / originalWidth : Infinity;
+    const scaleH = options.maxHeight && options.maxHeight > 0 ? options.maxHeight / originalHeight : Infinity;
+    const scale = Math.min(scaleW, scaleH, 1);
+    if (scale < 1 && Number.isFinite(scale)) {
       targetWidth = Math.max(1, Math.round(originalWidth * scale));
       targetHeight = Math.max(1, Math.round(originalHeight * scale));
     }
@@ -733,19 +805,25 @@ export async function convertImage(
   canvas.width = targetWidth;
   canvas.height = targetHeight;
 
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Failed to initialize 2D canvas context');
+  let outputBlob: Blob;
+  try {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Failed to initialize 2D canvas context');
 
-  if (targetFormat === 'image/jpeg') {
-    ctx.fillStyle = options.backgroundColor || '#ffffff';
-    ctx.fillRect(0, 0, targetWidth, targetHeight);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    if (targetFormat === 'image/jpeg' || targetFormat === 'image/bmp') {
+      ctx.fillStyle = options.backgroundColor || '#ffffff';
+      ctx.fillRect(0, 0, targetWidth, targetHeight);
+    }
+
+    ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+    outputBlob = await encodeCanvasToBlob(canvas, targetFormat, quality);
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
   }
-
-  ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-
-  const outputBlob = await new Promise<Blob>((resolve) => {
-    canvas.toBlob((b) => resolve(b || new Blob()), targetFormat, quality);
-  });
 
   const outputSizeBytes = outputBlob.size;
   const savedBytes = originalSizeBytes - outputSizeBytes;

@@ -1,5 +1,6 @@
-import { loadPdfDocument, renderPageToCanvas, getPdfPagesInfo, extractTextFromPdf } from './pdfRenderer';
+import { loadPdfDocument, renderPageToCanvas, extractTextFromPdf } from './pdfRenderer';
 import { PDFDocument } from 'pdf-lib';
+import * as pdfjsLib from 'pdfjs-dist';
 
 export interface WordToPdfOptions {
   fileName?: string;
@@ -65,18 +66,30 @@ export async function validateConvertedPdf(pdfBytes: Uint8Array): Promise<WordTo
     let hasText = false;
     let hasImages = false;
 
+    let doc: pdfjsLib.PDFDocumentProxy | null = null;
     try {
-      const doc = await loadPdfDocument(pdfBytes);
+      doc = await loadPdfDocument(pdfBytes);
       const textInfo = await extractTextFromPdf(doc);
       hasText = textInfo.text.trim().length > 0;
 
-      // Check first page operator list for image draws
+      // Check first page operator list for image draws using real PDF.js OPS constants
       const firstPage = await doc.getPage(1);
       const opList = await firstPage.getOperatorList();
-      // Look for paintImageXObject (usually fn 82, 85, or paintJpegXObject)
-      hasImages = opList.fnArray.some((fn) => fn === 82 || fn === 83 || fn === 85);
+      const OPS = pdfjsLib.OPS;
+      hasImages = opList.fnArray.some(
+        (fn) =>
+          fn === OPS.paintImageXObject ||
+          fn === OPS.paintInlineImageXObject ||
+          fn === OPS.paintImageMaskXObject ||
+          fn === OPS.paintFormXObjectBegin
+      );
+      try { firstPage.cleanup(); } catch {}
     } catch (parseErr) {
       console.warn('[WordToPdf] PDF.js inspection non-fatal note:', parseErr);
+    } finally {
+      if (doc) {
+        try { await doc.loadingTask.destroy(); } catch {}
+      }
     }
 
     return {
@@ -102,14 +115,21 @@ export async function validateConvertedPdf(pdfBytes: Uint8Array): Promise<WordTo
  * Generates a thumbnail preview of the first page of the generated PDF.
  */
 export async function renderPdfThumbnail(pdfBytes: Uint8Array, pageNumber = 1, width = 320): Promise<string> {
+  let doc: pdfjsLib.PDFDocumentProxy | null = null;
+  const canvas = document.createElement('canvas');
   try {
-    const doc = await loadPdfDocument(pdfBytes);
-    const canvas = document.createElement('canvas');
+    doc = await loadPdfDocument(pdfBytes);
     await renderPageToCanvas(doc, pageNumber, canvas, width);
     return canvas.toDataURL('image/png');
   } catch (err) {
     console.warn('[WordToPdf] Thumbnail generation warning:', err);
     return '';
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+    if (doc) {
+      try { await doc.loadingTask.destroy(); } catch {}
+    }
   }
 }
 
@@ -138,10 +158,6 @@ export async function convertWordToPdf(
     buffer = fileOrBuffer.buffer.slice(fileOrBuffer.byteOffset, fileOrBuffer.byteOffset + fileOrBuffer.byteLength) as ArrayBuffer;
   } else {
     buffer = fileOrBuffer;
-  }
-
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    throw new Error('Internet connection required: High-fidelity Word to PDF document conversion requires an active connection to the rendering server. Please reconnect to continue.');
   }
 
   notify(0.25, 'Sending to native document rendering engine...');

@@ -28,6 +28,8 @@ import {
 } from 'lucide-react';
 import { WhiteboardBoard, GridType } from '../../types/whiteboard';
 import { ExportFormat, ExportQuality } from '../../lib/whiteboardExport';
+import { AnimatedActionGlyph } from '../common/AnimatedActionGlyphs';
+import { MagneticButton } from '../common/InteractiveButton';
 
 interface WhiteboardHeaderProps {
   board: WhiteboardBoard;
@@ -155,10 +157,10 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
       <div className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto min-w-0">
         <button
           onClick={onBackToHome}
-          className="tt-wb-glass flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] transition cursor-pointer whitespace-nowrap shrink-0"
+          className="tt-wb-glass tt-glyph-host flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-2xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] transition cursor-pointer whitespace-nowrap shrink-0 active:scale-95"
           title="Back to ToolTrack"
         >
-          <ArrowLeft className="w-4 h-4 shrink-0" />
+          <AnimatedActionGlyph name="arrow-left" size={16} />
           <span className="hidden sm:inline">Back</span>
         </button>
 
@@ -236,9 +238,9 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
                     onCreateNewBoard();
                     setBoardsDropdownOpen(false);
                   }}
-                  className="flex items-center gap-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 px-2 py-1 rounded-lg transition cursor-pointer"
+                  className="tt-glyph-host flex items-center gap-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 px-2 py-1 rounded-lg transition cursor-pointer"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <AnimatedActionGlyph name="plus" size={14} />
                   <span>New</span>
                 </button>
               </div>
@@ -269,10 +271,10 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
                     onDuplicateBoard();
                     setBoardsDropdownOpen(false);
                   }}
-                  className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
+                  className="tt-glyph-host flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
                   title="Duplicate current board"
                 >
-                  <Copy className="w-3.5 h-3.5" />
+                  <AnimatedActionGlyph name="copy" size={14} />
                   <span>Duplicate</span>
                 </button>
                 {allBoards.length > 1 && (
@@ -281,10 +283,10 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
                       onDeleteBoard();
                       setBoardsDropdownOpen(false);
                     }}
-                    className="flex items-center gap-1.5 px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition cursor-pointer"
+                    className="tt-glyph-host flex items-center gap-1.5 px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition cursor-pointer"
                     title="Delete current board"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <AnimatedActionGlyph name="delete" size={14} />
                     <span>Delete</span>
                   </button>
                 )}
@@ -311,36 +313,36 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
         <div className="tt-wb-glass flex items-center gap-0.5 p-1 rounded-2xl">
           <button
             onClick={onOpenTemplates}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer whitespace-nowrap"
+            className="tt-glyph-host flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer whitespace-nowrap active:scale-95"
             title="Board Templates"
           >
-            <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+            <AnimatedActionGlyph name="templates" size={15} className="text-indigo-500" />
             <span className="hidden md:inline">Templates</span>
           </button>
 
           <button
             onClick={onOpenSearch}
-            className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
+            className="tt-glyph-host p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer active:scale-95"
             title="Search board text"
             aria-label="Search Board Text"
           >
-            <Search className="w-4 h-4" />
+            <AnimatedActionGlyph name="search" size={16} />
           </button>
 
           {/* Canvas Options Dropdown (Grid & Background) */}
           <div className="relative" ref={canvasMenuRef}>
             <button
               onClick={() => setCanvasMenuOpen((p) => !p)}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer whitespace-nowrap ${
+              className={`tt-glyph-host flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer whitespace-nowrap active:scale-95 ${
                 canvasMenuOpen
                   ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
                   : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/[0.06]'
               }`}
               title="Grid & Background Options"
             >
-              <Grid className="w-3.5 h-3.5 text-indigo-500" />
+              <AnimatedActionGlyph name="grid" size={15} className="text-indigo-500" />
               <span className="hidden sm:inline">Canvas</span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
+              <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform duration-150 ${canvasMenuOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {canvasMenuOpen && (
@@ -411,7 +413,7 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
           {onToggleFocusMode && (
             <button
               onClick={onToggleFocusMode}
-              className={`inline-flex p-1.5 rounded-xl transition cursor-pointer ${
+              className={`tt-glyph-host inline-flex p-1.5 rounded-xl transition cursor-pointer active:scale-95 ${
                 isFocusMode
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -419,41 +421,45 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
               title={isFocusMode ? 'Exit Focus Mode (Shift+F)' : 'Enter Focus Mode (Shift+F)'}
               aria-label={isFocusMode ? 'Exit Focus Mode' : 'Enter Focus Mode'}
             >
-              {isFocusMode ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+              <AnimatedActionGlyph name={isFocusMode ? 'minimize' : 'maximize'} size={16} />
             </button>
           )}
 
           <button
             onClick={onOpenHelp}
-            className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
+            className="tt-glyph-host p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-white/[0.06] hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer active:scale-95"
             title="Keyboard Shortcuts & Help"
             aria-label="Keyboard Shortcuts"
           >
-            <HelpCircle className="w-4 h-4" />
+            <AnimatedActionGlyph name="help" size={16} />
           </button>
         </div>
 
         {/* Presentation Mode Button */}
         <button
           onClick={onTogglePresentationMode}
-          className="tt-wb-glass flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold text-slate-800 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer whitespace-nowrap"
+          className="tt-wb-glass tt-glyph-host flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold text-slate-800 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer whitespace-nowrap active:scale-95"
           title="Enter Presentation / Teaching Mode"
         >
-          <Play className="w-3.5 h-3.5 text-indigo-500 fill-indigo-500/20" />
+          <AnimatedActionGlyph name="present" size={15} className="text-indigo-500" />
           <span className="hidden lg:inline">Present</span>
         </button>
 
         {/* Export Dropdown */}
         <div className="relative" ref={exportMenuRef}>
-          <button
+          <MagneticButton
             onClick={() => setExportMenuOpen((p) => !p)}
-            className="tt-ws-btn-primary flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs whitespace-nowrap"
+            glyph="export"
+            glyphSize={15}
+            strength={3}
+            className="tt-ws-btn-primary flex items-center px-3.5 py-2 rounded-2xl text-xs whitespace-nowrap cursor-pointer"
             title="Export Whiteboard"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Export</span>
-            <ChevronDown className="w-3 h-3 opacity-80" />
-          </button>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="hidden sm:inline">Export</span>
+              <ChevronDown className={`w-3 h-3 opacity-80 transition-transform duration-150 ${exportMenuOpen ? 'rotate-180' : ''}`} />
+            </span>
+          </MagneticButton>
 
           {exportMenuOpen && (
             <div className="tt-glass-surface absolute top-full mt-2 right-0 w-68 p-3.5 rounded-2xl text-xs space-y-3 animate-popover">
@@ -554,9 +560,9 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
                     onExport('json', exportQuality, includeBg);
                     setExportMenuOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/[0.05] text-slate-800 dark:text-slate-200 transition cursor-pointer"
+                  className="tt-glyph-host w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/[0.05] text-slate-800 dark:text-slate-200 transition cursor-pointer"
                 >
-                  <FolderOpen className="w-4 h-4 text-indigo-500" />
+                  <AnimatedActionGlyph name="save" size={16} className="text-indigo-500" />
                   <span className="font-medium">Save Board (.json)</span>
                 </button>
 
@@ -566,9 +572,9 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
                       onBackupAll();
                       setExportMenuOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/[0.05] text-slate-800 dark:text-slate-200 transition cursor-pointer"
+                    className="tt-glyph-host w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/[0.05] text-slate-800 dark:text-slate-200 transition cursor-pointer"
                   >
-                    <Archive className="w-4 h-4 text-emerald-500" />
+                    <AnimatedActionGlyph name="download" size={16} className="text-emerald-500" />
                     <span className="font-medium">Backup All Boards</span>
                   </button>
                 )}
@@ -579,9 +585,9 @@ export const WhiteboardHeader: React.FC<WhiteboardHeaderProps> = ({
                       onRestoreBackup();
                       setExportMenuOpen(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/[0.05] text-slate-800 dark:text-slate-200 transition cursor-pointer"
+                    className="tt-glyph-host w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-100/80 dark:hover:bg-white/[0.05] text-slate-800 dark:text-slate-200 transition cursor-pointer"
                   >
-                    <Upload className="w-4 h-4 text-blue-500" />
+                    <AnimatedActionGlyph name="upload" size={16} className="text-blue-500" />
                     <span className="font-medium">Restore Backup</span>
                   </button>
                 )}

@@ -78,7 +78,8 @@ export class WhiteboardRenderer {
     showGrid = true,
     renderTrigger?: () => void,
     smoothingMode: SmoothingMode = 'smooth',
-    lassoPoints: Point[] | null = null
+    lassoPoints: Point[] | null = null,
+    hiddenElementId: string | null = null
   ) {
     const { viewport, backgroundColor, gridType } = board;
     const isDark = isDarkColor(backgroundColor);
@@ -105,13 +106,13 @@ export class WhiteboardRenderer {
     allElements.sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
 
     // Render Frames first (background layer)
-    const frames = allElements.filter((el) => el.type === 'frame');
+    const frames = allElements.filter((el) => el.type === 'frame' && el.id !== hiddenElementId);
     for (const frame of frames) {
       this.renderElement(ctx, frame, isDark, renderTrigger, smoothingMode);
     }
 
     // Render other elements
-    const nonFrames = allElements.filter((el) => el.type !== 'frame');
+    const nonFrames = allElements.filter((el) => el.type !== 'frame' && el.id !== hiddenElementId);
     for (const el of nonFrames) {
       this.renderElement(ctx, el, isDark, renderTrigger, smoothingMode);
     }
@@ -485,15 +486,19 @@ export class WhiteboardRenderer {
     el: WhiteboardElement,
     _isDark = true
   ) {
+    const rawText = el.text ?? '';
+    if (!rawText) return;
+
     const fontSize = el.fontSize || 20;
-    const fontFamily = el.fontFamily || 'Plus Jakarta Sans, sans-serif';
-    const fontStyle = `${el.italic ? 'italic ' : ''}${el.bold ? 'bold ' : ''}${fontSize}px ${fontFamily}`;
+    const rawFamily = el.fontFamily || '"Inter Variable", "Hind Siliguri", sans-serif';
+    const fontFamily = rawFamily.includes('Hind Siliguri') ? rawFamily : `${rawFamily}, "Hind Siliguri", sans-serif`;
+    const fontStyle = `${el.italic ? 'italic ' : ''}${el.bold ? '700 ' : '400 '}${fontSize}px ${fontFamily}`;
 
     ctx.font = fontStyle;
     ctx.fillStyle = el.strokeColor || '#ffffff';
     ctx.textBaseline = 'top';
 
-    // Text background pill if specified
+    // Text background highlight if specified
     if (el.textBackground && el.textBackground !== 'transparent') {
       ctx.save();
       ctx.fillStyle = el.textBackground;
@@ -503,8 +508,8 @@ export class WhiteboardRenderer {
       ctx.restore();
     }
 
-    const lines = (el.text || 'Text').split('\n');
-    const lineHeight = fontSize * 1.35;
+    const lines = rawText.split('\n');
+    const lineHeight = fontSize * (el.lineHeight || 1.35);
 
     lines.forEach((line, index) => {
       const lineY = el.y + index * lineHeight;
@@ -518,7 +523,7 @@ export class WhiteboardRenderer {
       }
       ctx.fillText(line, lineX, lineY);
 
-      if (el.underline) {
+      if (el.underline && line.length > 0) {
         const textW = ctx.measureText(line).width;
         ctx.save();
         ctx.beginPath();
@@ -570,7 +575,7 @@ export class WhiteboardRenderer {
     ctx.stroke();
 
     // Note Text
-    ctx.font = '16px Plus Jakarta Sans, sans-serif';
+    ctx.font = '16px "Inter Variable", "Hind Siliguri", sans-serif';
     ctx.fillStyle = '#1e293b';
     ctx.textBaseline = 'top';
 
@@ -877,33 +882,40 @@ export class WhiteboardRenderer {
     fontSize: number,
     fontFamily: string,
     bold = false,
-    italic = false
+    italic = false,
+    lineHeightMultiplier = 1.35
   ): { width: number; height: number } {
+    const resolvedFamily =
+      fontFamily && fontFamily.includes('Hind Siliguri')
+        ? fontFamily
+        : `${fontFamily || '"Inter Variable"'}, "Hind Siliguri", sans-serif`;
+
     if (!this.measureCanvas && typeof document !== 'undefined') {
       this.measureCanvas = document.createElement('canvas');
     }
     const ctx = this.measureCanvas?.getContext('2d');
+    const safeText = text || ' ';
+    const lines = safeText.split('\n');
+    const lineHeight = fontSize * lineHeightMultiplier;
+
     if (!ctx) {
       const charWidth = fontSize * 0.6;
-      const lines = (text || '').split('\n');
       const maxLen = Math.max(...lines.map((l) => l.length), 1);
       return {
-        width: Math.max(maxLen * charWidth, 24),
-        height: Math.max(lines.length * (fontSize * 1.35), fontSize),
+        width: Math.max(Math.ceil(maxLen * charWidth) + 8, 36),
+        height: Math.max(Math.ceil(lines.length * lineHeight) + 4, Math.ceil(lineHeight)),
       };
     }
 
-    ctx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${fontSize}px ${fontFamily}`;
-    const lines = (text || '').split('\n');
+    ctx.font = `${italic ? 'italic ' : ''}${bold ? '700 ' : '400 '}${fontSize}px ${resolvedFamily}`;
     let maxW = 0;
     for (const l of lines) {
-      const w = ctx.measureText(l).width;
+      const w = ctx.measureText(l || ' ').width;
       if (w > maxW) maxW = w;
     }
-    const lineHeight = fontSize * 1.35;
     return {
-      width: Math.max(Math.ceil(maxW), 24),
-      height: Math.max(Math.ceil(lines.length * lineHeight), fontSize),
+      width: Math.max(Math.ceil(maxW) + 8, 36),
+      height: Math.max(Math.ceil(lines.length * lineHeight) + 4, Math.ceil(lineHeight)),
     };
   }
 
@@ -918,16 +930,17 @@ export class WhiteboardRenderer {
     if (el.type === 'text') {
       const dims = this.measureTextDimensions(
         el.text || 'Text',
-        el.fontSize || 18,
-        el.fontFamily || 'Plus Jakarta Sans, sans-serif',
+        el.fontSize || 20,
+        el.fontFamily || '"Inter Variable", "Hind Siliguri", sans-serif',
         el.bold,
-        el.italic
+        el.italic,
+        el.lineHeight || 1.35
       );
       return {
-        x: el.x - 3,
+        x: el.x - 4,
         y: el.y - 2,
-        width: Math.max(dims.width + 6, 20),
-        height: Math.max(dims.height + 4, 16),
+        width: Math.max(el.width || 0, dims.width) + 8,
+        height: Math.max(dims.height + 4, 24),
       };
     }
 
@@ -997,12 +1010,13 @@ export class WhiteboardRenderer {
       return;
     }
 
-    // Handles
+    // Handles (crisp circular/rounded nodes with subtle halo for easy grabbing)
     ctx.setLineDash([]);
     ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#6366f1';
-    ctx.lineWidth = 1.5 / zoom;
-    const handleSize = 8 / zoom;
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 2 / zoom;
+    const handleSize = 10 / zoom;
+    const handleRadius = 3 / zoom;
 
     const handles: Point[] = [
       { x: bounds.x, y: bounds.y }, // tl
@@ -1017,20 +1031,23 @@ export class WhiteboardRenderer {
 
     for (const h of handles) {
       ctx.beginPath();
-      ctx.rect(h.x - handleSize / 2, h.y - handleSize / 2, handleSize, handleSize);
+      ctx.roundRect(h.x - handleSize / 2, h.y - handleSize / 2, handleSize, handleSize, handleRadius);
       ctx.fill();
       ctx.stroke();
     }
 
     // Rotation Handle atop
-    const rotY = bounds.y - 20 / zoom;
+    const rotY = bounds.y - 24 / zoom;
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 1.5 / zoom;
     ctx.beginPath();
     ctx.moveTo(bounds.x + bounds.width / 2, bounds.y);
     ctx.lineTo(bounds.x + bounds.width / 2, rotY);
     ctx.stroke();
 
+    ctx.lineWidth = 2 / zoom;
     ctx.beginPath();
-    ctx.arc(bounds.x + bounds.width / 2, rotY, handleSize / 2, 0, Math.PI * 2);
+    ctx.arc(bounds.x + bounds.width / 2, rotY, (handleSize + 1 / zoom) / 2, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
@@ -1159,7 +1176,7 @@ export class WhiteboardRenderer {
     zoom: number,
     singleElementRotation = 0
   ): ResizeHandle | null {
-    const handleThreshold = 14 / zoom;
+    const handleThreshold = 16 / zoom;
     let pt = point;
 
     // If single element is rotated, test against inverse-rotated point
@@ -1178,7 +1195,7 @@ export class WhiteboardRenderer {
     }
 
     // Rotation handle
-    const rot = { x: bounds.x + bounds.width / 2, y: bounds.y - 20 / zoom };
+    const rot = { x: bounds.x + bounds.width / 2, y: bounds.y - 24 / zoom };
     if (Math.hypot(pt.x - rot.x, pt.y - rot.y) <= handleThreshold) return 'rot';
 
     // 8 resize handles

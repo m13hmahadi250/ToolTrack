@@ -24,7 +24,10 @@ import { ToolTrackBrand } from './ToolTrackBrand';
 import { PWAInstallButton } from './PWAInstallButton';
 import { TOOLS_LIST } from '../../data/toolsList';
 import { getToolAccent } from '../../lib/categoryAccents';
+import { useSearchShortcutLabel } from '../../lib/platform';
 import type { ToolItem } from '../../types';
+import { AnimatedActionGlyph, type AnimatedGlyphName } from './AnimatedActionGlyphs';
+import { ButtonSurfaceFx } from './ButtonSurfaceFx';
 
 type NavKey = 'home' | 'all-tools' | 'compiler' | 'whiteboard' | 'student';
 
@@ -45,6 +48,7 @@ export const Header: React.FC = () => {
   } = useToolTrack();
 
   const shouldReduceMotion = useReducedMotion();
+  const shortcutLabel = useSearchShortcutLabel();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
@@ -171,7 +175,7 @@ export const Header: React.FC = () => {
   const navItems: {
     key: NavKey;
     label: string;
-    icon: React.FC<{ className?: string }>;
+    glyph: AnimatedGlyphName;
     iconClass: string;
     onClick: () => void;
     ariaExpanded?: boolean;
@@ -180,15 +184,15 @@ export const Header: React.FC = () => {
     {
       key: 'home',
       label: 'Home',
-      icon: Home,
+      glyph: 'home',
       iconClass: 'text-[#2563EB] dark:text-[#60A5FA]',
       onClick: goHome,
     },
     {
       key: 'all-tools',
       label: 'All Tools',
-      icon: LayoutGrid,
-      iconClass: 'text-slate-600 dark:text-slate-300',
+      glyph: 'all-tools',
+      iconClass: 'text-slate-700 dark:text-slate-200',
       onClick: () => {
         setIsFavoritesOpen(false);
         setIsMegaMenuOpen((prev) => !prev);
@@ -199,7 +203,7 @@ export const Header: React.FC = () => {
     {
       key: 'compiler',
       label: 'Compiler',
-      icon: Code2,
+      glyph: 'compiler',
       iconClass: 'text-indigo-500 dark:text-indigo-400',
       onClick: () => {
         setIsFavoritesOpen(false);
@@ -209,7 +213,7 @@ export const Header: React.FC = () => {
     {
       key: 'whiteboard',
       label: 'Whiteboard',
-      icon: PenTool,
+      glyph: 'whiteboard',
       iconClass: 'text-violet-500 dark:text-violet-400',
       onClick: () => {
         setIsFavoritesOpen(false);
@@ -219,7 +223,7 @@ export const Header: React.FC = () => {
     {
       key: 'student',
       label: 'Student',
-      icon: GraduationCap,
+      glyph: 'student',
       iconClass: 'text-amber-500 dark:text-amber-400',
       onClick: goStudentTools,
     },
@@ -262,7 +266,6 @@ export const Header: React.FC = () => {
             aria-label="Main Navigation"
           >
             {navItems.map((item) => {
-              const Icon = item.icon;
               const isActive = activeNavKey === item.key;
 
               return (
@@ -272,7 +275,8 @@ export const Header: React.FC = () => {
                   onClick={item.onClick}
                   aria-expanded={item.ariaExpanded}
                   aria-haspopup={item.ariaHasPopup}
-                  className={`group/nav relative flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[13px] whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] active:scale-[0.97] ${
+                  data-tt-action={item.glyph}
+                  className={`tt-nav-btn-fx tt-glyph-host group/nav relative flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[13px] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                     isActive
                       ? 'text-[#0F172A] dark:text-[#F8FAFC] font-semibold'
                       : 'text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] font-medium'
@@ -290,12 +294,17 @@ export const Header: React.FC = () => {
                       aria-hidden="true"
                     />
                   )}
-                  <Icon
-                    className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-transform duration-150 group-hover/nav:-translate-y-[0.5px] ${
-                      isActive ? item.iconClass : 'opacity-75 group-hover/nav:opacity-100'
+                  <ButtonSurfaceFx action={item.glyph} />
+                  <span aria-hidden="true" className="tt-btn-sweep pointer-events-none" />
+                  <span aria-hidden="true" className="tt-btn-border-trace pointer-events-none" />
+                  <AnimatedActionGlyph
+                    name={item.glyph}
+                    size={17}
+                    className={`relative z-10 ${
+                      isActive ? item.iconClass : 'opacity-85 group-hover/nav:opacity-100'
                     }`}
                   />
-                  <span className="relative z-10">{item.label}</span>
+                  <span className="tt-btn-text relative z-10">{item.label}</span>
                 </button>
               );
             })}
@@ -310,14 +319,18 @@ export const Header: React.FC = () => {
                 setIsFavoritesOpen(false);
                 setIsCommandOpen(true);
               }}
-              className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-xl tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer shrink-0 whitespace-nowrap"
+              data-tt-action="search"
+              className="tt-nav-btn-fx tt-glyph-host hidden sm:flex items-center gap-2 h-9 px-3 rounded-xl tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer shrink-0 whitespace-nowrap"
               aria-label="Open search command palette"
             >
-              <Search className="w-3.5 h-3.5 shrink-0" />
-              <span className="text-xs font-medium pr-1 hidden xl:inline">Search tools...</span>
-              <span className="text-xs font-medium xl:hidden">Search</span>
-              <kbd className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.07] dark:border-white/[0.1] text-[#475569] dark:text-[#CBD5E1]">
-                ⌘K
+              <ButtonSurfaceFx action="search" />
+              <span aria-hidden="true" className="tt-btn-sweep pointer-events-none" />
+              <span aria-hidden="true" className="tt-btn-border-trace pointer-events-none" />
+              <AnimatedActionGlyph name="search" size={17} className="relative z-10" />
+              <span className="tt-btn-text relative z-10 text-xs font-medium pr-1 hidden xl:inline">Search tools...</span>
+              <span className="tt-btn-text relative z-10 text-xs font-medium xl:hidden">Search</span>
+              <kbd className="relative z-10 inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.07] dark:border-white/[0.1] text-[#475569] dark:text-[#CBD5E1]">
+                {shortcutLabel}
               </kbd>
             </button>
 
@@ -325,10 +338,10 @@ export const Header: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsCommandOpen(true)}
-              className="sm:hidden h-9 w-9 rounded-xl flex items-center justify-center tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
+              className="tt-glyph-host sm:hidden h-9 w-9 rounded-xl flex items-center justify-center tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
               aria-label="Search tools"
             >
-              <Search className="w-4 h-4" />
+              <AnimatedActionGlyph name="search" size={16} className="relative z-10" />
             </button>
 
             {/* Favorites Quick Popover */}
@@ -336,7 +349,7 @@ export const Header: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsFavoritesOpen((prev) => !prev)}
-                className={`h-9 w-9 rounded-xl flex items-center justify-center tt-glass-control cursor-pointer relative ${
+                className={`tt-glyph-host h-9 w-9 rounded-xl flex items-center justify-center tt-glass-control cursor-pointer relative ${
                   isFavoritesOpen
                     ? 'text-amber-500 border-amber-400/50 dark:border-amber-400/40'
                     : 'text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
@@ -345,13 +358,14 @@ export const Header: React.FC = () => {
                 aria-label="Favorite Tools"
                 aria-expanded={isFavoritesOpen}
               >
-                <Star
-                  className={`w-4 h-4 transition-transform duration-150 ${
-                    favoriteTools.length > 0 ? 'fill-amber-400 text-amber-500' : ''
-                  }`}
+                <AnimatedActionGlyph
+                  name="favorites"
+                  size={16}
+                  active={favoriteTools.length > 0}
+                  className={`relative z-10 ${favoriteTools.length > 0 ? 'text-amber-500' : ''}`}
                 />
                 {favoriteTools.length > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-500 z-10" />
                 )}
               </button>
 
@@ -429,30 +443,20 @@ export const Header: React.FC = () => {
             {/* PWA Install Button */}
             <PWAInstallButton className="hidden xl:flex" />
 
-            {/* Theme Switcher with smooth icon swap */}
+            {/* Theme Switcher with smooth sun <-> moon morph */}
             <button
               type="button"
               onClick={() => setDarkMode(!darkMode)}
-              className="h-9 w-9 rounded-xl flex items-center justify-center tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer overflow-hidden"
+              className="tt-glyph-host h-9 w-9 rounded-xl flex items-center justify-center tt-glass-control text-[#475569] dark:text-amber-300 hover:text-[#0F172A] dark:hover:text-amber-200 cursor-pointer overflow-hidden"
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={darkMode ? 'sun' : 'moon'}
-                  initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, rotate: -45, scale: 0.7 }}
-                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, rotate: 45, scale: 0.7 }}
-                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  className="flex items-center justify-center"
-                >
-                  {darkMode ? (
-                    <Sun className="w-4 h-4 text-amber-400" />
-                  ) : (
-                    <Moon className="w-4 h-4" />
-                  )}
-                </motion.span>
-              </AnimatePresence>
+              <AnimatedActionGlyph
+                name="theme"
+                size={17}
+                active={darkMode}
+                className="relative z-10"
+              />
             </button>
 
             {/* Queue Button */}
@@ -462,17 +466,17 @@ export const Header: React.FC = () => {
                 setIsFavoritesOpen(false);
                 setIsQueueOpen(true);
               }}
-              className="relative h-9 w-9 rounded-xl hidden sm:flex items-center justify-center tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
+              className="tt-glyph-host relative h-9 w-9 rounded-xl hidden sm:flex items-center justify-center tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
               title="Processing Queue"
               aria-label="Processing Queue"
             >
-              <Layers className="w-4 h-4" />
+              <AnimatedActionGlyph name="layers" size={16} className="relative z-10" />
               {activeJobsCount > 0 ? (
-                <span className="absolute -top-1 -right-1 inline-flex rounded-full h-4 min-w-4 px-1 bg-[#2563EB] text-white text-[10px] font-bold tabular-nums items-center justify-center shadow-sm">
+                <span className="absolute -top-1 -right-1 z-20 inline-flex rounded-full h-4 min-w-4 px-1 bg-[#2563EB] text-white text-[10px] font-bold tabular-nums items-center justify-center shadow-sm">
                   {activeJobsCount}
                 </span>
               ) : completedJobsCount > 0 ? (
-                <span className="absolute -top-1 -right-1 inline-flex rounded-full h-4 min-w-4 px-1 bg-emerald-500 text-white text-[10px] font-bold tabular-nums items-center justify-center shadow-sm">
+                <span className="absolute -top-1 -right-1 z-20 inline-flex rounded-full h-4 min-w-4 px-1 bg-emerald-500 text-white text-[10px] font-bold tabular-nums items-center justify-center shadow-sm">
                   {completedJobsCount}
                 </span>
               ) : null}
@@ -485,11 +489,11 @@ export const Header: React.FC = () => {
                 setIsFavoritesOpen(false);
                 setIsActivityOpen(true);
               }}
-              className="h-9 w-9 rounded-xl hidden sm:flex items-center justify-center tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
+              className="tt-glyph-host h-9 w-9 rounded-xl hidden sm:flex items-center justify-center tt-glass-control text-[#475569] dark:text-[#AAB6CC] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
               title="Recent Activity"
               aria-label="Recent Activity"
             >
-              <Clock className="w-4 h-4" />
+              <AnimatedActionGlyph name="clock" size={16} className="relative z-10" />
             </button>
 
             {/* Mobile Drawer Toggle */}
@@ -537,14 +541,18 @@ export const Header: React.FC = () => {
                   <button
                     type="button"
                     onClick={goHome}
-                    className={`p-3 rounded-xl border text-left text-xs font-semibold flex items-center gap-2 cursor-pointer transition ${
+                    data-tt-action="home"
+                    className={`tt-nav-btn-fx tt-glyph-host p-3 rounded-xl border text-left text-xs font-semibold flex items-center gap-2 cursor-pointer ${
                       activeNavKey === 'home'
                         ? 'bg-[#2563EB]/10 border-[#2563EB]/35 text-[#2563EB] dark:text-[#60A5FA]'
                         : 'border-black/[0.07] dark:border-white/[0.09] bg-black/[0.025] dark:bg-white/[0.04] text-[#0F172A] dark:text-[#F8FAFC]'
                     }`}
                   >
-                    <Home className="w-3.5 h-3.5 shrink-0" />
-                    <span>Home</span>
+                    <ButtonSurfaceFx action="home" />
+                    <span aria-hidden="true" className="tt-btn-sweep pointer-events-none" />
+                    <span aria-hidden="true" className="tt-btn-border-trace pointer-events-none" />
+                    <AnimatedActionGlyph name="home" size={18} className="relative z-10" />
+                    <span className="tt-btn-text relative z-10">Home</span>
                   </button>
                   <button
                     type="button"
@@ -552,13 +560,17 @@ export const Header: React.FC = () => {
                       setIsMegaMenuOpen(true);
                       setIsMobileMenuOpen(false);
                     }}
-                    className="p-3 rounded-xl border border-black/[0.07] dark:border-white/[0.09] bg-black/[0.025] dark:bg-white/[0.04] text-left text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] flex items-center justify-between cursor-pointer"
+                    data-tt-action="all-tools"
+                    className="tt-nav-btn-fx tt-glyph-host p-3 rounded-xl border border-black/[0.07] dark:border-white/[0.09] bg-black/[0.025] dark:bg-white/[0.04] text-left text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] flex items-center justify-between cursor-pointer"
                   >
-                    <span className="flex items-center gap-2">
-                      <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-                      All Tools
+                    <ButtonSurfaceFx action="all-tools" />
+                    <span aria-hidden="true" className="tt-btn-sweep pointer-events-none" />
+                    <span aria-hidden="true" className="tt-btn-border-trace pointer-events-none" />
+                    <span className="relative z-10 flex items-center gap-2">
+                      <AnimatedActionGlyph name="all-tools" size={18} />
+                      <span className="tt-btn-text">All Tools</span>
                     </span>
-                    <span className="text-[#2563EB] dark:text-[#60A5FA] tabular-nums">
+                    <span className="relative z-10 text-[#2563EB] dark:text-[#60A5FA] tabular-nums">
                       {TOOLS_LIST.length}
                     </span>
                   </button>
@@ -568,10 +580,14 @@ export const Header: React.FC = () => {
                       setActiveToolId('compiler');
                       setIsMobileMenuOpen(false);
                     }}
-                    className="p-3 rounded-xl border border-indigo-400/25 bg-indigo-500/10 text-left text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-2 cursor-pointer"
+                    data-tt-action="compiler"
+                    className="tt-nav-btn-fx tt-glyph-host p-3 rounded-xl border border-indigo-400/25 bg-indigo-500/10 text-left text-xs font-semibold text-indigo-700 dark:text-indigo-300 flex items-center gap-2 cursor-pointer"
                   >
-                    <Code2 className="w-4 h-4 shrink-0" />
-                    <span>Compiler</span>
+                    <ButtonSurfaceFx action="compiler" />
+                    <span aria-hidden="true" className="tt-btn-sweep pointer-events-none" />
+                    <span aria-hidden="true" className="tt-btn-border-trace pointer-events-none" />
+                    <AnimatedActionGlyph name="compiler" size={18} className="relative z-10" />
+                    <span className="tt-btn-text relative z-10">Compiler</span>
                   </button>
                   <button
                     type="button"
@@ -579,18 +595,26 @@ export const Header: React.FC = () => {
                       setActiveToolId('whiteboard');
                       setIsMobileMenuOpen(false);
                     }}
-                    className="p-3 rounded-xl border border-violet-400/25 bg-violet-500/10 text-left text-xs font-semibold text-violet-700 dark:text-violet-300 flex items-center gap-2 cursor-pointer"
+                    data-tt-action="whiteboard"
+                    className="tt-nav-btn-fx tt-glyph-host p-3 rounded-xl border border-violet-400/25 bg-violet-500/10 text-left text-xs font-semibold text-violet-700 dark:text-violet-300 flex items-center gap-2 cursor-pointer"
                   >
-                    <PenTool className="w-4 h-4 shrink-0" />
-                    <span>Whiteboard</span>
+                    <ButtonSurfaceFx action="whiteboard" />
+                    <span aria-hidden="true" className="tt-btn-sweep pointer-events-none" />
+                    <span aria-hidden="true" className="tt-btn-border-trace pointer-events-none" />
+                    <AnimatedActionGlyph name="whiteboard" size={18} className="relative z-10" />
+                    <span className="tt-btn-text relative z-10">Whiteboard</span>
                   </button>
                   <button
                     type="button"
                     onClick={goStudentTools}
-                    className="p-3 rounded-xl border border-amber-400/30 bg-amber-500/10 text-left text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-2 cursor-pointer col-span-2"
+                    data-tt-action="student"
+                    className="tt-nav-btn-fx tt-glyph-host p-3 rounded-xl border border-amber-400/30 bg-amber-500/10 text-left text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-2 cursor-pointer col-span-2"
                   >
-                    <GraduationCap className="w-4 h-4 shrink-0" />
-                    <span>Student Suite &amp; Portal Size Tools</span>
+                    <ButtonSurfaceFx action="student" />
+                    <span aria-hidden="true" className="tt-btn-sweep pointer-events-none" />
+                    <span aria-hidden="true" className="tt-btn-border-trace pointer-events-none" />
+                    <AnimatedActionGlyph name="student" size={18} className="relative z-10" />
+                    <span className="tt-btn-text relative z-10">Student Suite &amp; Portal Size Tools</span>
                   </button>
                 </div>
 

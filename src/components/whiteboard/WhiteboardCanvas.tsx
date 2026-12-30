@@ -52,6 +52,8 @@ interface WhiteboardCanvasProps {
   onDrawingActiveChange?: (isActive: boolean) => void;
   onPdfFileDropped?: (file: File, worldCoords: Point) => void;
   onImageFileDropped?: (file: File, worldCoords: Point) => void;
+  onBeforeStrokeStart?: (worldCoords: Point) => string;
+  getDefaultTextColor?: (worldCoords: Point) => string;
 }
 
 export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
@@ -85,6 +87,8 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   onDrawingActiveChange,
   onPdfFileDropped,
   onImageFileDropped,
+  onBeforeStrokeStart,
+  getDefaultTextColor,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const baseCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -113,6 +117,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   const lassoPointsRef = useRef<Point[] | null>(null);
   const [laserPoints, setLaserPoints] = useState<LaserPoint[]>([]);
   const [measureLine, setMeasureLine] = useState<MeasureLine | null>(null);
+  const snapGuidesRef = useRef<{ x: number[]; y: number[] }>({ x: [], y: [] });
 
   // Dragging / Resizing / Rotating selected elements
   const interactionModeRef = useRef<
@@ -149,18 +154,41 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
 
   // Inline Text Editor State
   const [editingText, setEditingText] = useState('');
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const isComposingRef = useRef(false);
+  const editingElementIdRef = useRef<string | null>(editingElementId);
+  const editingTextRef = useRef('');
+  const [isDragOver, setIsDragOver] = useState(false);
+  const dragDepthRef = useRef(0);
+  const lastDropSignatureRef = useRef<{ sig: string; ts: number }>({ sig: '', ts: 0 });
   const editingElement = board.elements.find((el) => el.id === editingElementId) || null;
+
+  useEffect(() => {
+    editingElementIdRef.current = editingElementId;
+  }, [editingElementId]);
+
+  useEffect(() => {
+    editingTextRef.current = editingText;
+  }, [editingText]);
 
   useEffect(() => {
     if (editingElement) {
       setEditingText(editingElement.text || '');
+      requestAnimationFrame(() => {
+        const ta = textareaRef.current;
+        if (ta) {
+          ta.focus();
+          const len = ta.value.length;
+          ta.setSelectionRange(len, len);
+        }
+      });
     }
-  }, [editingElement]);
+  }, [editingElementId]);
 
   // When activeTool changes, cleanly finish any active inline text editing
   useEffect(() => {
-    if (editingElementId) {
-      onFinishEditing(editingElementId, editingText);
+    if (editingElementIdRef.current) {
+      onFinishEditing(editingElementIdRef.current, editingTextRef.current);
     }
   }, [activeTool]);
 
@@ -234,11 +262,12 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         }
       },
       smoothingMode,
-      null
+      null,
+      editingElementId
     );
 
     requestBaseRef.current = null;
-  }, [board, selectedElements, smoothingMode]);
+  }, [board, selectedElements, smoothingMode, editingElementId]);
 
   // Active overlay canvas render: instantaneous 0-latency ink, eraser target ring, transient lasso/marquee
   const renderActiveCanvas = useCallback(() => {
@@ -277,11 +306,17 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       const eraserRadius = (eraserSize || 24) / 2;
       ctx.beginPath();
       ctx.arc(ePos.x, ePos.y, eraserRadius, 0, Math.PI * 2);
-      ctx.strokeStyle = isPointerDown ? '#f43f5e' : 'rgba(244, 63, 94, 0.75)';
+      ctx.strokeStyle = isPointerDown ? '#f43f5e' : 'rgba(244, 63, 94, 0.8)';
       ctx.lineWidth = 1.5 / viewport.zoom;
       ctx.fillStyle = isPointerDown ? 'rgba(244, 63, 94, 0.22)' : 'rgba(244, 63, 94, 0.08)';
       ctx.fill();
       ctx.stroke();
+
+      // Tiny precision center dot
+      ctx.beginPath();
+      ctx.arc(ePos.x, ePos.y, Math.max(1.2 / viewport.zoom, 0.6), 0, Math.PI * 2);
+      ctx.fillStyle = '#f43f5e';
+      ctx.fill();
     }
 
     // 3. Laser Pointer trails
@@ -302,6 +337,31 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     // 6. Freehand Lasso Trail
     if (lassoPoints && lassoPoints.length > 1) {
       WhiteboardRenderer.renderLasso(ctx, lassoPoints);
+    }
+
+    // Smart snapping alignment guides while dragging objects
+    if (snapGuidesRef.current.x.length > 0 || snapGuidesRef.current.y.length > 0) {
+      const worldLeft = -viewport.x / viewport.zoom;
+      const worldRight = worldLeft + rect.width / viewport.zoom;
+      const worldTop = -viewport.y / viewport.zoom;
+      const worldBottom = worldTop + rect.height / viewport.zoom;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.85)';
+      ctx.lineWidth = 1.25 / viewport.zoom;
+      ctx.setLineDash([5 / viewport.zoom, 4 / viewport.zoom]);
+      for (const gx of snapGuidesRef.current.x) {
+        ctx.beginPath();
+        ctx.moveTo(gx, worldTop);
+        ctx.lineTo(gx, worldBottom);
+        ctx.stroke();
+      }
+      for (const gy of snapGuidesRef.current.y) {
+        ctx.beginPath();
+        ctx.moveTo(worldLeft, gy);
+        ctx.lineTo(worldRight, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     ctx.restore();
@@ -443,10 +503,20 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     return () => clearInterval(timer);
   }, [laserPoints, renderCanvas]);
 
-  // Spacebar tracking for Pan mode
+  // Spacebar tracking for Pan mode (safely disabled while editing text or IME input)
   useEffect(() => {
+    const isEditable = (el: EventTarget | null) => {
+      if (!(el instanceof HTMLElement)) return false;
+      const tag = el.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (el.isContentEditable) return true;
+      return Boolean(el.closest('[contenteditable="true"], [role="textbox"]'));
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !e.repeat && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+      if (e.isComposing || e.keyCode === 229 || editingElementIdRef.current) return;
+      if (isEditable(e.target) || isEditable(document.activeElement)) return;
+      if (e.code === 'Space' && !e.repeat) {
         setIsSpacePressed(true);
       }
     };
@@ -617,6 +687,14 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
           ? Math.max(currentStrokeWidth * 3.5, 18)
           : currentStrokeWidth;
 
+      // Resolve surface-aware smart ink color ONCE before stroke starts (never mid-stroke!)
+      const strokeColorForThisSurface =
+        activeTool === 'highlighter'
+          ? currentStrokeColor
+          : onBeforeStrokeStart
+          ? onBeforeStrokeStart(worldPt)
+          : currentStrokeColor;
+
       const newEl: WhiteboardElement = {
         id: `el_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
         type: activeTool as any,
@@ -624,7 +702,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         y: worldPt.y,
         width: 0,
         height: 0,
-        strokeColor: currentStrokeColor,
+        strokeColor: strokeColorForThisSurface,
         strokeWidth: actualWidth,
         opacity: activeTool === 'highlighter' ? Math.min(currentOpacity, 0.45) : currentOpacity,
         zIndex: board.elements.length,
@@ -656,23 +734,28 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         return;
       }
 
+      const defaultTextColor = getDefaultTextColor ? getDefaultTextColor(worldPt) : currentStrokeColor;
+
       // Create new text element directly at click point
       const newTextEl: WhiteboardElement = {
         id: `el_txt_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
         type: 'text',
         x: snap(worldPt.x),
         y: snap(worldPt.y),
-        width: 180,
+        width: 140,
         height: 36,
-        strokeColor: currentStrokeColor,
+        strokeColor: defaultTextColor,
         strokeWidth: 1,
         opacity: currentOpacity,
-        fontSize: 18,
+        fontSize: 20,
+        fontFamily: '"Inter Variable", "Hind Siliguri", sans-serif',
+        lineHeight: 1.35,
+        textAlign: 'left',
         zIndex: board.elements.length,
         text: '',
       };
       onAddElement(newTextEl);
-      onSelectElements([]); // Remains unselected!
+      onSelectElements([]); // Remains unselected while typing!
       onStartEditing(newTextEl.id);
       setEditingText('');
       return;
@@ -873,15 +956,82 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       return;
     }
 
-    // Move Elements Mode
+    // Move Elements Mode (with subtle smart alignment snapping guides)
     if (interactionModeRef.current === 'move') {
-      const dx = worldPt.x - startPointerRef.current.x;
-      const dy = worldPt.y - startPointerRef.current.y;
+      let dx = worldPt.x - startPointerRef.current.x;
+      let dy = worldPt.y - startPointerRef.current.y;
+      const nextGuides: { x: number[]; y: number[] } = { x: [], y: [] };
+
+      if (!e.altKey && initialElementsSnapshotRef.current.length > 0) {
+        const snapThresh = 6 / board.viewport.zoom;
+        const movingIds = new Set(initialElementsSnapshotRef.current.map((el) => el.id));
+        const snaps = initialElementsSnapshotRef.current;
+        const bMinX = Math.min(...snaps.map((s) => Math.min(s.x, s.x + s.width)));
+        const bMaxX = Math.max(...snaps.map((s) => Math.max(s.x, s.x + s.width)));
+        const bMinY = Math.min(...snaps.map((s) => Math.min(s.y, s.y + s.height)));
+        const bMaxY = Math.max(...snaps.map((s) => Math.max(s.y, s.y + s.height)));
+        const movingBox =
+          Number.isFinite(bMinX) && Number.isFinite(bMaxX) && Number.isFinite(bMinY) && Number.isFinite(bMaxY)
+            ? { x: bMinX, y: bMinY, width: bMaxX - bMinX, height: bMaxY - bMinY }
+            : null;
+
+        if (movingBox) {
+          const mLeft = movingBox.x + dx;
+          const mRight = mLeft + movingBox.width;
+          const mCenterX = mLeft + movingBox.width / 2;
+          const mTop = movingBox.y + dy;
+          const mBottom = mTop + movingBox.height;
+          const mCenterY = mTop + movingBox.height / 2;
+
+          let bestSnapX: { delta: number; guide: number } | null = null;
+          let bestSnapY: { delta: number; guide: number } | null = null;
+
+          for (const other of board.elements) {
+            if (movingIds.has(other.id)) continue;
+            const ob = WhiteboardRenderer.getSelectionBounds([other]);
+            if (!ob) continue;
+
+            const targetsX = [ob.x, ob.x + ob.width / 2, ob.x + ob.width];
+            const sourcesX = [mLeft, mCenterX, mRight];
+            for (const tx of targetsX) {
+              for (const sx of sourcesX) {
+                const diff = tx - sx;
+                if (Math.abs(diff) <= snapThresh && (!bestSnapX || Math.abs(diff) < Math.abs(bestSnapX.delta))) {
+                  bestSnapX = { delta: diff, guide: tx };
+                }
+              }
+            }
+
+            const targetsY = [ob.y, ob.y + ob.height / 2, ob.y + ob.height];
+            const sourcesY = [mTop, mCenterY, mBottom];
+            for (const ty of targetsY) {
+              for (const sy of sourcesY) {
+                const diff = ty - sy;
+                if (Math.abs(diff) <= snapThresh && (!bestSnapY || Math.abs(diff) < Math.abs(bestSnapY.delta))) {
+                  bestSnapY = { delta: diff, guide: ty };
+                }
+              }
+            }
+          }
+
+          if (bestSnapX) {
+            dx += bestSnapX.delta;
+            nextGuides.x.push(bestSnapX.guide);
+          }
+          if (bestSnapY) {
+            dy += bestSnapY.delta;
+            nextGuides.y.push(bestSnapY.guide);
+          }
+        }
+      }
+
+      snapGuidesRef.current = nextGuides;
+      renderActiveCanvas();
 
       for (const snapEl of initialElementsSnapshotRef.current) {
         onUpdateElement(snapEl.id, {
-          x: snap(snapEl.x + dx),
-          y: snap(snapEl.y + dy),
+          x: nextGuides.x.length > 0 ? snapEl.x + dx : snap(snapEl.x + dx),
+          y: nextGuides.y.length > 0 ? snapEl.y + dy : snap(snapEl.y + dy),
         });
       }
       return;
@@ -1141,6 +1291,10 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       return;
     }
 
+    if (snapGuidesRef.current.x.length > 0 || snapGuidesRef.current.y.length > 0) {
+      snapGuidesRef.current = { x: [], y: [] };
+      renderActiveCanvas();
+    }
     interactionModeRef.current = 'none';
     activeHandleRef.current = null;
   };
@@ -1214,17 +1368,22 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     if (hitElement && (hitElement.type === 'text' || hitElement.type === 'sticky')) {
       onStartEditing(hitElement.id);
     } else if (!hitElement) {
+      const defaultTextColor = getDefaultTextColor ? getDefaultTextColor(worldPt) : currentStrokeColor;
       // Create new text element on double click
       const newEl: WhiteboardElement = {
         id: `el_txt_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
         type: 'text',
         x: snap(worldPt.x),
         y: snap(worldPt.y),
-        width: 180,
+        width: 140,
         height: 36,
-        strokeColor: currentStrokeColor,
+        strokeColor: defaultTextColor,
         strokeWidth: 1,
         opacity: 1,
+        fontSize: 20,
+        fontFamily: '"Inter Variable", "Hind Siliguri", sans-serif',
+        lineHeight: 1.35,
+        textAlign: 'left',
         zIndex: board.elements.length,
         text: '',
       };
@@ -1258,40 +1417,87 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   };
 
   // -------------------------------------------------------------
-  // Drag & Drop Image directly onto Canvas
+  // Drag & Drop Images / PDFs directly onto Canvas
   // -------------------------------------------------------------
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (Array.from(e.dataTransfer.types || []).includes('Files')) {
+      dragDepthRef.current += 1;
+      setIsDragOver(true);
+    }
+  };
+
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer) {
+      e.dataTransfer.dropEffect = 'copy';
+    }
+    if (!isDragOver && Array.from(e.dataTransfer.types || []).includes('Files')) {
+      setIsDragOver(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDragOver(false);
+    }
   };
 
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
+    e.stopPropagation();
+    dragDepthRef.current = 0;
+    setIsDragOver(false);
+
     const files = Array.from(e.dataTransfer.files);
     if (files.length === 0) return;
 
+    // Prevent accidental duplicate imports from double drop events
+    const sig = files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join('|');
+    const now = Date.now();
+    if (lastDropSignatureRef.current.sig === sig && now - lastDropSignatureRef.current.ts < 800) {
+      return;
+    }
+    lastDropSignatureRef.current = { sig, ts: now };
+
     const worldPt = screenToWorld(e.clientX, e.clientY);
 
-    // 1. Check for PDF Files
+    // 1. PDF Files (positioned cleanly at exact drop world coordinates, staggered if multiple)
     const pdfFiles = files.filter(
       (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
     );
     if (pdfFiles.length > 0 && onPdfFileDropped) {
-      for (const pdf of pdfFiles) {
-        onPdfFileDropped(pdf, worldPt);
-      }
-      return;
+      pdfFiles.forEach((pdf, idx) => {
+        onPdfFileDropped(pdf, {
+          x: Math.round(worldPt.x + idx * 60),
+          y: Math.round(worldPt.y + idx * 40),
+        });
+      });
     }
 
-    // 2. Check for Image Files
+    // 2. Image Files (organized staggered grid if multiple)
     const imageFiles = files.filter((f) => f.type.startsWith('image/'));
     if (imageFiles.length > 0) {
+      const cols = Math.ceil(Math.sqrt(imageFiles.length));
       if (onImageFileDropped) {
-        for (const img of imageFiles) {
-          onImageFileDropped(img, worldPt);
-        }
+        imageFiles.forEach((imgFile, i) => {
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          onImageFileDropped(imgFile, {
+            x: Math.round(worldPt.x + col * 48 + (pdfFiles.length > 0 ? 60 : 0)),
+            y: Math.round(worldPt.y + row * 48),
+          });
+        });
       } else {
         for (let i = 0; i < imageFiles.length; i++) {
           const file = imageFiles[i];
+          const col = i % cols;
+          const row = Math.floor(i / cols);
           const reader = new FileReader();
           reader.onload = (loadEvent) => {
             const dataUrl = loadEvent.target?.result as string;
@@ -1309,8 +1515,8 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
               const newEl: WhiteboardElement = {
                 id: `el_img_${Date.now()}_${i}`,
                 type: 'image',
-                x: worldPt.x + i * 20,
-                y: worldPt.y + i * 20,
+                x: Math.round(worldPt.x + col * 48),
+                y: Math.round(worldPt.y + row * 48),
                 width: w,
                 height: h,
                 strokeColor: '#6366f1',
@@ -1320,6 +1526,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
                 imageUrl: dataUrl,
                 naturalWidth: img.naturalWidth,
                 naturalHeight: img.naturalHeight,
+                aspectLocked: true,
               };
               onAddElement(newEl);
             };
@@ -1331,18 +1538,40 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     }
   };
 
-  // Calculate inline text editor position in screen space
+  // Calculate inline text editor position & auto-sizing in screen space (matches rendered canvas text)
   let editorStyle: React.CSSProperties | null = null;
+  let editorFontFamily = '"Inter Variable", "Hind Siliguri", sans-serif';
+  let editorFontSizePx = 20 * board.viewport.zoom;
+  let editorLineHeight = 1.35;
+
   if (editingElement) {
     const screenPt = worldToScreen(editingElement.x, editingElement.y);
+    const fontSize = editingElement.fontSize || 20;
+    editorFontFamily = editingElement.fontFamily || '"Inter Variable", "Hind Siliguri", sans-serif';
+    editorLineHeight = editingElement.lineHeight || 1.35;
+    editorFontSizePx = Math.max(10, fontSize * board.viewport.zoom);
+
+    const measured = WhiteboardRenderer.measureTextDimensions(
+      editingText || ' ',
+      fontSize,
+      editorFontFamily,
+      editingElement.bold,
+      editingElement.italic,
+      editorLineHeight
+    );
+
+    const minWorldW = editingElement.type === 'sticky' ? editingElement.width : Math.max(editingElement.width || 0, 120, measured.width + 20);
+    const minWorldH = editingElement.type === 'sticky' ? editingElement.height : Math.max(measured.height + 8, fontSize * editorLineHeight + 8);
+
     editorStyle = {
       position: 'absolute',
       left: `${screenPt.x}px`,
       top: `${screenPt.y}px`,
-      width: `${Math.max(editingElement.width * board.viewport.zoom, 180)}px`,
-      minHeight: `${Math.max(editingElement.height * board.viewport.zoom, 40)}px`,
+      width: `${Math.max(minWorldW * board.viewport.zoom, 100)}px`,
+      height: `${Math.max(minWorldH * board.viewport.zoom, 36)}px`,
       transformOrigin: 'top left',
-      zIndex: 60,
+      transform: editingElement.rotation ? `rotate(${editingElement.rotation}deg)` : undefined,
+      zIndex: 45,
     };
   }
 
@@ -1373,7 +1602,9 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     <div
       ref={containerRef}
       className="relative w-full h-full overflow-hidden select-none touch-none bg-slate-900"
+      onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
       {/* 1. Base Layer Canvas: Background grid, committed board elements, selection bounds */}
@@ -1396,28 +1627,75 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         onContextMenu={handleContextMenu}
       />
 
-      {/* Floating Inline Text Editor */}
+      {/* Drag & Drop Visual Indicator Overlay */}
+      {isDragOver && (
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-blue-600/12 backdrop-blur-[2px] border-2 border-dashed border-blue-500/80 transition-opacity duration-150">
+          <div className="tt-wb-glass px-6 py-4 rounded-2xl text-center space-y-1 shadow-2xl">
+            <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+              Drop images or PDFs onto the canvas
+            </p>
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              Placed directly at your cursor position
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Inline Text Editor (matches rendered text, IME-safe, shortcut-isolated) */}
       {editingElement && editorStyle && (
         <div style={editorStyle}>
           <textarea
+            ref={textareaRef}
+            data-wb-text-editor="true"
             value={editingText}
             onChange={(e) => setEditingText(e.target.value)}
-            onBlur={() => onFinishEditing(editingElement.id, editingText)}
+            onCompositionStart={() => {
+              isComposingRef.current = true;
+            }}
+            onCompositionEnd={() => {
+              isComposingRef.current = false;
+            }}
+            onBlur={(e) => {
+              const nextFocus = e.relatedTarget as HTMLElement | null;
+              if (nextFocus && nextFocus.closest('[data-wb-text-toolbar="true"]')) {
+                return;
+              }
+              onFinishEditing(editingElement.id, editingText);
+            }}
             onKeyDown={(e) => {
+              // Strictly keep ALL typing, shortcuts, copy/paste, Enter, Backspace, Delete inside text editor!
+              e.stopPropagation();
+              if (e.nativeEvent.isComposing || isComposingRef.current || e.keyCode === 229) {
+                return;
+              }
               if (e.key === 'Escape') {
+                e.preventDefault();
                 onFinishEditing(editingElement.id, editingText);
               }
             }}
-            placeholder="Type text..."
+            onKeyUp={(e) => e.stopPropagation()}
+            onCopy={(e) => e.stopPropagation()}
+            onCut={(e) => e.stopPropagation()}
+            onPaste={(e) => e.stopPropagation()}
+            placeholder="Type here..."
             autoFocus
-            className={`w-full h-full p-2 rounded-lg resize-none outline-none font-medium shadow-xl ${
+            spellCheck={false}
+            className={`w-full h-full resize-none outline-none overflow-hidden ${
               editingElement.type === 'sticky'
-                ? 'bg-amber-100 text-slate-900 border-2 border-amber-400'
-                : 'bg-slate-900/90 text-white border border-indigo-500/80 focus:ring-1 focus:ring-indigo-400'
+                ? 'p-3.5 rounded-lg bg-amber-100/95 text-slate-900 border-2 border-amber-400 shadow-lg'
+                : 'p-0 bg-transparent border border-dashed border-blue-500/70 rounded-md focus:border-blue-500'
             }`}
             style={{
-              fontSize: `${Math.max(14, (editingElement.fontSize || 18) * board.viewport.zoom)}px`,
-              lineHeight: 1.35,
+              fontFamily: editorFontFamily,
+              fontSize: `${editorFontSizePx}px`,
+              lineHeight: editorLineHeight,
+              fontWeight: editingElement.bold ? 700 : 400,
+              fontStyle: editingElement.italic ? 'italic' : 'normal',
+              textDecoration: editingElement.underline ? 'underline' : 'none',
+              textAlign: editingElement.textAlign || 'left',
+              color: editingElement.type === 'sticky' ? '#1e293b' : editingElement.strokeColor || '#000000',
+              caretColor: editingElement.type === 'sticky' ? '#0f172a' : editingElement.strokeColor || '#3b82f6',
+              opacity: editingElement.opacity ?? 1,
             }}
           />
         </div>

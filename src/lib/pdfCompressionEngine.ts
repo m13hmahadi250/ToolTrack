@@ -158,9 +158,10 @@ async function loadSafePdfJsDoc(inputBytes: Uint8Array): Promise<pdfjsLib.PDFDoc
   const safeCopy = new Uint8Array(inputBytes.length);
   safeCopy.set(inputBytes);
 
+  const version = (pdfjsLib as { version?: string }).version || '6.3.289';
   const loadingTask = pdfjsLib.getDocument({
     data: safeCopy,
-    cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/cmaps/',
+    cMapUrl: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${version}/cmaps/`,
     cMapPacked: true,
   });
 
@@ -227,27 +228,35 @@ export async function compressPdfEngine(
 
       if (res.ok) {
         const arr = await res.arrayBuffer();
-        const pdfBytes = new Uint8Array(arr);
-        const wasCompressed = res.headers.get('x-was-compressed') === 'true';
-        const isAlreadyOptimized = res.headers.get('x-already-optimized') === 'true';
-        const savedBytes = Number(res.headers.get('x-saved-bytes') || 0);
-        const savedPercent = Number(res.headers.get('x-saved-percent') || 0);
+        const serverPdfBytes = new Uint8Array(arr);
+        const serverOutputSize = serverPdfBytes.length;
+
+        // Enforce anti-bloat client-side: never trust headers blindly
+        const actuallySmaller = serverOutputSize > 0 && serverOutputSize < originalSizeBytes;
+        const pdfBytes = actuallySmaller ? serverPdfBytes : inputBytes;
         const outputSizeBytes = pdfBytes.length;
+        const wasCompressed = actuallySmaller;
+        const isAlreadyOptimized = !actuallySmaller;
+        const savedBytes = actuallySmaller ? originalSizeBytes - serverOutputSize : 0;
+        const savedPercent = actuallySmaller
+          ? Number(((savedBytes / originalSizeBytes) * 100).toFixed(1))
+          : 0;
 
         let statusMessage = '';
         if (wasCompressed) {
           statusMessage = `Optimized file size by ${savedPercent}% (${formatBytesReadable(savedBytes)} saved) while preserving searchable text and vector layouts.`;
-        } else if (isAlreadyOptimized) {
-          statusMessage = 'This PDF is already highly optimized. Document streams cannot be reduced further without loss of fidelity.';
         } else {
-          statusMessage = 'PDF processed successfully with verified structural integrity.';
+          statusMessage = 'This PDF is already highly optimized. Original file preserved to prevent size increase.';
         }
 
-        let docPageCount = 1;
-        try {
-          const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
-          docPageCount = doc.getPageCount();
-        } catch {}
+        const headerPageCount = Number(res.headers.get('x-page-count') || 0);
+        let docPageCount = headerPageCount > 0 ? headerPageCount : 1;
+        if (headerPageCount <= 0) {
+          try {
+            const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+            docPageCount = doc.getPageCount();
+          } catch {}
+        }
 
         if (options.onProgress) {
           options.onProgress(1.0, 'Optimization complete!', {
@@ -355,99 +364,85 @@ export async function compressPdfEngine(
       pass1ExceedsTarget);
 
   if (shouldRunPass2) {
+    let pdfJsDoc: pdfjsLib.PDFDocumentProxy | null = null;
     try {
       const { dpi, quality } = getCompressionSettings(preset, pageCount, options.targetSizeKb);
-      const pdfJsDoc = await loadSafePdfJsDoc(inputBytes);
-      const reencodedDoc = await PDFDocument.create();
+      pdfJsDoc = await loadSafePdfJsDoc(inputBytes);
 
-      for (let i = 1; i <= pageCount; i++) {
-        if (options.signal?.aborted) {
-          throw new DOMException('PDF compression cancelled by user', 'AbortError');
+      const renderDocAt = async (curDpi: number, curQuality: number, progressBase: number, progressSpan: number): Promise<Uint8Array> => {
+        const outDoc = await PDFDocument.create();
+        for (let i = 1; i <= pageCount; i++) {
+          if (options.signal?.aborted) {
+            throw new DOMException('PDF compression cancelled by user', 'AbortError');
+          }
+          if (options.onProgress) {
+            options.onProgress(
+              progressBase + (i / pageCount) * progressSpan,
+              `Compacting and downsampling page ${i} of ${pageCount}...`,
+              { page: i, totalPages: pageCount, phase: 'pages' }
+            );
+          }
+          const page = await pdfJsDoc!.getPage(i);
+          try {
+            const { bytes: jpegData, width: origWidth, height: origHeight } = await renderPageToJpeg(
+              page,
+              curDpi,
+              curQuality
+            );
+            const embeddedImage = await outDoc.embedJpg(jpegData);
+            const newPage = outDoc.addPage([origWidth, origHeight]);
+            newPage.drawImage(embeddedImage, {
+              x: 0,
+              y: 0,
+              width: origWidth,
+              height: origHeight,
+            });
+          } finally {
+            try {
+              page.cleanup();
+            } catch {}
+          }
         }
+        if (options.removeMetadata !== false) {
+          outDoc.setProducer('ToolTrack PDF Engine');
+          outDoc.setCreator('ToolTrack');
+        }
+        return await outDoc.save({ useObjectStreams: true });
+      };
 
-        if (options.onProgress) {
-          const pct = 0.2 + (i / pageCount) * 0.72;
-          options.onProgress(
-            pct,
-            `Compacting and downsampling page ${i} of ${pageCount}...`,
-            {
-              page: i,
+      rasterBytes = await renderDocAt(dpi, quality, 0.2, 0.55);
+
+      // Iterative target-size calibration ladder (works for any page count)
+      if (targetBytes > 0 && rasterBytes.length > targetBytes) {
+        const steps = [
+          { d: Math.max(72, Math.round(dpi * 0.80)), q: Math.max(0.36, quality * 0.72) },
+          { d: Math.max(60, Math.round(dpi * 0.65)), q: Math.max(0.30, quality * 0.58) },
+          { d: Math.max(48, Math.round(dpi * 0.50)), q: Math.max(0.24, quality * 0.45) },
+        ];
+        for (const step of steps) {
+          if (rasterBytes.length <= targetBytes) break;
+          if (options.onProgress) {
+            options.onProgress(0.82, 'Calibrating quality to meet target size limit...', {
+              page: pageCount,
               totalPages: pageCount,
               phase: 'pages',
-            }
-          );
-        }
-
-        const page = await pdfJsDoc.getPage(i);
-        const { bytes: jpegData, width: origWidth, height: origHeight } = await renderPageToJpeg(
-          page,
-          dpi,
-          quality
-        );
-
-        const embeddedImage = await reencodedDoc.embedJpg(jpegData);
-        const newPage = reencodedDoc.addPage([origWidth, origHeight]);
-        newPage.drawImage(embeddedImage, {
-          x: 0,
-          y: 0,
-          width: origWidth,
-          height: origHeight,
-        });
-      }
-
-      if (options.removeMetadata !== false) {
-        reencodedDoc.setProducer('ToolTrack PDF Engine');
-        reencodedDoc.setCreator('ToolTrack');
-      }
-
-      rasterBytes = await reencodedDoc.save({ useObjectStreams: true });
-
-      // Adaptive second pass: If targetSizeKb is requested and output is STILL too large,
-      // try a lower quality pass to fit strictly under the user's limit
-      if (
-        targetBytes > 0 &&
-        rasterBytes.length > targetBytes &&
-        quality > 0.45 &&
-        pageCount <= 12
-      ) {
-        if (options.signal?.aborted) {
-          throw new DOMException('PDF compression cancelled by user', 'AbortError');
-        }
-
-        if (options.onProgress) {
-          options.onProgress(0.9, 'Calibrating quality to meet target portal limit...', {
-            page: pageCount,
-            totalPages: pageCount,
-            phase: 'pages',
-          });
-        }
-        const lowerDoc = await PDFDocument.create();
-        const lowerDpi = Math.max(80, Math.round(dpi * 0.8));
-        const lowerQuality = Math.max(0.38, quality * 0.72);
-
-        for (let i = 1; i <= pageCount; i++) {
-          const page = await pdfJsDoc.getPage(i);
-          const { bytes: jpegData, width: origWidth, height: origHeight } = await renderPageToJpeg(
-            page,
-            lowerDpi,
-            lowerQuality
-          );
-          const embeddedImage = await lowerDoc.embedJpg(jpegData);
-          const newPage = lowerDoc.addPage([origWidth, origHeight]);
-          newPage.drawImage(embeddedImage, {
-            x: 0,
-            y: 0,
-            width: origWidth,
-            height: origHeight,
-          });
-        }
-        const lowerBytes = await lowerDoc.save({ useObjectStreams: true });
-        if (lowerBytes.length < rasterBytes.length) {
-          rasterBytes = lowerBytes;
+            });
+          }
+          const cand = await renderDocAt(step.d, step.q, 0.76, 0.14);
+          if (cand.length < rasterBytes.length) {
+            rasterBytes = cand;
+          }
         }
       }
     } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') throw err;
       console.warn('PDF.js raster compression pass failed, falling back to Pass 1:', err);
+    } finally {
+      if (pdfJsDoc) {
+        try {
+          await pdfJsDoc.loadingTask.destroy();
+        } catch {}
+      }
     }
   }
 
@@ -485,13 +480,15 @@ export async function compressPdfEngine(
     } else if (preset === 'maximum' || preset === 'strong') {
       selectedCandidate = rasterBytes.length < pass1Bytes.length ? rasterBytes : pass1Bytes;
     } else if (preset === 'balanced') {
-      // Prefer raster if it achieved at least 10% better reduction than pass1
-      if (rasterBytes.length < pass1Bytes.length * 0.9) {
+      // Preserve searchable text/vectors unless raster achieves at least 25% extra savings over Pass 1
+      if (rasterBytes.length < originalSizeBytes && rasterBytes.length < pass1Bytes.length * 0.75) {
         selectedCandidate = rasterBytes;
       } else if (pass1Bytes.length < originalSizeBytes) {
         selectedCandidate = pass1Bytes;
-      } else {
+      } else if (rasterBytes.length < originalSizeBytes) {
         selectedCandidate = rasterBytes;
+      } else {
+        selectedCandidate = null;
       }
     } else {
       // High preset: prefer pass 1 (keeps vector text crisp) if it achieved any savings

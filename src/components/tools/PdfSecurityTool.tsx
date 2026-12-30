@@ -86,6 +86,7 @@ export const PdfSecurityTool: React.FC = () => {
 
   const inspectPdf = async (targetFile: File, pass = '') => {
     setInspectLoading(true);
+    setErrorMessage(null);
     try {
       const buffer = await targetFile.arrayBuffer();
       const res = await fetch('/api/pdf-security/inspect', {
@@ -96,15 +97,19 @@ export const PdfSecurityTool: React.FC = () => {
         },
         body: buffer,
       });
-      if (res.ok) {
-        const data: SecurityInspectResult = await res.json();
-        setInspectResult(data);
-        if (data.metadata) {
-          setMetadataBefore(data.metadata);
-        }
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({ error: 'Unable to inspect PDF security properties.' }));
+        throw new Error(errJson.error || 'Unable to inspect PDF security properties.');
       }
-    } catch (err) {
+      const data: SecurityInspectResult = await res.json();
+      setInspectResult(data);
+      if (data.metadata) {
+        setMetadataBefore(data.metadata);
+      }
+    } catch (err: unknown) {
       console.error('Inspect error:', err);
+      const msg = String(err).replace('Error: ', '');
+      setErrorMessage(msg);
     } finally {
       setInspectLoading(false);
     }

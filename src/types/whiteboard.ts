@@ -99,6 +99,7 @@ export interface WhiteboardElement {
   italic?: boolean;
   underline?: boolean;
   textAlign?: 'left' | 'center' | 'right';
+  lineHeight?: number;
   textBackground?: string;
 
   // Image specific
@@ -158,6 +159,8 @@ export interface WhiteboardBoard {
   elements: WhiteboardElement[];
   frames?: FrameItem[];
   pdfDocuments?: WhiteboardPdfDocument[];
+  autoInkEnabled?: boolean;
+  surfaceInkPrefs?: Record<string, { color: string; manual: boolean }>;
 }
 
 export interface LaserPoint {

@@ -198,49 +198,58 @@ export async function exportWhiteboard(
     });
   };
 
-  // Export raster image formats
-  if (format === 'png') {
-    const blob = await canvasToBlobSafe(exportCanvas, 'image/png');
-    return { blob, fileName: `${cleanTitle}-${quality}.png` };
+  try {
+    // Export raster image formats
+    if (format === 'png') {
+      const blob = await canvasToBlobSafe(exportCanvas, 'image/png');
+      return { blob, fileName: `${cleanTitle}-${quality}.png` };
+    }
+
+    if (format === 'jpg') {
+      const blob = await canvasToBlobSafe(exportCanvas, 'image/jpeg', 0.92);
+      return { blob, fileName: `${cleanTitle}-${quality}.jpg` };
+    }
+
+    // Export to PDF using pdf-lib (use JPEG for opaque backgrounds to prevent massive PNG bloat)
+    if (format === 'pdf') {
+      const pdfDoc = await PDFDocument.create();
+      const usePng = !includeBackground;
+      const imgDataUrl = usePng
+        ? exportCanvas.toDataURL('image/png')
+        : exportCanvas.toDataURL('image/jpeg', 0.90);
+      const embeddedImg = usePng
+        ? await pdfDoc.embedPng(imgDataUrl)
+        : await pdfDoc.embedJpg(imgDataUrl);
+
+      // Standard points (72 DPI)
+      const pageW = Math.max(bounds.width * 0.75, 400);
+      const pageH = Math.max(bounds.height * 0.75, 300);
+
+      const page = pdfDoc.addPage([pageW, pageH]);
+      page.drawImage(embeddedImg, {
+        x: 0,
+        y: 0,
+        width: pageW,
+        height: pageH,
+      });
+
+      const pdfBytes = await pdfDoc.save({ useObjectStreams: true });
+      const blob = new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' });
+      return { blob, fileName: `${cleanTitle}.pdf` };
+    }
+
+    // SVG Export
+    if (format === 'svg') {
+      const svgContent = generateSvg(sorted, bounds, board.backgroundColor, includeBackground);
+      const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+      return { blob, fileName: `${cleanTitle}.svg` };
+    }
+
+    throw new Error(`Unsupported format: ${format}`);
+  } finally {
+    exportCanvas.width = 0;
+    exportCanvas.height = 0;
   }
-
-  if (format === 'jpg') {
-    const blob = await canvasToBlobSafe(exportCanvas, 'image/jpeg', 0.95);
-    return { blob, fileName: `${cleanTitle}-${quality}.jpg` };
-  }
-
-  // Export to PDF using pdf-lib
-  if (format === 'pdf') {
-    const imgDataUrl = exportCanvas.toDataURL('image/png');
-    const pdfDoc = await PDFDocument.create();
-    const pngImage = await pdfDoc.embedPng(imgDataUrl);
-
-    // Standard points (72 DPI)
-    const pageW = Math.max(bounds.width * 0.75, 400);
-    const pageH = Math.max(bounds.height * 0.75, 300);
-
-    const page = pdfDoc.addPage([pageW, pageH]);
-    page.drawImage(pngImage, {
-      x: 0,
-      y: 0,
-      width: pageW,
-      height: pageH,
-    });
-
-    const pdfBytes = await pdfDoc.save();
-    // Uint8Array is directly assignable to BlobPart in standard DOM typings
-    const blob = new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' });
-    return { blob, fileName: `${cleanTitle}.pdf` };
-  }
-
-  // SVG Export
-  if (format === 'svg') {
-    const svgContent = generateSvg(sorted, bounds, board.backgroundColor, includeBackground);
-    const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
-    return { blob, fileName: `${cleanTitle}.svg` };
-  }
-
-  throw new Error(`Unsupported format: ${format}`);
 }
 
 /**
@@ -253,64 +262,102 @@ function generateSvg(
   includeBackground: boolean
 ): string {
   let innerElements = '';
+  const defs: string[] = [];
 
   if (includeBackground) {
-    innerElements += `<rect width="${bounds.width}" height="${bounds.height}" fill="${bgColor}" />\n`;
+    innerElements += `<rect width="${bounds.width}" height="${bounds.height}" fill="${escapeXml(bgColor)}" />\n`;
   }
+
+  const arrowMarkerIds = new Map<string, { start?: string; end?: string }>();
+  const getArrowMarker = (color: string, side: 'start' | 'end'): string => {
+    const existing = arrowMarkerIds.get(color) || {};
+    if (existing[side]) return existing[side]!;
+    const id = `arrow_${side}_${arrowMarkerIds.size}_${color.replace(/[^a-zA-Z0-9]/g, '')}`;
+    if (side === 'end') {
+      defs.push(
+        `<marker id="${id}" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">` +
+          `<path d="M0,0 L0,6 L9,3 z" fill="${escapeXml(color)}" /></marker>`
+      );
+    } else {
+      defs.push(
+        `<marker id="${id}" markerWidth="10" markerHeight="10" refX="1" refY="3" orient="auto" markerUnits="strokeWidth">` +
+          `<path d="M9,0 L9,6 L0,3 z" fill="${escapeXml(color)}" /></marker>`
+      );
+    }
+    existing[side] = id;
+    arrowMarkerIds.set(color, existing);
+    return id;
+  };
 
   for (const el of elements) {
     const relX = el.x - bounds.x;
     const relY = el.y - bounds.y;
     const stroke = el.strokeColor || '#ffffff';
+    const strokeEsc = escapeXml(stroke);
     const strokeW = el.strokeWidth || 2;
-    const fill = el.fillColor || 'none';
+    const fillEsc = escapeXml(el.fillColor || 'none');
     const opacity = el.opacity ?? 1;
 
     const isDashed = el.strokeStyle === 'dashed' ? ' stroke-dasharray="8,6"' : el.strokeStyle === 'dotted' ? ' stroke-dasharray="3,5"' : '';
 
     if (el.type === 'rectangle') {
-      innerElements += `<rect x="${relX}" y="${relY}" width="${el.width}" height="${el.height}" stroke="${stroke}" stroke-width="${strokeW}" fill="${fill}" opacity="${opacity}"${isDashed} />\n`;
+      innerElements += `<rect x="${relX}" y="${relY}" width="${el.width}" height="${el.height}" stroke="${strokeEsc}" stroke-width="${strokeW}" fill="${fillEsc}" opacity="${opacity}"${isDashed} />\n`;
     } else if (el.type === 'rounded_rectangle') {
-      innerElements += `<rect x="${relX}" y="${relY}" width="${el.width}" height="${el.height}" rx="12" ry="12" stroke="${stroke}" stroke-width="${strokeW}" fill="${fill}" opacity="${opacity}"${isDashed} />\n`;
+      innerElements += `<rect x="${relX}" y="${relY}" width="${el.width}" height="${el.height}" rx="12" ry="12" stroke="${strokeEsc}" stroke-width="${strokeW}" fill="${fillEsc}" opacity="${opacity}"${isDashed} />\n`;
     } else if (el.type === 'circle') {
       const cx = relX + el.width / 2;
       const cy = relY + el.height / 2;
-      innerElements += `<ellipse cx="${cx}" cy="${cy}" rx="${Math.abs(el.width / 2)}" ry="${Math.abs(el.height / 2)}" stroke="${stroke}" stroke-width="${strokeW}" fill="${fill}" opacity="${opacity}"${isDashed} />\n`;
+      innerElements += `<ellipse cx="${cx}" cy="${cy}" rx="${Math.abs(el.width / 2)}" ry="${Math.abs(el.height / 2)}" stroke="${strokeEsc}" stroke-width="${strokeW}" fill="${fillEsc}" opacity="${opacity}"${isDashed} />\n`;
     } else if (el.type === 'diamond') {
       const p1 = `${relX + el.width / 2},${relY}`;
       const p2 = `${relX + el.width},${relY + el.height / 2}`;
       const p3 = `${relX + el.width / 2},${relY + el.height}`;
       const p4 = `${relX},${relY + el.height / 2}`;
-      innerElements += `<polygon points="${p1} ${p2} ${p3} ${p4}" stroke="${stroke}" stroke-width="${strokeW}" fill="${fill}" opacity="${opacity}"${isDashed} />\n`;
+      innerElements += `<polygon points="${p1} ${p2} ${p3} ${p4}" stroke="${strokeEsc}" stroke-width="${strokeW}" fill="${fillEsc}" opacity="${opacity}"${isDashed} />\n`;
     } else if (el.type === 'triangle') {
       const p1 = `${relX + el.width / 2},${relY}`;
       const p2 = `${relX + el.width},${relY + el.height}`;
       const p3 = `${relX},${relY + el.height}`;
-      innerElements += `<polygon points="${p1} ${p2} ${p3}" stroke="${stroke}" stroke-width="${strokeW}" fill="${fill}" opacity="${opacity}"${isDashed} />\n`;
+      innerElements += `<polygon points="${p1} ${p2} ${p3}" stroke="${strokeEsc}" stroke-width="${strokeW}" fill="${fillEsc}" opacity="${opacity}"${isDashed} />\n`;
     } else if (el.type === 'line' || el.type === 'arrow' || el.type === 'double_arrow') {
-      innerElements += `<line x1="${relX}" y1="${relY}" x2="${relX + el.width}" y2="${relY + el.height}" stroke="${stroke}" stroke-width="${strokeW}" opacity="${opacity}"${isDashed} stroke-linecap="round" />\n`;
+      const mStart = el.type === 'double_arrow' ? ` marker-start="url(#${getArrowMarker(stroke, 'start')})"` : '';
+      const mEnd = el.type === 'arrow' || el.type === 'double_arrow' ? ` marker-end="url(#${getArrowMarker(stroke, 'end')})"` : '';
+      innerElements += `<line x1="${relX}" y1="${relY}" x2="${relX + el.width}" y2="${relY + el.height}" stroke="${strokeEsc}" stroke-width="${strokeW}" opacity="${opacity}"${isDashed}${mStart}${mEnd} stroke-linecap="round" />\n`;
     } else if (el.type === 'image' && el.imageUrl) {
-      innerElements += `<image href="${el.imageUrl}" x="${relX}" y="${relY}" width="${el.width}" height="${el.height}" opacity="${opacity}" preserveAspectRatio="none" />\n`;
+      innerElements += `<image href="${escapeXml(el.imageUrl)}" x="${relX}" y="${relY}" width="${el.width}" height="${el.height}" opacity="${opacity}" preserveAspectRatio="none" />\n`;
     } else if (el.type === 'sticky') {
-      const stickyBg = el.fillColor || '#fef08a';
+      const stickyBg = escapeXml(el.fillColor || '#fef08a');
       innerElements += `<rect x="${relX}" y="${relY}" width="${el.width}" height="${el.height}" rx="6" ry="6" fill="${stickyBg}" stroke="rgba(0,0,0,0.1)" stroke-width="1" opacity="${opacity}" />\n`;
-      innerElements += `<text x="${relX + 12}" y="${relY + 24}" fill="#1e293b" font-size="14" font-family="sans-serif">${escapeXml(el.text || '')}</text>\n`;
+      const lines = (el.text || '').split('\n');
+      innerElements += `<text x="${relX + 12}" y="${relY + 24}" fill="#1e293b" font-size="14" font-family="sans-serif">`;
+      lines.forEach((line, idx) => {
+        innerElements += `<tspan x="${relX + 12}" dy="${idx === 0 ? 0 : 19}">${escapeXml(line)}</tspan>`;
+      });
+      innerElements += `</text>\n`;
     } else if (el.type === 'text') {
-      innerElements += `<text x="${relX}" y="${relY + (el.fontSize || 20)}" fill="${stroke}" font-size="${el.fontSize || 20}" font-family="sans-serif">${escapeXml(el.text || '')}</text>\n`;
+      const fs = el.fontSize || 20;
+      const lh = Math.round(fs * 1.3);
+      const lines = (el.text || '').split('\n');
+      innerElements += `<text x="${relX}" y="${relY + fs}" fill="${strokeEsc}" font-size="${fs}" font-family="sans-serif">`;
+      lines.forEach((line, idx) => {
+        innerElements += `<tspan x="${relX}" dy="${idx === 0 ? 0 : lh}">${escapeXml(line)}</tspan>`;
+      });
+      innerElements += `</text>\n`;
     } else if (el.type === 'pencil' || el.type === 'pen' || el.type === 'highlighter') {
       if (el.points && el.points.length > 0) {
         const pathData = el.points
           .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x - bounds.x} ${p.y - bounds.y}`)
           .join(' ');
         const hlOpacity = el.type === 'highlighter' ? 0.35 : opacity;
-        innerElements += `<path d="${pathData}" stroke="${stroke}" stroke-width="${strokeW}" fill="none" opacity="${hlOpacity}" stroke-linecap="round" stroke-linejoin="round" />\n`;
+        innerElements += `<path d="${pathData}" stroke="${strokeEsc}" stroke-width="${strokeW}" fill="none" opacity="${hlOpacity}" stroke-linecap="round" stroke-linejoin="round" />\n`;
       }
     }
   }
 
+  const defsBlock = defs.length > 0 ? `<defs>\n${defs.join('\n')}\n</defs>\n` : '';
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${bounds.width}" height="${bounds.height}" viewBox="0 0 ${bounds.width} ${bounds.height}">
-${innerElements}
+${defsBlock}${innerElements}
 </svg>`;
 }
 

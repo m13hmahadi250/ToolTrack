@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Search,
   ArrowRight,
@@ -20,10 +20,13 @@ import { getIconComponent } from '../common/MegaMenu';
 import { GlobalToolSearch } from '../common/GlobalToolSearch';
 import { searchTools, getCategoryLabel } from '../../lib/searchEngine';
 import { getToolAccent, getAccentByKey, type CategoryAccentKey } from '../../lib/categoryAccents';
+import { useSearchShortcutLabel } from '../../lib/platform';
 import { ToolCardSkeletonGrid } from '../common/SkeletonLoader';
 import { HeroShowcase } from './HeroShowcase';
 import { FeaturedBentoGrid } from './FeaturedBentoGrid';
 import { FlagshipSuites } from './FlagshipSuites';
+import { MagneticButton } from '../common/InteractiveButton';
+import { AnimatedActionGlyph } from '../common/AnimatedActionGlyphs';
 
 const DEFAULT_QUICK_ACCESS_IDS = [
   'compress-pdf',
@@ -46,6 +49,8 @@ export const HomePage: React.FC = () => {
   } = useToolTrack();
 
   const shouldReduceMotion = useReducedMotion();
+  const shortcutLabel = useSearchShortcutLabel();
+  const heroSpotlightRef = useRef<HTMLDivElement>(null);
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [isSwitchingCategory, setIsSwitchingCategory] = useState(false);
   const [directoryFilter, setDirectoryFilter] = useState('');
@@ -212,7 +217,21 @@ export const HomePage: React.FC = () => {
       {/* ================================================================= */}
       {/* 1. ASYMMETRIC SPLIT-SCREEN HERO                                   */}
       {/* ================================================================= */}
-      <section className="relative overflow-x-clip border-b border-[#E2E8F0]/70 dark:border-[#1F2A3E]/70 tt-ambient-hero">
+      <section
+        onMouseMove={(e) => {
+          if (shouldReduceMotion || !heroSpotlightRef.current) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          heroSpotlightRef.current.style.setProperty('--mx', `${(((e.clientX - rect.left) / rect.width) * 100).toFixed(1)}%`);
+          heroSpotlightRef.current.style.setProperty('--my', `${(((e.clientY - rect.top) / rect.height) * 100).toFixed(1)}%`);
+        }}
+        className="relative overflow-x-clip border-b border-[#E2E8F0]/70 dark:border-[#1F2A3E]/70 tt-ambient-hero"
+      >
+        {/* Cursor-responsive ambient light */}
+        <div
+          ref={heroSpotlightRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 tt-hero-spotlight transition-opacity duration-300"
+        />
         {/* Subtle hairline background pattern */}
         <div
           aria-hidden="true"
@@ -265,22 +284,26 @@ export const HomePage: React.FC = () => {
 
               {/* Primary & Secondary CTAs */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
+                <MagneticButton
                   onClick={scrollToDirectory}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-[14px] sm:text-[15px] shadow-[0_10px_24px_-10px_rgba(37,99,235,0.65)] transition cursor-pointer whitespace-nowrap"
+                  glyph="all-tools"
+                  glyphPosition="left"
+                  glyphSize={20}
+                  strength={7}
+                  className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-[14px] sm:text-[15px] shadow-[0_10px_24px_-10px_rgba(37,99,235,0.65)] hover:shadow-[0_14px_30px_-10px_rgba(37,99,235,0.75)] cursor-pointer whitespace-nowrap"
                 >
-                  <span>Explore all tools</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
+                  Explore all tools
+                </MagneticButton>
+                <MagneticButton
                   onClick={() => setActiveToolId('compiler')}
-                  className="tt-glass-control inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-[#0F172A] dark:text-[#F8FAFC] font-semibold text-[14px] sm:text-[15px] cursor-pointer whitespace-nowrap"
+                  glyph="compiler"
+                  glyphPosition="left"
+                  glyphSize={20}
+                  strength={6}
+                  className="tt-glass-control inline-flex items-center justify-center px-5 py-3 rounded-xl text-[#0F172A] dark:text-[#F8FAFC] font-semibold text-[14px] sm:text-[15px] cursor-pointer whitespace-nowrap"
                 >
-                  <Code2 className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
-                  <span>Open Compiler</span>
-                </button>
+                  Open Compiler
+                </MagneticButton>
               </div>
 
               {/* Honest Trust Line (no fake stats or pill soup) */}
@@ -315,7 +338,13 @@ export const HomePage: React.FC = () => {
         {/* ================================================================= */}
         {/* 2. QUICK ACCESS, RECENTLY USED & FAVORITES                        */}
         {/* ================================================================= */}
-        <section className="space-y-5">
+        <motion.section
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+          className="space-y-5"
+        >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               {recentTools.length > 0 ? (
@@ -332,10 +361,10 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={clearRecentTools}
-                className="text-xs text-[#475569] dark:text-[#AAB6CC] hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center gap-1 cursor-pointer transition"
+                className="tt-glyph-host text-xs text-[#475569] dark:text-[#AAB6CC] hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center gap-1.5 cursor-pointer transition"
               >
-                <Trash2 className="w-3 h-3" />
-                Clear history
+                <AnimatedActionGlyph name="delete" size={14} />
+                <span>Clear history</span>
               </button>
             )}
           </div>
@@ -398,7 +427,7 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
           )}
-        </section>
+        </motion.section>
 
         {/* ================================================================= */}
         {/* 3. FEATURED TOOLS BENTO GRID                                      */}
@@ -511,16 +540,18 @@ export const HomePage: React.FC = () => {
                   Try another keyword or clear your filter to browse all tools.
                 </p>
               </div>
-              <button
-                type="button"
+              <MagneticButton
                 onClick={() => {
                   setDirectoryFilter('');
                   setActiveCategory('all');
                 }}
-                className="px-4 py-2 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-xs font-semibold transition cursor-pointer"
+                glyph="all-tools"
+                glyphSize={14}
+                strength={3}
+                className="px-4 py-2 rounded-xl bg-[#2563EB] text-white hover:bg-[#1D4ED8] text-xs font-semibold cursor-pointer"
               >
                 Show all tools
-              </button>
+              </MagneticButton>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -548,22 +579,24 @@ export const HomePage: React.FC = () => {
                         <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${accent.iconBg} ${accent.iconText}`}>
                           <Icon className="w-4 h-4" />
                         </div>
-                        <button
+                        <motion.button
                           type="button"
+                          whileTap={shouldReduceMotion ? undefined : { scale: 0.78 }}
                           onClick={(e) => {
                             e.stopPropagation();
                             toggleFavoriteTool(tool.id);
                           }}
-                          className="p-1.5 rounded-md text-[#475569]/45 dark:text-[#AAB6CC]/45 hover:text-amber-500 transition cursor-pointer"
+                          className="tt-glyph-host p-1.5 rounded-md text-[#475569]/50 dark:text-[#AAB6CC]/50 hover:text-amber-500 transition cursor-pointer"
                           title={isFav ? 'Remove from favorites' : 'Pin to favorites'}
                           aria-label={isFav ? `Remove ${tool.name} from favorites` : `Add ${tool.name} to favorites`}
                         >
-                          <Star
-                            className={`w-3.5 h-3.5 ${
-                              isFav ? 'fill-amber-400 text-amber-500' : ''
-                            }`}
+                          <AnimatedActionGlyph
+                            name="favorites"
+                            size={15}
+                            active={isFav}
+                            className={isFav ? 'text-amber-500' : ''}
                           />
-                        </button>
+                        </motion.button>
                       </div>
 
                       <div>
@@ -618,7 +651,7 @@ export const HomePage: React.FC = () => {
                 No sign-up or clutter
               </h3>
               <p className="text-xs sm:text-sm text-[#475569] dark:text-[#AAB6CC] leading-relaxed">
-                Open any tool directly, save favorites locally in your browser, and jump across tasks with Command-K search.
+                Open any tool directly, save favorites locally in your browser, and jump across tasks with {shortcutLabel} search.
               </p>
             </div>
 
@@ -669,11 +702,22 @@ export const HomePage: React.FC = () => {
                       }`}
                     />
                   </button>
-                  {isOpen && (
-                    <div className="px-5 pb-4 text-xs sm:text-sm text-[#475569] dark:text-[#AAB6CC] leading-relaxed">
-                      {faq.a}
-                    </div>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        key="content"
+                        initial={shouldReduceMotion ? { opacity: 1 } : { height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="px-5 pb-4 text-xs sm:text-sm text-[#475569] dark:text-[#AAB6CC] leading-relaxed">
+                          {faq.a}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}

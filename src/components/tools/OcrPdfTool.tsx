@@ -111,7 +111,7 @@ export const OcrPdfTool: React.FC = () => {
           Optical Character Recognition (OCR)
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          Recognize scanned documents and raster images into searchable text in your browser. Supports English, Bengali, and Arabic.
+          Recognize scanned documents and raster images into searchable text in your browser. Supports English, Bengali, Bengali + English, and Arabic.
         </p>
       </div>
 
@@ -154,7 +154,7 @@ export const OcrPdfTool: React.FC = () => {
                 <span>Document language</span>
               </label>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 {OCR_LANGUAGES.map((langItem) => (
                   <button
                     key={langItem.id}

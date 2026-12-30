@@ -110,6 +110,12 @@ interface WhiteboardPropertiesPanelProps {
   onRestoreImageOriginalSize?: (el: WhiteboardElement) => void;
   onSetImageAsBackground?: (el: WhiteboardElement) => void;
   onClearCanvas?: () => void;
+  // Smart Auto Ink preferences
+  autoInkEnabled?: boolean;
+  onToggleAutoInk?: () => void;
+  onResetAutoInk?: () => void;
+  recentColors?: string[];
+  activeSurfaceLabel?: string;
 }
 
 const COLOR_SWATCHES = [
@@ -190,6 +196,11 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
   onRestoreImageOriginalSize,
   onSetImageAsBackground,
   onClearCanvas,
+  autoInkEnabled = true,
+  onToggleAutoInk,
+  onResetAutoInk,
+  recentColors = [],
+  activeSurfaceLabel,
 }) => {
   const hasSelection = selectedElements.length > 0;
   const singleElement = hasSelection && selectedElements.length === 1 ? selectedElements[0] : null;
@@ -223,7 +234,7 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
     });
   };
 
-  const isTextElement = singleElement?.type === 'text';
+  const isTextElement = singleElement?.type === 'text' || (!hasSelection && activeTool === 'text');
   const isStickyElement = singleElement?.type === 'sticky';
   const isImageElement = singleElement?.type === 'image' && !singleElement?.pdfDocumentId;
   const isPdfElement = singleElement?.type === 'image' && Boolean(singleElement?.pdfDocumentId);
@@ -973,6 +984,62 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
             />
           ))}
         </div>
+
+        {/* Recent Colors */}
+        {!isTextElement && recentColors.length > 0 && (
+          <div className="pt-1 flex items-center gap-1.5 flex-wrap">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mr-0.5">
+              Recent
+            </span>
+            {recentColors.slice(0, 6).map((col) => (
+              <button
+                key={`prop_rec_${col}`}
+                type="button"
+                onClick={() => handleColorChange(col)}
+                className={`w-4.5 h-4.5 rounded-full border transition cursor-pointer ${
+                  strokeColor.toLowerCase() === col.toLowerCase()
+                    ? 'border-blue-500 ring-2 ring-blue-500/40 scale-110'
+                    : 'border-slate-300 dark:border-white/25 hover:scale-110'
+                }`}
+                style={{ backgroundColor: col }}
+                title={`Recent: ${col}`}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Smart Automatic Ink Color Controls */}
+        {!isTextElement && !isStickyElement && (onToggleAutoInk || onResetAutoInk) && (
+          <div className="pt-2 border-t border-slate-200/70 dark:border-white/10 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                Auto Ink Color
+              </span>
+              {onToggleAutoInk && (
+                <button
+                  type="button"
+                  onClick={onToggleAutoInk}
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer ${
+                    autoInkEnabled
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {autoInkEnabled ? 'ON' : 'OFF'}
+                </button>
+              )}
+            </div>
+            {onResetAutoInk && (
+              <button
+                type="button"
+                onClick={onResetAutoInk}
+                className="w-full py-1 px-2 rounded-lg text-[10px] font-semibold border border-slate-200/90 dark:border-white/12 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition cursor-pointer"
+              >
+                Reset{activeSurfaceLabel ? ` ${activeSurfaceLabel}` : ''} to Automatic
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Fill Color Palette (for shapes) */}
@@ -1248,8 +1315,17 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
 
       {/* Text formatting controls */}
       {isTextElement && (
-        <div className="space-y-2 pt-1 border-t border-slate-200 dark:border-slate-800">
-          <label className="font-semibold text-slate-600 dark:text-slate-400">Typography</label>
+        <div className="space-y-2.5 pt-1 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between">
+            <label className="font-semibold text-slate-600 dark:text-slate-400">Typography</label>
+            {!singleElement && (
+              <span className="text-[10px] text-slate-400 dark:text-slate-500">
+                Click canvas to place text
+              </span>
+            )}
+          </div>
+          {singleElement && (
+            <>
           {/* Font Size & Align */}
           <div className="flex items-center gap-1.5">
             <select
@@ -1333,6 +1409,13 @@ export const WhiteboardPropertiesPanel: React.FC<WhiteboardPropertiesPanelProps>
               <AlignRight className="w-3.5 h-3.5" />
             </button>
           </div>
+            </>
+          )}
+          {!singleElement && (
+            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+              Choose your text color and opacity above, then click anywhere on the canvas to start typing with full font, size, weight, alignment, and spacing controls.
+            </p>
+          )}
         </div>
       )}
 

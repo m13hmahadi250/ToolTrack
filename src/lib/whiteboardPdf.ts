@@ -63,42 +63,56 @@ export async function convertPdfToWhiteboardElements(
 
   const elements: WhiteboardElement[] = [];
 
-  for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-    const page = await pdfDoc.getPage(pageNum);
-    const unscaledViewport = page.getViewport({ scale: 1 });
-    const aspectRatio = unscaledViewport.height / unscaledViewport.width;
-    const targetHeight = Math.round(targetWidth * aspectRatio);
+  try {
+    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+      const page = await pdfDoc.getPage(pageNum);
+      const unscaledViewport = page.getViewport({ scale: 1 });
+      const aspectRatio = unscaledViewport.height / unscaledViewport.width;
+      const targetHeight = Math.round(targetWidth * aspectRatio);
 
-    // Render to offscreen canvas with 1.8x crisp pixel ratio for zoom clarity
-    const renderScale = 1.8;
-    const renderWidth = Math.round(targetWidth * renderScale);
-    const canvas = document.createElement('canvas');
-    await renderPageToCanvas(pdfDoc, pageNum, canvas, renderWidth);
+      // Render to offscreen canvas with 1.8x crisp pixel ratio for zoom clarity
+      const renderScale = 1.8;
+      const renderWidth = Math.round(targetWidth * renderScale);
+      const canvas = document.createElement('canvas');
+      let natW = renderWidth;
+      let natH = Math.round(targetHeight * renderScale);
+      let dataUrl = '';
+      try {
+        await renderPageToCanvas(pdfDoc, pageNum, canvas, renderWidth);
+        natW = canvas.width;
+        natH = canvas.height;
+        dataUrl = canvas.toDataURL('image/jpeg', 0.90);
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+        try { page.cleanup(); } catch {}
+      }
 
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const pageElement: WhiteboardElement = {
+        id: `el_pdf_${docId}_p${pageNum}`,
+        type: 'image',
+        x: startX,
+        y: currentY,
+        width: targetWidth,
+        height: targetHeight,
+        strokeColor: '#cbd5e1',
+        strokeWidth: 1, // Clean subtle border around PDF page
+        opacity: 1,
+        zIndex: zBase + pageNum,
+        imageUrl: dataUrl,
+        naturalWidth: natW,
+        naturalHeight: natH,
+        pdfDocumentId: docId,
+        pdfPageNumber: pageNum,
+        pdfTotalPages: totalPages,
+        pdfDocTitle: cleanTitle,
+      };
 
-    const pageElement: WhiteboardElement = {
-      id: `el_pdf_${docId}_p${pageNum}`,
-      type: 'image',
-      x: startX,
-      y: currentY,
-      width: targetWidth,
-      height: targetHeight,
-      strokeColor: '#cbd5e1',
-      strokeWidth: 1, // Clean subtle border around PDF page
-      opacity: 1,
-      zIndex: zBase + pageNum,
-      imageUrl: dataUrl,
-      naturalWidth: canvas.width,
-      naturalHeight: canvas.height,
-      pdfDocumentId: docId,
-      pdfPageNumber: pageNum,
-      pdfTotalPages: totalPages,
-      pdfDocTitle: cleanTitle,
-    };
-
-    elements.push(pageElement);
-    currentY += targetHeight + pageGap;
+      elements.push(pageElement);
+      currentY += targetHeight + pageGap;
+    }
+  } finally {
+    try { await pdfDoc.loadingTask.destroy(); } catch {}
   }
 
   return {
@@ -181,15 +195,17 @@ export async function exportAnnotatedPdfDocument(
     }
     ctx.restore();
 
-    const pagePngDataUrl = canvas.toDataURL('image/png');
-    const embeddedPng = await newPdfDoc.embedPng(pagePngDataUrl);
+    const pageJpgDataUrl = canvas.toDataURL('image/jpeg', 0.90);
+    canvas.width = 0;
+    canvas.height = 0;
+    const embeddedJpg = await newPdfDoc.embedJpg(pageJpgDataUrl);
 
     // Standard points (72pt/inch): preserve aspect ratio
     const ptWidth = Math.max(pageBounds.width * 0.75, 400);
     const ptHeight = Math.max(pageBounds.height * 0.75, 300);
 
     const pdfPage = newPdfDoc.addPage([ptWidth, ptHeight]);
-    pdfPage.drawImage(embeddedPng, {
+    pdfPage.drawImage(embeddedJpg, {
       x: 0,
       y: 0,
       width: ptWidth,
@@ -197,7 +213,7 @@ export async function exportAnnotatedPdfDocument(
     });
   }
 
-  const pdfBytes = await newPdfDoc.save();
+  const pdfBytes = await newPdfDoc.save({ useObjectStreams: true });
   const blob = new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' });
   return {
     blob,

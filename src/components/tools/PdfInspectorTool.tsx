@@ -10,12 +10,16 @@ export const PdfInspectorTool: React.FC = () => {
   const [analyzing, setAnalyzing] = useState(false);
   const [pagesInfo, setPagesInfo] = useState<DetectedPageInfo[]>([]);
   const [metadata, setMetadata] = useState<Record<string, string> | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleFilesSelected = async (files: File[]) => {
     if (files.length === 0) return;
     const f = files[0];
     setFile(f);
     setAnalyzing(true);
+    setErrorMessage(null);
+    setPagesInfo([]);
+    setMetadata(null);
 
     try {
       const buffer = await f.arrayBuffer();
@@ -24,8 +28,13 @@ export const PdfInspectorTool: React.FC = () => {
 
       const mInfo = await getPdfMetadata(buffer);
       setMetadata(mInfo as unknown as Record<string, string>);
-    } catch (e) {
+    } catch (e: unknown) {
       console.error(e);
+      setErrorMessage(
+        e instanceof Error
+          ? `Could not inspect PDF: ${e.message}`
+          : 'Could not inspect this PDF. The file may be corrupted or encrypted.'
+      );
     } finally {
       setAnalyzing(false);
     }
@@ -60,6 +69,11 @@ export const PdfInspectorTool: React.FC = () => {
         />
       ) : (
         <div className="space-y-6">
+          {errorMessage && (
+            <div className="rounded-xl border border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-300">
+              {errorMessage}
+            </div>
+          )}
           <div className="tt-ws-card p-4 sm:p-5 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <span className="font-semibold text-sm text-slate-900 dark:text-white truncate block">

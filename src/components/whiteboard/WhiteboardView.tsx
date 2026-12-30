@@ -42,8 +42,9 @@ import { WhiteboardTemplatesModal } from './WhiteboardTemplatesModal';
 import { WhiteboardSearchModal } from './WhiteboardSearchModal';
 import { WhiteboardContextMenu } from './WhiteboardContextMenu';
 import { WhiteboardFloatingMenu } from './WhiteboardFloatingMenu';
+import { WhiteboardTextToolbar } from './WhiteboardTextToolbar';
 import { useToolTrack } from '../../context/ToolTrackContext';
-import { Minimize2, Maximize, Trash2 } from 'lucide-react';
+import { Minimize2, Trash2 } from 'lucide-react';
 
 export const WhiteboardView: React.FC = () => {
   const { setActiveToolId } = useToolTrack();
@@ -67,8 +68,18 @@ export const WhiteboardView: React.FC = () => {
   const [clipboardElements, setClipboardElements] = useState<WhiteboardElement[]>([]);
 
   // Current Creation Properties
-  const [currentStrokeColor, setCurrentStrokeColor] = useState<string>('#ffffff');
-  const [isAutoContrastColor, setIsAutoContrastColor] = useState<boolean>(true);
+  const [currentStrokeColor, setCurrentStrokeColor] = useState<string>('#FFFFFF');
+  const [activeSurfaceLabel, setActiveSurfaceLabel] = useState<string>('Canvas');
+  const [recentColors, setRecentColors] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('tooltrack_wb_recent_colors');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed.slice(0, 8);
+      }
+    } catch {}
+    return ['#000000', '#FFFFFF', '#2563EB', '#EF4444'];
+  });
   const [currentFillColor, setCurrentFillColor] = useState<string>('transparent');
   const [currentStrokeWidth, setCurrentStrokeWidth] = useState<number>(3);
   const [currentStrokeStyle, setCurrentStrokeStyle] = useState<StrokeStyle>('solid');
@@ -160,6 +171,14 @@ export const WhiteboardView: React.FC = () => {
   }, []);
   const rootContainerRef = useRef<HTMLDivElement>(null);
   const [editingElementId, setEditingElementId] = useState<string | null>(null);
+
+  // Publish editing state for child shortcut guards (e.g. toolbar 'M' shortcut)
+  useEffect(() => {
+    document.body.dataset.wbEditing = editingElementId ? 'true' : 'false';
+    return () => {
+      document.body.dataset.wbEditing = 'false';
+    };
+  }, [editingElementId]);
 
   // Synchronize browser Fullscreen API with Focus Mode
   const toggleFocusMode = useCallback(async () => {
@@ -275,17 +294,21 @@ export const WhiteboardView: React.FC = () => {
   );
 
   // -------------------------------------------------------------
-  // Smart Pen Color Contrast Based on Canvas Background & Inserted Media
+  // Surface-Aware Smart Automatic Pen Color (Per-Board & Per-PDF)
   // -------------------------------------------------------------
-  const isAutoContrastColorRef = useRef<boolean>(true);
-  useEffect(() => {
-    isAutoContrastColorRef.current = isAutoContrastColor;
-  }, [isAutoContrastColor]);
+  const autoInkEnabled = board.autoInkEnabled !== false;
+  const activeSurfaceKeyRef = useRef<string>('canvas');
+  const imageLuminanceCacheRef = useRef<Map<string, boolean>>(new Map());
 
-  const handleChangeStrokeColor = useCallback((color: string) => {
-    isAutoContrastColorRef.current = false;
-    setIsAutoContrastColor(false);
-    setCurrentStrokeColor(color);
+  const recordRecentColor = useCallback((color: string) => {
+    const normalized = color.toLowerCase();
+    setRecentColors((prev) => {
+      const next = [color, ...prev.filter((c) => c.toLowerCase() !== normalized)].slice(0, 8);
+      try {
+        localStorage.setItem('tooltrack_wb_recent_colors', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
   }, []);
 
   const detectImageElementLight = useCallback((img: HTMLImageElement): boolean | null => {
@@ -315,35 +338,197 @@ export const WhiteboardView: React.FC = () => {
     }
   }, []);
 
-  const applyAutoPenContrastForImage = useCallback(
-    (img: HTMLImageElement) => {
-      if (!isAutoContrastColorRef.current) return;
-      const isLight = detectImageElementLight(img);
-      if (isLight === null) return;
-      setCurrentStrokeColor(isLight ? '#0f172a' : '#ffffff');
+  const cacheImageUrlLuminance = useCallback(
+    (url: string, img?: HTMLImageElement): boolean | null => {
+      if (!url) return null;
+      if (imageLuminanceCacheRef.current.has(url)) {
+        return imageLuminanceCacheRef.current.get(url)!;
+      }
+      if (img && img.complete && img.naturalWidth > 0) {
+        const isLight = detectImageElementLight(img);
+        if (isLight !== null) {
+          imageLuminanceCacheRef.current.set(url, isLight);
+          return isLight;
+        }
+      }
+      const probe = new Image();
+      probe.crossOrigin = 'anonymous';
+      probe.onload = () => {
+        const isLight = detectImageElementLight(probe);
+        if (isLight !== null) {
+          imageLuminanceCacheRef.current.set(url, isLight);
+        }
+      };
+      probe.src = url;
+      return null;
     },
     [detectImageElementLight]
   );
 
+  // Pre-warm luminance cache for existing images/PDF pages on active board
+  useEffect(() => {
+    for (const el of board.elements) {
+      if (el.type === 'image' && el.imageUrl && !imageLuminanceCacheRef.current.has(el.imageUrl)) {
+        cacheImageUrlLuminance(el.imageUrl);
+      }
+    }
+  }, [board.elements, cacheImageUrlLuminance]);
+
+  const detectSurfaceAtPoint = useCallback(
+    (worldPt: { x: number; y: number }): { key: string; label: string; isLight: boolean } => {
+      const candidates = [...board.elements]
+        .filter((el) => el.type === 'image' && el.imageUrl)
+        .sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
+
+      for (const el of candidates) {
+        const minX = Math.min(el.x, el.x + el.width);
+        const maxX = Math.max(el.x, el.x + el.width);
+        const minY = Math.min(el.y, el.y + el.height);
+        const maxY = Math.max(el.y, el.y + el.height);
+        if (worldPt.x >= minX && worldPt.x <= maxX && worldPt.y >= minY && worldPt.y <= maxY) {
+          const surfaceKey = el.pdfDocumentId || el.id;
+          const label = el.pdfDocumentId ? (el.pdfDocTitle ? el.pdfDocTitle.slice(0, 18) : 'PDF') : 'Image';
+          const cached = el.imageUrl ? imageLuminanceCacheRef.current.get(el.imageUrl) : undefined;
+          const isLight = cached !== undefined ? cached : true;
+          return { key: surfaceKey, label, isLight };
+        }
+      }
+
+      const isCanvasLight = !isDarkColor(board.backgroundColor);
+      return { key: 'canvas', label: 'Canvas', isLight: isCanvasLight };
+    },
+    [board.elements, board.backgroundColor]
+  );
+
+  const resolveInkForSurface = useCallback(
+    (surfaceKey: string, isLight: boolean): string => {
+      const pref = board.surfaceInkPrefs?.[surfaceKey];
+      if (pref?.manual && pref.color) {
+        return pref.color;
+      }
+      if (autoInkEnabled) {
+        return isLight ? '#000000' : '#FFFFFF';
+      }
+      return currentStrokeColor;
+    },
+    [board.surfaceInkPrefs, autoInkEnabled, currentStrokeColor]
+  );
+
+  const handleBeforeStrokeStart = useCallback(
+    (worldPt: { x: number; y: number }): string => {
+      const surface = detectSurfaceAtPoint(worldPt);
+      activeSurfaceKeyRef.current = surface.key;
+      setActiveSurfaceLabel(surface.label);
+      const resolved = resolveInkForSurface(surface.key, surface.isLight);
+      if (resolved !== currentStrokeColor) {
+        setCurrentStrokeColor(resolved);
+      }
+      return resolved;
+    },
+    [detectSurfaceAtPoint, resolveInkForSurface, currentStrokeColor]
+  );
+
+  const handleGetDefaultTextColor = useCallback(
+    (worldPt: { x: number; y: number }): string => {
+      const surface = detectSurfaceAtPoint(worldPt);
+      return resolveInkForSurface(surface.key, surface.isLight);
+    },
+    [detectSurfaceAtPoint, resolveInkForSurface]
+  );
+
+  const handleChangeStrokeColor = useCallback(
+    (color: string) => {
+      const key = activeSurfaceKeyRef.current || 'canvas';
+      setCurrentStrokeColor(color);
+      recordRecentColor(color);
+      setBoard((prev) => ({
+        ...prev,
+        surfaceInkPrefs: {
+          ...(prev.surfaceInkPrefs || {}),
+          [key]: { color, manual: true },
+        },
+      }));
+    },
+    [recordRecentColor]
+  );
+
+  const handleToggleAutoInk = useCallback(() => {
+    setBoard((prev) => {
+      const nextEnabled = prev.autoInkEnabled === false ? true : false;
+      if (nextEnabled) {
+        const key = activeSurfaceKeyRef.current || 'canvas';
+        const pref = prev.surfaceInkPrefs?.[key];
+        if (!pref?.manual) {
+          const isLight = !isDarkColor(prev.backgroundColor);
+          setCurrentStrokeColor(isLight ? '#000000' : '#FFFFFF');
+        }
+      }
+      return { ...prev, autoInkEnabled: nextEnabled };
+    });
+  }, []);
+
+  const handleResetAutoInk = useCallback(() => {
+    const key = activeSurfaceKeyRef.current || 'canvas';
+    setBoard((prev) => {
+      const nextPrefs = { ...(prev.surfaceInkPrefs || {}) };
+      delete nextPrefs[key];
+      return { ...prev, autoInkEnabled: true, surfaceInkPrefs: nextPrefs };
+    });
+
+    if (key === 'canvas') {
+      const isLight = !isDarkColor(board.backgroundColor);
+      setCurrentStrokeColor(isLight ? '#000000' : '#FFFFFF');
+    } else {
+      const sampleEl = board.elements.find((el) => el.pdfDocumentId === key || el.id === key);
+      const cached = sampleEl?.imageUrl ? imageLuminanceCacheRef.current.get(sampleEl.imageUrl) : undefined;
+      const isLight = cached !== undefined ? cached : !isDarkColor(board.backgroundColor);
+      setCurrentStrokeColor(isLight ? '#000000' : '#FFFFFF');
+    }
+  }, [board.backgroundColor, board.elements]);
+
+  const applyAutoPenContrastForImage = useCallback(
+    (img: HTMLImageElement, surfaceKey: string, label: string, url?: string) => {
+      const isLight = detectImageElementLight(img);
+      if (isLight === null) return;
+      if (url) {
+        imageLuminanceCacheRef.current.set(url, isLight);
+      }
+      activeSurfaceKeyRef.current = surfaceKey;
+      setActiveSurfaceLabel(label);
+      const pref = board.surfaceInkPrefs?.[surfaceKey];
+      if (pref?.manual && pref.color) {
+        setCurrentStrokeColor(pref.color);
+      } else if (autoInkEnabled) {
+        setCurrentStrokeColor(isLight ? '#000000' : '#FFFFFF');
+      }
+    },
+    [detectImageElementLight, board.surfaceInkPrefs, autoInkEnabled]
+  );
+
   const applyAutoPenContrastForUrl = useCallback(
-    (url: string) => {
-      if (!isAutoContrastColorRef.current || !url) return;
+    (url: string, surfaceKey: string, label: string) => {
+      if (!url) return;
       const sampleImg = new Image();
       sampleImg.crossOrigin = 'anonymous';
       sampleImg.onload = () => {
-        applyAutoPenContrastForImage(sampleImg);
+        applyAutoPenContrastForImage(sampleImg, surfaceKey, label, url);
       };
       sampleImg.src = url;
     },
     [applyAutoPenContrastForImage]
   );
 
+  // Sync ink color when board background changes (only if on canvas and canvas has no manual override)
   useEffect(() => {
-    if (isAutoContrastColor) {
+    if (activeSurfaceKeyRef.current !== 'canvas') return;
+    const canvasPref = board.surfaceInkPrefs?.canvas;
+    if (canvasPref?.manual && canvasPref.color) {
+      setCurrentStrokeColor(canvasPref.color);
+    } else if (autoInkEnabled) {
       const isDark = isDarkColor(board.backgroundColor);
-      setCurrentStrokeColor(isDark ? '#ffffff' : '#0f172a');
+      setCurrentStrokeColor(isDark ? '#FFFFFF' : '#000000');
     }
-  }, [board.backgroundColor, isAutoContrastColor]);
+  }, [board.id, board.backgroundColor, board.surfaceInkPrefs, autoInkEnabled]);
 
   // -------------------------------------------------------------
   // Load Saved Boards and Request Storage Persistence on Mount
@@ -438,6 +623,8 @@ export const WhiteboardView: React.FC = () => {
   const handleCreateNewBoard = async () => {
     const newBoard = createDefaultBoard(`Whiteboard ${allBoards.length + 1}`);
     await saveBoardToStorage(newBoard);
+    activeSurfaceKeyRef.current = 'canvas';
+    setActiveSurfaceLabel('Canvas');
     setActiveBoardId(newBoard.id);
     setBoard(newBoard);
     setAllBoards((prev) => [newBoard, ...prev]);
@@ -450,6 +637,8 @@ export const WhiteboardView: React.FC = () => {
   const handleSelectBoard = async (id: string) => {
     const loaded = await getBoardFromStorage(id);
     if (loaded) {
+      activeSurfaceKeyRef.current = 'canvas';
+      setActiveSurfaceLabel('Canvas');
       setActiveBoardId(loaded.id);
       setBoard(loaded);
       setSelectedElementIds([]);
@@ -939,7 +1128,7 @@ export const WhiteboardView: React.FC = () => {
           setSelectedElementIds([result.elements[0].id]);
           const firstPageUrl = result.elements[0].imageUrl;
           if (firstPageUrl) {
-            applyAutoPenContrastForUrl(firstPageUrl);
+            applyAutoPenContrastForUrl(firstPageUrl, result.documentId, result.documentTitle.slice(0, 18) || 'PDF');
           }
         }
       } catch (err) {
@@ -954,29 +1143,33 @@ export const WhiteboardView: React.FC = () => {
     (text: string) => {
       const centerWorldX = (-board.viewport.x + window.innerWidth / 2) / board.viewport.zoom - 100;
       const centerWorldY = (-board.viewport.y + window.innerHeight / 2) / board.viewport.zoom - 20;
-
-      const lines = text.split('\n');
-      const maxLineLen = Math.max(...lines.map((l) => l.length), 1);
-      const estWidth = Math.max(140, Math.min(maxLineLen * 11 + 24, 700));
-      const estHeight = Math.max(36, lines.length * 26 + 10);
+      const defaultColor = handleGetDefaultTextColor({ x: centerWorldX, y: centerWorldY });
+      const fontFamily = '"Inter Variable", "Hind Siliguri", sans-serif';
+      const fontSize = 20;
+      const lineHeight = 1.35;
+      const dims = WhiteboardRenderer.measureTextDimensions(text, fontSize, fontFamily, false, false, lineHeight);
 
       const newEl: WhiteboardElement = {
         id: `el_txt_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
         type: 'text',
         x: Math.round(centerWorldX),
         y: Math.round(centerWorldY),
-        width: estWidth,
-        height: estHeight,
-        strokeColor: currentStrokeColor,
+        width: Math.max(120, Math.min(dims.width + 16, 760)),
+        height: Math.max(36, dims.height + 8),
+        strokeColor: defaultColor,
         strokeWidth: 1,
         opacity: 1,
+        fontSize,
+        fontFamily,
+        lineHeight,
+        textAlign: 'left',
         zIndex: board.elements.length + 1,
         text,
       };
 
       handleAddElement(newEl);
     },
-    [board.viewport, board.elements.length, currentStrokeColor, handleAddElement]
+    [board.viewport, board.elements.length, handleGetDefaultTextColor, handleAddElement]
   );
 
   const handleRotatePdfPage = useCallback(
@@ -1244,7 +1437,7 @@ export const WhiteboardView: React.FC = () => {
         handleAddElement(newEl);
         setSelectedElementIds([newEl.id]);
         setActiveTool('select');
-        applyAutoPenContrastForImage(img);
+        applyAutoPenContrastForImage(img, newEl.id, 'Image', dataUrl);
       };
       img.onerror = () => {
         console.error('Failed to decode inserted image data');
@@ -1371,10 +1564,18 @@ export const WhiteboardView: React.FC = () => {
     [insertImageUrl]
   );
 
+  const isEditableTarget = useCallback((target: EventTarget | null): boolean => {
+    if (!(target instanceof HTMLElement)) return false;
+    const tag = target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (target.isContentEditable) return true;
+    return Boolean(target.closest('[contenteditable="true"], [role="textbox"], [data-wb-text-editor="true"]'));
+  }, []);
+
   useEffect(() => {
     const handlePasteEvent = async (e: ClipboardEvent) => {
-      // Don't intercept if editing inside a text input or textarea
-      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
+      // Never intercept paste while editing text on the whiteboard or inside any input/textarea/contentEditable
+      if (editingElementId || isEditableTarget(e.target) || isEditableTarget(document.activeElement)) {
         return;
       }
 
@@ -1468,15 +1669,21 @@ export const WhiteboardView: React.FC = () => {
 
     window.addEventListener('paste', handlePasteEvent);
     return () => window.removeEventListener('paste', handlePasteEvent);
-  }, [insertImageBlob, insertImageUrl, clipboardElements, handlePaste, handlePdfUpload, insertPastedText]);
+  }, [editingElementId, isEditableTarget, insertImageBlob, insertImageUrl, clipboardElements, handlePaste, handlePdfUpload, insertPastedText]);
 
   // -------------------------------------------------------------
   // Keyboard Shortcuts (Undo, Redo, Copy, Delete, Tools)
   // -------------------------------------------------------------
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't trigger tools if typing in input
-      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') {
+      // Strictly disable ALL Whiteboard keyboard shortcuts while editing text or during IME composition (e.g. Bengali)
+      if (
+        editingElementId ||
+        e.isComposing ||
+        e.keyCode === 229 ||
+        isEditableTarget(e.target) ||
+        isEditableTarget(document.activeElement)
+      ) {
         return;
       }
 
@@ -1536,7 +1743,10 @@ export const WhiteboardView: React.FC = () => {
         }
       }
 
-      // Single Key Tool Shortcuts
+      // Single Key Tool Shortcuts (skip when modifier keys are held)
+      if (e.altKey || e.ctrlKey || e.metaKey) {
+        return;
+      }
       switch (e.key.toLowerCase()) {
         case 'v':
           setActiveTool('select');
@@ -1610,6 +1820,8 @@ export const WhiteboardView: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    editingElementId,
+    isEditableTarget,
     board.elements,
     selectedElementIds,
     handleUndo,
@@ -1724,35 +1936,22 @@ export const WhiteboardView: React.FC = () => {
         />
       )}
 
-      {/* Always-Accessible Floating Focus Mode Toggle Button in Corner */}
-      <div className="fixed top-3 right-3 sm:top-4 sm:right-4 z-50 pointer-events-auto">
-        <button
-          onClick={toggleFocusMode}
-          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl backdrop-blur-md border shadow-lg transition-all duration-200 cursor-pointer group select-none ${
-            isFocusMode
-              ? 'bg-slate-900/90 hover:bg-slate-800 text-indigo-400 border-indigo-500/50 hover:border-indigo-400 ring-2 ring-indigo-500/20 shadow-indigo-500/10'
-              : 'bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 border-slate-200/90 dark:border-slate-800/90 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-          title={isFocusMode ? 'Exit Focus Mode (Shift + F / Esc)' : 'Focus Mode — Distraction-free drawing (Shift + F / F11)'}
-          aria-label={isFocusMode ? 'Exit Focus Mode' : 'Enter Focus Mode'}
-        >
-          {isFocusMode ? (
-            <>
-              <Minimize2 className="w-4 h-4 text-indigo-400 transition-transform group-hover:scale-110" />
-              <span className="text-xs font-semibold text-slate-200 group-hover:text-white hidden sm:inline">
-                Exit Focus
-              </span>
-            </>
-          ) : (
-            <>
-              <Maximize className="w-4 h-4 text-indigo-500 dark:text-indigo-400 transition-transform group-hover:scale-110" />
-              <span className="text-xs font-semibold hidden sm:inline">
-                Focus
-              </span>
-            </>
-          )}
-        </button>
-      </div>
+      {/* Floating Exit Focus Mode button (shown only while Focus Mode hides the top header — avoids duplicate button) */}
+      {isFocusMode && (
+        <div className="fixed top-3 right-3 sm:top-4 sm:right-4 z-50 pointer-events-auto">
+          <button
+            onClick={toggleFocusMode}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl tt-wb-glass text-indigo-400 border-indigo-500/50 hover:border-indigo-400 transition-all duration-200 cursor-pointer group select-none"
+            title="Exit Focus Mode (Shift + F / Esc)"
+            aria-label="Exit Focus Mode"
+          >
+            <Minimize2 className="w-4 h-4 text-indigo-400 transition-transform group-hover:scale-110" />
+            <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 hidden sm:inline">
+              Exit Focus
+            </span>
+          </button>
+        </div>
+      )}
 
       {/* Main Interactive Canvas Area */}
       <WhiteboardCanvas
@@ -1781,11 +1980,27 @@ export const WhiteboardView: React.FC = () => {
           if (!newText || !newText.trim()) {
             handleDeleteElements([id]);
           } else {
-            const lines = newText.split('\n');
-            const maxLineLen = Math.max(...lines.map((l) => l.length), 1);
-            const estWidth = Math.max(120, Math.min(maxLineLen * 11 + 24, 800));
-            const estHeight = Math.max(36, lines.length * 26 + 10);
-            handleUpdateElement(id, { text: newText, width: estWidth, height: estHeight });
+            const targetEl = board.elements.find((el) => el.id === id);
+            if (targetEl && targetEl.type === 'sticky') {
+              handleUpdateElement(id, { text: newText });
+            } else {
+              const fontSize = targetEl?.fontSize || 20;
+              const fontFamily = targetEl?.fontFamily || '"Inter Variable", "Hind Siliguri", sans-serif';
+              const lineHeight = targetEl?.lineHeight || 1.35;
+              const measured = WhiteboardRenderer.measureTextDimensions(
+                newText,
+                fontSize,
+                fontFamily,
+                targetEl?.bold,
+                targetEl?.italic,
+                lineHeight
+              );
+              handleUpdateElement(id, {
+                text: newText,
+                width: Math.max(targetEl?.width || 0, measured.width + 8),
+                height: Math.max(36, measured.height + 6),
+              });
+            }
           }
           setEditingElementId(null);
         }}
@@ -1793,40 +2008,69 @@ export const WhiteboardView: React.FC = () => {
         eraserMode={eraserMode}
         onCommitElements={handleCommitElements}
         onDrawingActiveChange={handleDrawingActiveChange}
-        onPdfFileDropped={(file) => handlePdfUpload(file)}
+        onPdfFileDropped={(file, worldPos) => handlePdfUpload(file, { startX: worldPos.x, startY: worldPos.y })}
         onImageFileDropped={handleImageFileDropped}
+        onBeforeStrokeStart={handleBeforeStrokeStart}
+        getDefaultTextColor={handleGetDefaultTextColor}
       />
 
-      {/* Contextual Floating Object Editing Menu */}
-      {!isPresentationMode && !isFocusMode && !isDrawingActive && selectedElementIds.length > 0 && !editingElementId && (
-        <WhiteboardFloatingMenu
-          selectedElements={board.elements.filter((el) => selectedElementIds.includes(el.id))}
-          viewport={board.viewport}
-          onEdit={() => {
-            if (selectedElementIds.length === 1) {
-              setEditingElementId(selectedElementIds[0]);
-            }
-          }}
-          onDuplicate={handleDuplicateSelected}
-          onCopy={handleCopySelected}
-          onLockToggle={handleLockToggle}
-          onLayerChange={handleLayerChange}
-          onGroupToggle={handleGroupToggle}
-          onRotate90={() => {
-            const single = board.elements.find((el) => el.id === selectedElementIds[0]);
-            if (single) {
-              handleUpdateSelected({ rotation: ((single.rotation || 0) + 90) % 360 });
-            }
-          }}
-          onFlipH={() => {
-            const single = board.elements.find((el) => el.id === selectedElementIds[0]);
-            if (single) {
-              handleUpdateSelected({ flipH: !single.flipH });
-            }
-          }}
-          onDelete={() => handleDeleteElements(selectedElementIds)}
-        />
-      )}
+      {/* Compact Floating Text Formatting Toolbar (for active text edit or single selected text element) */}
+      {!isPresentationMode && !isDrawingActive && (() => {
+        const activeTextId =
+          editingElementId || (selectedElementIds.length === 1 ? selectedElementIds[0] : null);
+        const textEl = activeTextId
+          ? board.elements.find((el) => el.id === activeTextId && el.type === 'text')
+          : null;
+        if (!textEl) return null;
+        return (
+          <WhiteboardTextToolbar
+            element={textEl}
+            viewport={board.viewport}
+            isEditing={Boolean(editingElementId === textEl.id)}
+            onUpdate={(updates) => handleUpdateElement(textEl.id, updates)}
+            onEdit={() => setEditingElementId(textEl.id)}
+            onDuplicate={handleDuplicateSelected}
+            onDelete={() => handleDeleteElements([textEl.id])}
+          />
+        );
+      })()}
+
+      {/* Contextual Floating Object Editing Menu (hidden while editing or when Text Toolbar covers single text) */}
+      {!isPresentationMode && !isFocusMode && !isDrawingActive && selectedElementIds.length > 0 && !editingElementId && (() => {
+        const single = selectedElementIds.length === 1
+          ? board.elements.find((el) => el.id === selectedElementIds[0])
+          : null;
+        if (single?.type === 'text') return null;
+        return (
+          <WhiteboardFloatingMenu
+            selectedElements={board.elements.filter((el) => selectedElementIds.includes(el.id))}
+            viewport={board.viewport}
+            onEdit={() => {
+              if (selectedElementIds.length === 1) {
+                setEditingElementId(selectedElementIds[0]);
+              }
+            }}
+            onDuplicate={handleDuplicateSelected}
+            onCopy={handleCopySelected}
+            onLockToggle={handleLockToggle}
+            onLayerChange={handleLayerChange}
+            onGroupToggle={handleGroupToggle}
+            onRotate90={() => {
+              const target = board.elements.find((el) => el.id === selectedElementIds[0]);
+              if (target) {
+                handleUpdateSelected({ rotation: ((target.rotation || 0) + 90) % 360 });
+              }
+            }}
+            onFlipH={() => {
+              const target = board.elements.find((el) => el.id === selectedElementIds[0]);
+              if (target) {
+                handleUpdateSelected({ flipH: !target.flipH });
+              }
+            }}
+            onDelete={() => handleDeleteElements(selectedElementIds)}
+          />
+        );
+      })()}
 
       {/* Left-Side Contextual Properties Panel (Hidden in Presentation or Focus Mode) */}
       {!isPresentationMode && !isFocusMode && (
@@ -1881,6 +2125,11 @@ export const WhiteboardView: React.FC = () => {
           onRestoreImageOriginalSize={handleRestoreImageOriginalSize}
           onSetImageAsBackground={handleSetImageAsBackground}
           onClearCanvas={() => setIsClearConfirmOpen(true)}
+          autoInkEnabled={autoInkEnabled}
+          onToggleAutoInk={handleToggleAutoInk}
+          onResetAutoInk={handleResetAutoInk}
+          recentColors={recentColors}
+          activeSurfaceLabel={activeSurfaceLabel}
         />
       )}
 
@@ -1914,6 +2163,11 @@ export const WhiteboardView: React.FC = () => {
           eraserMode={eraserMode}
           onChangeEraserMode={setEraserMode}
           isDrawingActive={isDrawingActive}
+          autoInkEnabled={autoInkEnabled}
+          onToggleAutoInk={handleToggleAutoInk}
+          onResetAutoInk={handleResetAutoInk}
+          recentColors={recentColors}
+          activeSurfaceLabel={activeSurfaceLabel}
         />
       )}
 
@@ -1957,16 +2211,21 @@ export const WhiteboardView: React.FC = () => {
           onSelectAll={() => setSelectedElementIds(board.elements.map((el) => el.id))}
           onFitToContent={handleFitToContent}
           onAddTextAtCursor={() => {
+            const defaultColor = handleGetDefaultTextColor({ x: contextMenu.worldX, y: contextMenu.worldY });
             const newEl: WhiteboardElement = {
               id: `el_txt_${Date.now()}`,
               type: 'text',
               x: contextMenu.worldX,
               y: contextMenu.worldY,
-              width: 180,
+              width: 140,
               height: 36,
-              strokeColor: currentStrokeColor,
+              strokeColor: defaultColor,
               strokeWidth: 1,
               opacity: 1,
+              fontSize: 20,
+              fontFamily: '"Inter Variable", "Hind Siliguri", sans-serif',
+              lineHeight: 1.35,
+              textAlign: 'left',
               zIndex: board.elements.length + 1,
               text: '',
             };

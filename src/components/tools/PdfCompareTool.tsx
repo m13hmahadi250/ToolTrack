@@ -55,6 +55,12 @@ export const PdfCompareTool: React.FC = () => {
       const b1 = await file1.arrayBuffer();
       const b2 = await file2.arrayBuffer();
 
+      if (pdfDoc1Ref.current) {
+        try { await pdfDoc1Ref.current.destroy(); } catch {}
+      }
+      if (pdfDoc2Ref.current) {
+        try { await pdfDoc2Ref.current.destroy(); } catch {}
+      }
       const doc1 = await loadPdfDocument(b1);
       const doc2 = await loadPdfDocument(b2);
       pdfDoc1Ref.current = doc1;
@@ -71,27 +77,46 @@ export const PdfCompareTool: React.FC = () => {
       setText1(t1.text);
       setText2(t2.text);
 
-      // Compute line-by-line diff
+      // Compute true LCS line-by-line diff (preserves line order and duplicate lines)
       const linesA = t1.text.split('\n').map((l) => l.trim()).filter(Boolean);
       const linesB = t2.text.split('\n').map((l) => l.trim()).filter(Boolean);
       const diff: DiffLine[] = [];
+      const m = linesA.length;
+      const n = linesB.length;
 
-      const setB = new Set(linesB);
-      const setA = new Set(linesA);
-
-      linesA.forEach((l) => {
-        if (!setB.has(l)) {
-          diff.push({ type: 'removed', text: l });
-        } else {
-          diff.push({ type: 'same', text: l });
+      if (m * n <= 160_000) {
+        const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+        for (let i = m - 1; i >= 0; i--) {
+          for (let j = n - 1; j >= 0; j--) {
+            dp[i][j] = linesA[i] === linesB[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+          }
         }
-      });
-
-      linesB.forEach((l) => {
-        if (!setA.has(l)) {
-          diff.push({ type: 'added', text: l });
+        let i = 0;
+        let j = 0;
+        while (i < m && j < n) {
+          if (linesA[i] === linesB[j]) {
+            diff.push({ type: 'same', text: linesA[i] });
+            i++;
+            j++;
+          } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+            diff.push({ type: 'removed', text: linesA[i++] });
+          } else {
+            diff.push({ type: 'added', text: linesB[j++] });
+          }
         }
-      });
+        while (i < m) diff.push({ type: 'removed', text: linesA[i++] });
+        while (j < n) diff.push({ type: 'added', text: linesB[j++] });
+      } else {
+        const maxLen = Math.max(m, n);
+        for (let i = 0; i < maxLen; i++) {
+          if (linesA[i] === linesB[i]) {
+            diff.push({ type: 'same', text: linesA[i] });
+          } else {
+            if (linesA[i] !== undefined) diff.push({ type: 'removed', text: linesA[i] });
+            if (linesB[i] !== undefined) diff.push({ type: 'added', text: linesB[i] });
+          }
+        }
+      }
 
       setDiffLines(diff);
       setSelectedPage(1);
@@ -123,23 +148,37 @@ export const PdfCompareTool: React.FC = () => {
         await renderPageToCanvas(pdfDoc2Ref.current, pNum2, c2, 380);
       }
 
-      // Compute pixel difference overlay if diffCanvas exists
-      if (c1 && c2 && dCanvas) {
+      // Compute pixel difference overlay safely even if page dimensions differ
+      if (c1 && c2 && dCanvas && c1.width > 0 && c1.height > 0) {
         dCanvas.width = c1.width;
         dCanvas.height = c1.height;
         const dCtx = dCanvas.getContext('2d');
         const ctx1 = c1.getContext('2d');
-        const ctx2 = c2.getContext('2d');
 
-        if (dCtx && ctx1 && ctx2) {
+        if (dCtx && ctx1) {
           const img1 = ctx1.getImageData(0, 0, c1.width, c1.height);
-          const img2 = ctx2.getImageData(0, 0, c1.width, c1.height);
-          const diffImg = dCtx.createImageData(c1.width, c1.height);
+          // Draw c2 onto a temp canvas sized to c1 (letterboxed white) so buffer lengths always match
+          const tmp2 = document.createElement('canvas');
+          tmp2.width = c1.width;
+          tmp2.height = c1.height;
+          let img2Data: Uint8ClampedArray;
+          try {
+            const tCtx2 = tmp2.getContext('2d');
+            if (!tCtx2) return;
+            tCtx2.fillStyle = '#ffffff';
+            tCtx2.fillRect(0, 0, tmp2.width, tmp2.height);
+            tCtx2.drawImage(c2, 0, 0, Math.min(c2.width, c1.width), Math.min(c2.height, c1.height));
+            img2Data = tCtx2.getImageData(0, 0, c1.width, c1.height).data;
+          } finally {
+            tmp2.width = 0;
+            tmp2.height = 0;
+          }
 
+          const diffImg = dCtx.createImageData(c1.width, c1.height);
           for (let i = 0; i < img1.data.length; i += 4) {
-            const rDiff = Math.abs(img1.data[i] - img2.data[i]);
-            const gDiff = Math.abs(img1.data[i + 1] - img2.data[i + 1]);
-            const bDiff = Math.abs(img1.data[i + 2] - img2.data[i + 2]);
+            const rDiff = Math.abs(img1.data[i] - img2Data[i]);
+            const gDiff = Math.abs(img1.data[i + 1] - img2Data[i + 1]);
+            const bDiff = Math.abs(img1.data[i + 2] - img2Data[i + 2]);
             const delta = rDiff + gDiff + bDiff;
 
             if (delta > 35) {

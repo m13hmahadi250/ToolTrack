@@ -289,65 +289,108 @@ export const TextUtilitiesTool: React.FC<TextUtilitiesToolProps> = ({ initialTab
     }
   };
 
-  // Simple, robust Line-by-Line Diff computation
+  // LCS Line-by-Line Diff computation (handles insertions/deletions accurately)
   const diffResults = useMemo(() => {
     const lines1 = diffOriginal.split(/\r\n|\r|\n/);
     const lines2 = diffModified.split(/\r\n|\r|\n/);
+    const m = lines1.length;
+    const n = lines2.length;
 
-    const maxLen = Math.max(lines1.length, lines2.length);
-    const result: Array<{ type: 'same' | 'added' | 'removed' | 'modified'; lineA?: string; lineB?: string; lineNum: number }> = [];
+    // For very large inputs (> 400 lines), fall back to fast index scan to keep UI responsive
+    if (m * n > 160_000) {
+      const maxLen = Math.max(m, n);
+      const fast: Array<{ type: 'same' | 'added' | 'removed' | 'modified'; lineA?: string; lineB?: string; lineNum: number }> = [];
+      for (let i = 0; i < maxLen; i++) {
+        const a = lines1[i];
+        const b = lines2[i];
+        if (a === undefined && b !== undefined) fast.push({ type: 'added', lineB: b, lineNum: i + 1 });
+        else if (a !== undefined && b === undefined) fast.push({ type: 'removed', lineA: a, lineNum: i + 1 });
+        else if (a === b) fast.push({ type: 'same', lineA: a, lineB: b, lineNum: i + 1 });
+        else fast.push({ type: 'modified', lineA: a, lineB: b, lineNum: i + 1 });
+      }
+      return fast;
+    }
 
-    for (let i = 0; i < maxLen; i++) {
-      const a = lines1[i];
-      const b = lines2[i];
-
-      if (a === undefined && b !== undefined) {
-        result.push({ type: 'added', lineB: b, lineNum: i + 1 });
-      } else if (a !== undefined && b === undefined) {
-        result.push({ type: 'removed', lineA: a, lineNum: i + 1 });
-      } else if (a === b) {
-        result.push({ type: 'same', lineA: a, lineB: b, lineNum: i + 1 });
-      } else {
-        result.push({ type: 'modified', lineA: a, lineB: b, lineNum: i + 1 });
+    const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        if (lines1[i] === lines2[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
+        else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
       }
     }
 
+    const result: Array<{ type: 'same' | 'added' | 'removed' | 'modified'; lineA?: string; lineB?: string; lineNum: number }> = [];
+    let i = 0;
+    let j = 0;
+    let lineNum = 1;
+    while (i < m && j < n) {
+      if (lines1[i] === lines2[j]) {
+        result.push({ type: 'same', lineA: lines1[i], lineB: lines2[j], lineNum: lineNum++ });
+        i++;
+        j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        result.push({ type: 'removed', lineA: lines1[i], lineNum: lineNum++ });
+        i++;
+      } else {
+        result.push({ type: 'added', lineB: lines2[j], lineNum: lineNum++ });
+        j++;
+      }
+    }
+    while (i < m) result.push({ type: 'removed', lineA: lines1[i++], lineNum: lineNum++ });
+    while (j < n) result.push({ type: 'added', lineB: lines2[j++], lineNum: lineNum++ });
     return result;
   }, [diffOriginal, diffModified]);
 
-  // Render Markdown safely into HTML preview
+  // Render Markdown safely into HTML preview (protects fenced/inline code blocks first)
   const renderedMarkdownHtml = useMemo(() => {
-    // Clean, lightweight browser markdown renderer (handles headers, bold, italics, code, lists, quotes, links)
-    let raw = markdownText
+    const escaped = markdownText
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
-    // Code blocks ```code```
-    raw = raw.replace(/```([\s\S]*?)```/g, '<pre class="bg-slate-900 text-slate-100 p-3 rounded-lg overflow-x-auto text-xs my-3 font-mono"><code>$1</code></pre>');
+    const placeholders: string[] = [];
+    const hold = (html: string) => {
+      const id = `@@TT_MD_${placeholders.length}@@`;
+      placeholders.push(html);
+      return id;
+    };
 
-    // Inline code `code`
-    raw = raw.replace(/`([^`]+)`/g, '<code class="bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 rounded text-xs font-mono text-indigo-600 dark:text-indigo-400">$1</code>');
+    // 1. Protect fenced code blocks ```...```
+    let raw = escaped.replace(/```[^\n]*\n?([\s\S]*?)```/g, (_m, code: string) =>
+      hold(`<pre class="bg-slate-900 text-slate-100 p-3 rounded-lg overflow-x-auto text-xs my-3 font-mono"><code>${code.trimEnd()}</code></pre>`)
+    );
 
-    // Headers #, ##, ###
+    // 2. Protect inline code `...`
+    raw = raw.replace(/`([^`\n]+)`/g, (_m, code: string) =>
+      hold(`<code class="bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 rounded text-xs font-mono text-indigo-600 dark:text-indigo-400">${code}</code>`)
+    );
+
+    // 3. Headers, HR, blockquotes, lists
+    raw = raw.replace(/^---+\s*$/gim, '<hr class="my-4 border-slate-200 dark:border-slate-700" />');
     raw = raw.replace(/^### (.*$)/gim, '<h3 class="text-base font-bold mt-4 mb-1 text-slate-900 dark:text-white">$1</h3>');
     raw = raw.replace(/^## (.*$)/gim, '<h2 class="text-lg font-bold mt-5 mb-2 text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-800 pb-1">$1</h2>');
     raw = raw.replace(/^# (.*$)/gim, '<h1 class="text-xl font-extrabold mt-6 mb-2 text-slate-900 dark:text-white">$1</h1>');
+    raw = raw.replace(/^&gt; (.*$)/gim, '<blockquote class="border-l-4 border-indigo-500 pl-3 italic text-slate-600 dark:text-slate-300 my-2">$1</blockquote>');
+    raw = raw.replace(/^\s*[-*]\s+(.*$)/gim, '<li class="ml-5 list-disc text-slate-700 dark:text-slate-300 text-sm">$1</li>');
+    raw = raw.replace(/^\s*\d+\.\s+(.*$)/gim, '<li class="ml-5 list-decimal text-slate-700 dark:text-slate-300 text-sm">$1</li>');
 
-    // Blockquote >
-    raw = raw.replace(/^\> (.*$)/gim, '<blockquote class="border-l-4 border-indigo-500 pl-3 italic text-slate-600 dark:text-slate-300 my-2">$1</blockquote>');
+    // 4. Safe links [text](https://...) only
+    raw = raw.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, label: string, url: string) => {
+      const safeUrl = url.replace(/"/g, '&quot;');
+      return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 underline">${label}</a>`;
+    });
 
-    // Bold **text**
-    raw = raw.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-slate-900 dark:text-white">$1</strong>');
+    // 5. Bold & Italic
+    raw = raw.replace(/\*\*(.+?)\*\*/g, '<strong class="font-bold text-slate-900 dark:text-white">$1</strong>');
+    raw = raw.replace(/\*(.+?)\*/g, '<em class="italic">$1</em>');
 
-    // Italic *text*
-    raw = raw.replace(/\*(.*?)\*/g, '<em class="italic">$1</em>');
-
-    // Unordered lists -
-    raw = raw.replace(/^\s*-\s+(.*$)/gim, '<li class="ml-4 list-disc text-slate-700 dark:text-slate-300 text-sm">$1</li>');
-
-    // Paragraph breaks
+    // 6. Paragraphs
     raw = raw.replace(/\n{2,}/g, '</p><p class="my-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">');
+
+    // 7. Restore protected code blocks verbatim
+    placeholders.forEach((html, idx) => {
+      raw = raw.replace(`@@TT_MD_${idx}@@`, html);
+    });
 
     return `<div class="prose dark:prose-invert max-w-none"><p class="my-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">${raw}</p></div>`;
   }, [markdownText]);

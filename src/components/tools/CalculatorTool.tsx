@@ -112,7 +112,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
         return prev * curr;
       case '÷':
       case '/':
-        return curr !== 0 ? prev / curr : 0;
+        return curr !== 0 ? prev / curr : NaN;
       default:
         return curr;
     }
@@ -120,12 +120,28 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
 
   const handleCalcOperator = (nextOp: string) => {
     const currVal = parseFloat(calcDisplay);
+    if (Number.isNaN(currVal)) {
+      setCalcDisplay('0');
+      setCalcPrevVal(null);
+      setCalcOperator(null);
+      setCalcEquation('');
+      setCalcWaitingForOperand(true);
+      return;
+    }
 
     if (calcPrevVal === null) {
       setCalcPrevVal(currVal);
       setCalcEquation(`${currVal} ${nextOp}`);
     } else if (calcOperator) {
       const result = executeCalc(calcPrevVal, currVal, calcOperator);
+      if (!Number.isFinite(result)) {
+        setCalcDisplay('Error');
+        setCalcEquation('');
+        setCalcPrevVal(null);
+        setCalcOperator(null);
+        setCalcWaitingForOperand(true);
+        return;
+      }
       // Round to 10 decimal places to eliminate IEEE float artifacts
       const rounded = Math.round(result * 1e10) / 1e10;
       setCalcPrevVal(rounded);
@@ -139,9 +155,20 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
 
   const handleCalcEquals = () => {
     const currVal = parseFloat(calcDisplay);
+    if (Number.isNaN(currVal)) return;
 
     if (calcPrevVal !== null && calcOperator) {
       const result = executeCalc(calcPrevVal, currVal, calcOperator);
+      if (!Number.isFinite(result)) {
+        const historyEntry = `${calcPrevVal} ${calcOperator} ${currVal} = Error (div by 0)`;
+        setCalcHistory((prev) => [historyEntry, ...prev.slice(0, 9)]);
+        setCalcDisplay('Error');
+        setCalcEquation('');
+        setCalcPrevVal(null);
+        setCalcOperator(null);
+        setCalcWaitingForOperand(true);
+        return;
+      }
       const rounded = Math.round(result * 1e10) / 1e10;
       const historyEntry = `${calcPrevVal} ${calcOperator} ${currVal} = ${rounded}`;
       setCalcHistory((prev) => [historyEntry, ...prev.slice(0, 9)]);
@@ -340,29 +367,35 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
   const [dateOffsetDays, setDateOffsetDays] = useState<string>('');
   const [dateOffsetOp, setDateOffsetOp] = useState<'add' | 'subtract'>('add');
 
+  const parseLocalDate = (iso: string): Date | null => {
+    const parts = iso.split('-').map(Number);
+    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    return isNaN(d.getTime()) ? null : d;
+  };
+
   const dateDiffResult = useMemo(() => {
     if (!date1 || !date2) {
       return { totalDays: '—', weeks: '—', remDays: '—', workdays: '—', pctYear: '—' };
     }
-    const d1 = new Date(date1);
-    const d2 = new Date(date2);
-    if (isNaN(d1.getTime()) || isNaN(d2.getTime())) {
+    const d1 = parseLocalDate(date1);
+    const d2 = parseLocalDate(date2);
+    if (!d1 || !d2) {
       return { totalDays: '—', weeks: '—', remDays: '—', workdays: '—', pctYear: '—' };
     }
-    const diffTime = Math.abs(d2.getTime() - d1.getTime());
-    const totalDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+    const utc1 = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate());
+    const utc2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
+    const totalDays = Math.abs(Math.round((utc2 - utc1) / 86400000));
     const weeks = Math.floor(totalDays / 7);
     const remDays = totalDays % 7;
 
-    // Calculate workdays (Monday-Friday)
-    let workdays = 0;
-    const start = new Date(Math.min(d1.getTime(), d2.getTime()));
-    const end = new Date(Math.max(d1.getTime(), d2.getTime()));
-    const cur = new Date(start);
-    while (cur < end) {
-      cur.setDate(cur.getDate() + 1);
-      const day = cur.getDay();
-      if (day !== 0 && day !== 6) workdays++;
+    // O(1) weekday calculation (Monday-Friday) matching exclusive start, inclusive end
+    const startUtc = Math.min(utc1, utc2);
+    const startDow = new Date(startUtc).getUTCDay(); // 0=Sun..6=Sat
+    let workdays = weeks * 5;
+    for (let i = 1; i <= remDays; i++) {
+      const dow = (startDow + i) % 7;
+      if (dow !== 0 && dow !== 6) workdays++;
     }
 
     const pctYear = `${Math.round((totalDays / 365) * 100)}%`;
@@ -379,8 +412,8 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
     if (!dateBase || dateOffsetDays.trim() === '') return '—';
     const numDays = parseInt(dateOffsetDays, 10);
     if (isNaN(numDays)) return '—';
-    const d = new Date(dateBase);
-    if (isNaN(d.getTime())) return '—';
+    const d = parseLocalDate(dateBase);
+    if (!d) return '—';
     const delta = dateOffsetOp === 'add' ? numDays : -numDays;
     d.setDate(d.getDate() + delta);
     return d.toLocaleDateString(undefined, {
@@ -392,19 +425,21 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
   }, [dateBase, dateOffsetDays, dateOffsetOp]);
 
   // ----------------------------------------------------
-  // 5. STOPWATCH & TIMER STATE
+  // 5. STOPWATCH & TIMER STATE (Drift-free Date.now() anchors)
   // ----------------------------------------------------
   // Stopwatch
   const [swTime, setSwTime] = useState(0);
   const [swRunning, setSwRunning] = useState(false);
   const [swLaps, setSwLaps] = useState<number[]>([]);
   const swIntervalRef = useRef<any>(null);
+  const swStartAnchorRef = useRef<number>(0);
 
   useEffect(() => {
     if (swRunning) {
+      swStartAnchorRef.current = Date.now() - swTime;
       swIntervalRef.current = setInterval(() => {
-        setSwTime((prev) => prev + 10);
-      }, 10);
+        setSwTime(Date.now() - swStartAnchorRef.current);
+      }, 25);
     } else {
       clearInterval(swIntervalRef.current);
     }
@@ -423,20 +458,20 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({ initialTab = 'ca
   const [timerRemaining, setTimerRemaining] = useState(300);
   const [timerRunning, setTimerRunning] = useState(false);
   const timerIntervalRef = useRef<any>(null);
+  const timerEndAnchorRef = useRef<number>(0);
 
   useEffect(() => {
     if (timerRunning) {
+      timerEndAnchorRef.current = Date.now() + timerRemaining * 1000;
       timerIntervalRef.current = setInterval(() => {
-        setTimerRemaining((prev) => {
-          if (prev <= 1) {
-            clearInterval(timerIntervalRef.current);
-            setTimerRunning(false);
-            playTimerChime();
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
+        const left = Math.max(0, Math.ceil((timerEndAnchorRef.current - Date.now()) / 1000));
+        setTimerRemaining(left);
+        if (left <= 0) {
+          clearInterval(timerIntervalRef.current);
+          setTimerRunning(false);
+          playTimerChime();
+        }
+      }, 250);
     } else {
       clearInterval(timerIntervalRef.current);
     }

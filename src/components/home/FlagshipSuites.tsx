@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
   Code2,
@@ -10,6 +11,7 @@ import {
   Minimize2,
   Sliders,
 } from 'lucide-react';
+import { MagneticButton } from '../common/InteractiveButton';
 
 interface FlagshipSuitesProps {
   onOpenTool: (toolId: string) => void;
@@ -47,8 +49,15 @@ const STUDENT_WORKFLOW = [
 ];
 
 export const FlagshipSuites: React.FC<FlagshipSuitesProps> = ({ onOpenTool }) => {
+  const shouldReduceMotion = useReducedMotion();
   return (
-    <section className="space-y-10 sm:space-y-12">
+    <motion.section
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+      className="space-y-10 sm:space-y-12"
+    >
       <div className="space-y-1.5 max-w-2xl">
         <h2 className="tt-display-section font-bold text-[#0F172A] dark:text-[#F8FAFC]">
           Three dedicated workspaces, zero context switching
@@ -88,14 +97,15 @@ export const FlagshipSuites: React.FC<FlagshipSuitesProps> = ({ onOpenTool }) =>
             </div>
 
             <div>
-              <button
-                type="button"
+              <MagneticButton
                 onClick={() => onOpenTool('compiler')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm transition cursor-pointer"
+                glyph="compiler"
+                glyphSize={20}
+                strength={7}
+                className="inline-flex items-center px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-[0_10px_24px_-10px_rgba(99,102,241,0.65)] cursor-pointer"
               >
-                <span>Open Compiler</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+                Open Compiler
+              </MagneticButton>
             </div>
           </div>
 
@@ -243,14 +253,15 @@ export const FlagshipSuites: React.FC<FlagshipSuitesProps> = ({ onOpenTool }) =>
             </div>
 
             <div>
-              <button
-                type="button"
+              <MagneticButton
                 onClick={() => onOpenTool('whiteboard')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold text-sm transition cursor-pointer"
+                glyph="whiteboard"
+                glyphSize={20}
+                strength={7}
+                className="inline-flex items-center px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold text-sm shadow-[0_10px_24px_-10px_rgba(124,58,237,0.55)] cursor-pointer"
               >
-                <span>Open Whiteboard</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+                Open Whiteboard
+              </MagneticButton>
             </div>
           </div>
         </div>
@@ -274,14 +285,15 @@ export const FlagshipSuites: React.FC<FlagshipSuitesProps> = ({ onOpenTool }) =>
               Every tool students reach for before a deadline — clean scans, formatted A4 covers, and strict KB/MB upload sizing.
             </p>
           </div>
-          <button
-            type="button"
+          <MagneticButton
             onClick={() => onOpenTool('assignment-pdf-maker')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm transition cursor-pointer shrink-0 self-start md:self-auto"
+            glyph="student"
+            glyphSize={20}
+            strength={6}
+            className="inline-flex items-center px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm shadow-[0_10px_22px_-10px_rgba(245,158,11,0.6)] cursor-pointer shrink-0 self-start md:self-auto"
           >
-            <span>Start Assignment PDF</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+            Start Assignment PDF
+          </MagneticButton>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -321,6 +333,6 @@ export const FlagshipSuites: React.FC<FlagshipSuitesProps> = ({ onOpenTool }) =>
           })}
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 };
